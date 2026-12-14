@@ -20,5 +20,6 @@ for _ in $(seq 1 40); do
   display=$(comm -13 <(printf '%s\n' "$before" | sort) <(ls /tmp/.X11-unix | sort) | sed -n 's/^X/:/p' | head -n1)
   [ -n "$display" ] && break; sleep 0.5
 done
+[ -n "$display" ] || { echo "no display appeared in 20 s"; exit 1; }
 echo "$display" > $H/$APP.display
 echo "started: gamescope $(cat $H/$APP.pid) display $display"

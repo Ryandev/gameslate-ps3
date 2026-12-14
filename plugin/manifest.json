@@ -6,12 +6,12 @@
   "credits": [
     {
       "name": "Soulbrandt (JonathanDC64)",
-      "for": "Leads for Demon's Souls' European game-data and area pointers (addresses only; each confirmed on the game's screen)",
+      "for": "Leads for Demon's Souls' European game-data and area pointers (addresses only; each shipped one confirmed on the game's screen)",
       "url": "https://github.com/JonathanDC64/Soulbrandt"
     },
     {
       "name": "DemonSave-PS3 (jij3x)",
-      "for": "Demon's Souls' save layout, and its world and area numbers and names (MIT)",
+      "for": "Demon's Souls' save layout, and its secure file id for reading a shared save (MIT)",
       "url": "https://github.com/jij3x/DemonSave-PS3"
     },
     {

@@ -1,8 +1,9 @@
 // ds-find.mjs <width u8|u16|u32|s32|f32> <snapdir>=<value> ... : guest addresses holding each value in
-// every snapshot (big-endian), aligned to the width. A value "*" skips that snap; "!=" prefix means differs.
+// every snapshot (big-endian), aligned to the width. A value "*" skips that snap; "!<n>" means anything but n.
 import fs from 'node:fs';
 const [width, ...pairs] = process.argv.slice(2);
 const size = { u8: 1, u16: 2, u32: 4, s32: 4, f32: 4 }[width];
+if (size === undefined) throw new Error(`unknown width ${width}`);
 const get = (b, i) => width === 'u8' ? b[i] : width === 'u16' ? b.readUInt16BE(i) : width === 'u32' ? b.readUInt32BE(i) : width === 's32' ? b.readInt32BE(i) : b.readFloatBE(i);
 function chunks(dir) {
   return JSON.parse(fs.readFileSync(`${dir}/index.json`, 'utf8')).index.map(([at, len]) => ({ at: parseInt(at, 16), len, file: `${dir}/${at.padStart(8, '0')}.bin` }));
@@ -14,7 +15,7 @@ function valueAt(dir, addr) {
   return undefined;
 }
 const specs = pairs.map(p => { const i = p.lastIndexOf('='); return { dir: p.slice(0, i), want: p.slice(i + 1) }; });
-const match = (v, want) => want === '*' ? true : want.startsWith('!') ? false : width === 'f32' ? Math.abs(v - Number(want)) < 0.01 : v === Number(want);
+const match = (v, want) => want === '*' ? true : want.startsWith('!') ? v !== Number(want.slice(1)) : width === 'f32' ? Math.abs(v - Number(want)) < 0.01 : v === Number(want);
 const [first, ...rest] = specs;
 let cands = [];
 for (const c of chunks(first.dir)) {

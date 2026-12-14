@@ -33,7 +33,9 @@ export const AREA_NONE = 0xffffffff;
 /** Offsets into the player's game data, read in one block of PGD_BYTES. */
 export const PGD = {
     /* each of HP, MP and stamina is three s32: now, the maximum in effect, the body's maximum
-     * (the save's own order); the runs only saw the last two equal (body form, no rings) */
+     * (the save's own order); the runs only saw the last two equal (body form, no rings). A word
+     * sits between MP's and stamina's (0x24, 0 in every snapshot): ds6's swing took 0x28, not
+     * 0x24, from 99999 to 99984 */
     hp: 0x0c,
     hpMax: 0x10,
     mp: 0x18,
@@ -50,7 +52,6 @@ export const PGD_BYTES = 0x80;
 export const STAT_COUNT = 8;
 export const STAT_STRIDE = 8;
 
-/* The guest's 32-bit space, where every pointer a chain reads must point. The game's own heap
- * sits in user memory from 0x30000000; nothing it points to is below its executable. */
+/* Where the game's executable starts in the guest: nothing a chain reads points below it (its
+ * heap sits in user memory from 0x30000000). */
 export const GUEST_MIN = 0x10000;
-export const GUEST_END = 0x1_0000_0000;

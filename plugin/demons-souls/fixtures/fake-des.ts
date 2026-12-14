@@ -23,7 +23,7 @@ export interface FakeDes {
     mp?: readonly [number, number];
     stamina?: readonly [number, number];
     /** the eight stats, in the Status screen's order */
-    stats?: readonly number[];
+    stats?: readonly [number, number, number, number, number, number, number, number];
     /** overrides a chain's pointer: [address, value] */
     pointers?: ReadonlyArray<readonly [number, number]>;
 }
@@ -55,15 +55,20 @@ export function fakeDesGuest(f: FakeDes = {}): FakeGuest {
     const [mp, mpMax] = f.mp ?? [30, 44];
     const [st, stMax] = f.stamina ?? [70, 102];
     for (let i = 0; i < 0x80; i += 4) setWord(mem, PGD_AT + i, 0);
-    setWord(mem, PGD_AT + PGD.hp, hp);
-    setWord(mem, PGD_AT + PGD.hpMax, hpMax);
-    setWord(mem, PGD_AT + PGD.mp, mp);
-    setWord(mem, PGD_AT + PGD.mpMax, mpMax);
-    setWord(mem, PGD_AT + PGD.stamina, st);
-    setWord(mem, PGD_AT + PGD.staminaMax, stMax);
+    /* each pool's third word, the body's maximum, differs from the maximum in effect, and each
+     * stat's equipped value from its base, so a test sees which word the decoder reads */
+    for (const [at, now, max] of [
+        [PGD.hp, hp, hpMax],
+        [PGD.mp, mp, mpMax],
+        [PGD.stamina, st, stMax],
+    ] as const) {
+        setWord(mem, PGD_AT + at, now);
+        setWord(mem, PGD_AT + at + 4, max);
+        setWord(mem, PGD_AT + at + 8, max + 7);
+    }
     (f.stats ?? [15, 11, 13, 14, 12, 9, 10, 11]).forEach((s, i) => {
         setWord(mem, PGD_AT + PGD.stats + i * STAT_STRIDE, s);
-        setWord(mem, PGD_AT + PGD.stats + i * STAT_STRIDE + 4, s);
+        setWord(mem, PGD_AT + PGD.stats + i * STAT_STRIDE + 4, s + 1);
     });
     setWord(mem, PGD_AT + PGD.souls, f.souls ?? 4321);
     for (const [at, value] of f.pointers ?? []) setWord(mem, at, value);
@@ -71,7 +76,7 @@ export function fakeDesGuest(f: FakeDes = {}): FakeGuest {
 }
 
 /** The addresses a test can point a chain at. */
-export const FAKE_DES = { TOC, FLAGS, PGD_HOLDER, PGD_AT } as const;
+export const FAKE_DES = { TOC, FLAGS_SLOT_TARGET, FLAGS, PGD_HOLDER, PGD_AT } as const;
 
 /**
  * GameMemory over a fake guest: a read touching a byte no test wrote reads as unmapped (null),

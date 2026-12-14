@@ -1,9 +1,9 @@
 import { GameStateSchema } from '@gameslate/sdk';
 import { describe, expect, it } from 'vitest';
-import { FLAGS_TOC, PGD_ROOT } from './addresses.js';
+import { FLAGS_TOC, FLAGS_TOC_SLOT, PGD_ROOT } from './addresses.js';
 import { DES_ALL_GROUPS, DES_EVIDENCE_GROUPS, DES_TRACKED, type DesEvidenceGroup } from './evidence.js';
 import { FAKE_DES, fakeDesGuest, fakeDesMemory, type FakeDes } from './fixtures/fake-des.js';
-import { DES_EU_BUILD, desSource, desState, readDesRaw } from './source.js';
+import { DES_EU_BUILD, DES_STATS, desSource, desState, readDesRaw } from './source.js';
 
 function decode(f: FakeDes = {}, tracked: ReadonlySet<DesEvidenceGroup> = DES_ALL_GROUPS) {
     const raw = readDesRaw(fakeDesMemory(fakeDesGuest(f)));
@@ -21,21 +21,22 @@ describe('DES-01: phase', () => {
     });
     it('reads a loaded area as play', () =>
         expect(decode({ area: 0x01000000 }).phase).toBe('in_stage'));
+    it('reads the title while the game data is not set up yet', () => {
+        const raw = readDesRaw(fakeDesMemory(fakeDesGuest({ area: 0xffffffff, pointers: [[PGD_ROOT, 0]] })));
+        expect(raw).toEqual({ kind: 'title' });
+    });
 });
 
 describe('DES-02: place', () => {
     it.each([
         [0x01000000, 'the-nexus'],
         [0x08000000, 'tutorial'],
-        [0x02000000, 'gates-of-boletaria'],
-        [0x02010000, 'the-lords-path'],
-        [0x06020000, 'underground-temple'],
+        /* the worlds' words are a lead no run confirmed, and any other word is no place a run saw */
+        [0x02010000, 'elsewhere'],
+        [0x06020000, 'elsewhere'],
+        [0x01000001, 'elsewhere'],
+        [0x00000000, 'elsewhere'],
     ])('area %s is %s', (area, id) => expect(decode({ area }).locationId).toBe(id));
-
-    it.each([0x07000000, 0x02040000, 0x00000000])('throws on area %s, no place the pack knows', area =>
-        expect(() => decode({ area })).toThrow(/no place the pack knows/));
-    it('throws on low bytes no run has shown', () =>
-        expect(() => decode({ area: 0x01000001 })).toThrow(/low bytes/));
 });
 
 describe('counters', () => {
@@ -75,53 +76,85 @@ describe('counters', () => {
         [{ hp: [0, 0] as const }, /HP maximum 0/],
         [{ mp: [1, 100_000] as const }, /MP maximum 100000/],
         [{ stamina: [-5, 90] as const }, /stamina -5/],
-        [{ stats: [0, 11, 13, 14, 12, 9, 10, 11] }, /vitality 0/],
-        [{ stats: [15, 11, 13, 14, 12, 9, 10, 100] }, /luck 100/],
-        [{ stats: [10, 10, 10, 10, 10, 10, 10, 10] }, /soul level 0/],
+        [{ stats: [0, 11, 13, 14, 12, 9, 10, 11] as const }, /vitality 0/],
+        [{ stats: [15, 11, 13, 14, 12, 9, 10, 100] as const }, /luck 100/],
+        [{ stats: [10, 10, 10, 10, 10, 10, 10, 10] as const }, /soul level 0/],
     ])('throws on %o rather than show it', (f, message) => expect(() => decode(f)).toThrow(message));
 
-    it.each(DES_EVIDENCE_GROUPS)('DES-03: leaves out what group %s reads while it is off', group => {
+    it.each([
+        [{ souls: 999_999_999 }, 'souls', 999_999_999],
+        [{ hp: [99_999, 99_999] as const }, 'hp', 99_999],
+        [{ hp: [0, 520] as const }, 'hp', 0],
+        [{ stats: [99, 99, 99, 99, 99, 99, 99, 99] as const }, 'soulLevel', 712],
+        [{ stats: [1, 1, 1, 1, 1, 1, 1, 78] as const }, 'soulLevel', 5],
+    ])('accepts %o at the edge the runs showed', (f, counter, value) =>
+        expect(decode(f).counters?.[counter]).toBe(value));
+
+    const groupKeys: Record<DesEvidenceGroup, readonly string[]> = {
+        souls: ['souls'],
+        hp: ['hp', 'hpMax'],
+        mp: ['mp', 'mpMax'],
+        stamina: ['stamina', 'staminaMax'],
+        stats: [...DES_STATS, 'soulLevel'],
+    };
+    it.each(DES_EVIDENCE_GROUPS)('DES-03: leaves out exactly what group %s reads while it is off', group => {
         const all = Object.keys(decode().counters ?? {});
         const without = new Set(DES_EVIDENCE_GROUPS.filter(g => g !== group));
         const kept = Object.keys(decode({}, without).counters ?? {});
-        expect(kept.length).toBeLessThan(all.length);
-        expect(kept.every(k => all.includes(k))).toBe(true);
+        expect(kept.sort()).toEqual(all.filter(k => !groupKeys[group].includes(k)).sort());
     });
 
     it('DES-03: has no counters at all with every group off', () =>
         expect(decode({}, new Set()).counters).toBeUndefined());
 
-    it('ships only the groups evidence.ts names as tracked', () => {
+    it('ships souls and HP, the groups the README records evidence for', () => {
+        expect([...DES_TRACKED].sort()).toEqual(['hp', 'souls']);
         const state = desState(readDesRaw(fakeDesMemory(fakeDesGuest()))!, 1);
-        const shipped = new Set(Object.keys(state.counters ?? {}));
-        const expected = new Set(Object.keys(decode({}, DES_TRACKED).counters ?? {}));
-        expect(shipped).toEqual(expected);
+        expect(Object.keys(state.counters ?? {}).sort()).toEqual(['hp', 'hpMax', 'souls']);
     });
 });
 
 describe('the chains', () => {
-    it('reads nothing while a page is unmapped, and asks for the mappings again first', () => {
+    it('asks for the mappings again when a set pointer leads to an unmapped page', () => {
         const guest = fakeDesGuest();
         const later = new Map([...guest].filter(([at]) => at >= FAKE_DES.PGD_AT));
         const now = new Map([...guest].filter(([at]) => at < FAKE_DES.PGD_AT));
-        const memory = fakeDesMemory(now);
-        expect(readDesRaw(memory)).toBeNull();
-        expect(memory.refreshes).toBe(1);
         const mapped = fakeDesMemory(now, later);
         expect(readDesRaw(mapped)).not.toBeNull();
         expect(mapped.refreshes).toBe(1);
     });
 
     it.each([
+        [FAKE_DES.PGD_AT, /game data block at 0x30200800 is unmapped after refreshing/],
+        [FAKE_DES.FLAGS, /area word at .* is unmapped after refreshing/],
+        [FAKE_DES.FLAGS_SLOT_TARGET, /flag manager at .* is unmapped after refreshing/],
+    ])('throws when the page at %s is still unmapped after the refresh', (from, message) => {
+        const guest = fakeDesGuest();
+        const memory = fakeDesMemory(new Map([...guest].filter(([at]) => at < from || at >= from + 0x100000)));
+        expect(() => readDesRaw(memory)).toThrow(message);
+        expect(memory.refreshes).toBe(1);
+    });
+
+    it('reads nothing while the executable holding the roots is not loaded', () => {
+        const guest = fakeDesGuest();
+        const memory = fakeDesMemory(new Map([...guest].filter(([at]) => at !== FLAGS_TOC)));
+        expect(readDesRaw(memory)).toBeNull();
+    });
+
+    it.each([
         [PGD_ROOT, 0x00000008, /game data root .* is 0x8, outside the guest/],
         [FLAGS_TOC, 0x00000004, /flag table pointer .* is 0x4, outside the guest/],
         [FAKE_DES.PGD_HOLDER + 8, 0x00000100, /game data at .* is 0x100/],
+        [FAKE_DES.TOC + FLAGS_TOC_SLOT, 0x00000200, /flag manager slot at .* is 0x200/],
+        [FAKE_DES.FLAGS_SLOT_TARGET, 0x00000300, /flag manager at .* is 0x300/],
     ])('throws when the pointer at %s reads %s', (at, value, message) =>
         expect(() => decode({ pointers: [[at, value]] })).toThrow(message));
 });
 
 describe('while the game boots', () => {
-    it.each([PGD_ROOT, FLAGS_TOC])('reads nothing while the pointer at %s is still 0', at =>
+    it.each([PGD_ROOT, FLAGS_TOC, FAKE_DES.TOC + FLAGS_TOC_SLOT, FAKE_DES.FLAGS_SLOT_TARGET, FAKE_DES.PGD_HOLDER + 8])(
+        'reads nothing while the pointer at %s is still 0',
+        at =>
         expect(readDesRaw(fakeDesMemory(fakeDesGuest({ pointers: [[at, 0]] })))).toBeNull());
 });
 

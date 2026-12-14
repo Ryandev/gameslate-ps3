@@ -93,9 +93,15 @@ function snap(dir) {
     fs.writeFileSync(`${dir}/index.json`, JSON.stringify({ at: new Date().toISOString(), index }));
     fs.closeSync(fd);
 }
+/* the guest's 4 GiB only: past it lies RPCS3's own memory, which can hold the Steam client's */
+const PEEK_MAX = 0x1000000;
 function peek(out, addr, len) {
+    const at = BigInt('0x' + addr), n = Number(len);
+    if (!(n > 0 && n <= PEEK_MAX) || at + BigInt(n) > 0x100000000n) throw new Error(`peek ${addr} ${len} leaves the guest`);
     const { fd, base } = findGuest();
-    fs.writeFileSync(out, readAt(fd, Number(base + BigInt('0x' + addr)), Number(len)) ?? Buffer.alloc(0));
+    const b = readAt(fd, Number(base + at), n);
+    if (!b) { fs.closeSync(fd); throw new Error(`peek ${addr} ${len}: unreadable`); }
+    fs.writeFileSync(out, b);
     fs.closeSync(fd);
 }
 function run(line) {
@@ -104,7 +110,7 @@ function run(line) {
     try {
         if (op === 'snap') snap(a[0]);
         else if (op === 'peek') peek(a[0], a[1], a[2]);
-        else return;
+        else throw new Error(`unknown op ${op}`);
         if (op === 'snap') fs.writeFileSync(out, 'ok\n');
     } catch (e) { fs.writeFileSync(`${out}.err`, String(e?.stack ?? e)); }
 }

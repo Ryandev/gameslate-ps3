@@ -24,8 +24,8 @@ function evalAddr(s) {
 for (const e of exprs) {
   const [a, fmt = 'u32x1'] = e.split(':');
   try {
-    const addr = evalAddr(a); const [ty, cnt] = fmt.split('x'); const n = Number(cnt);
-    const sz = { u8: 1, u16: 2, u32: 4, s32: 4, f32: 4, hex: 1 }[ty]; const b = bytes(addr, sz * n);
+    const addr = evalAddr(a); const cut = fmt.lastIndexOf('x'); const ty = fmt.slice(0, cut); const cnt = fmt.slice(cut + 1); const n = Number(cnt);
+    const sz = { u8: 1, u16: 2, u32: 4, s32: 4, f32: 4, hex: 1 }[ty]; if (sz === undefined) throw new Error(`unknown type ${ty}`); const b = bytes(addr, sz * n);
     const vals = []; for (let k = 0; k < n; k++) vals.push(ty === 'u8' ? b[k] : ty === 'u16' ? b.readUInt16BE(k * 2) : ty === 'u32' ? '0x' + b.readUInt32BE(k * 4).toString(16) : ty === 's32' ? b.readInt32BE(k * 4) : ty === 'f32' ? b.readFloatBE(k * 4).toFixed(3) : b[k].toString(16).padStart(2, '0'));
     console.log(`${e} @0x${addr.toString(16)}: ${vals.join(' ')}`);
   } catch (err) { console.log(`${e}: ${err.message}`); }
