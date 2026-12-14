@@ -1,0 +1,42 @@
+# power-on to the first profile chosen (Demon's Souls, BLES00932, headless RPCS3)
+wait 75
+press Cross          # the auto-save notice: OK
+wait 35
+press Start          # skip the intro movie
+wait 8
+snap title
+press Start          # the title's menu
+wait 3
+press Cross          # Load Game
+wait 4
+press Cross          # the server can't be reached: OK
+wait 4
+press Cross          # offline mode: OK
+wait 4
+snap profiles
+press Cross          # the first profile
+snap load-01
+wait 2
+wait 2
+wait 2
+wait 2
+wait 2
+wait 2
+wait 2
+wait 2
+wait 2
+wait 2
+wait 2
+# The Status screen (run ds6): the Apollo shared save (Benere, the Nexus);
+# written before the run, followed blind
+wait 10
+snap play-0
+press Start, wait 1s, Right, wait 1s, Right, wait 1s, Cross   # Status
+wait 1
+snap status-0
+press Circle, wait 500ms, Circle
+press R1             # a swing in the Nexus: stamina
+wait 0.3
+snap swing-1
+wait 3
+snap after

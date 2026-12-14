@@ -1,0 +1,24 @@
+# Demon's Souls (BLES00932), headless RPCS3: power-on to the first profile of the imported save.
+# Written before run ds1 (2026-12-14), followed blind; screens read after.
+wait 75s     # the firmware's modules, the boot, then the auto-save notice
+Cross        # OK
+wait 35s     # logos, into the intro movie
+Start        # skip the intro
+wait 8s
+shot title
+Start        # the title's menu (the cursor starts on Load Game when a save exists)
+wait 3s
+Cross        # Load Game
+wait 4s
+Cross        # the server can't be reached: OK
+wait 4s
+Cross        # offline mode: OK
+wait 4s
+shot profiles
+Cross        # the first profile
+wait 6s
+shot chosen
+wait 25s
+shot loaded
+wait 15s
+shot settled
