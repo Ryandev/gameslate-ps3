@@ -1,0 +1,15 @@
+#!/bin/bash
+# ds-run.sh <run tag> <save folder> <seq file> [keep]: one run: import the save into the headless profile, boot
+# (ds-start.sh), follow the sequence, read the leads from every snapshot into its leads.txt, stop
+# the game. Without "keep" a snapshot's memory is deleted once its leads are read (each is ~700 MB).
+set -eu
+D=~/.cache/gameslate-dev/ds; N=~/.local/share/gameslate/node/bin/node; tag=$1; save=$2
+cd $D
+~/.local/bin/gs-game save-import "$save" < /dev/null
+./ds-start.sh < /dev/null
+./ds-seq.sh "$tag" "$3" || echo "the sequence failed: $?"
+~/.local/bin/gs-game stop "Demon" < /dev/null
+for s in snaps/$tag-*; do
+  $N ds-read.mjs $s "[[[0x019AD72C]-0x8000]]+0x3AD0:u32x1" "[[0x01b4f21c]+8]+0x0c:s32x10" "[[0x01b4f21c]+8]+0x38:s32x16" "[[0x01b4f21c]+8]+0x78:s32x1" > $s/leads.txt 2>&1
+  [ "${4:-}" = keep ] || rm -f $s/*.bin
+done

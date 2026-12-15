@@ -31,11 +31,13 @@ it(
             log: () => {},
         });
         if (typeof plugin === 'string') throw new Error(plugin);
-        const memory = fakeDesMemory(fakeDesGuest({ area: 0x01000000, souls: 2, hp: [549, 659] }));
+        const memory = fakeDesMemory(
+            fakeDesGuest({ area: 0x05010000, souls: 2, hp: [549, 659], stamina: [73, 95] }),
+        );
         const state = plugin.live.sources[0]?.createSession(memory)?.poll();
-        /* only what evidence.ts tracks: souls and HP; MP, stamina and the stats stay out */
-        expect(state).toMatchObject({ phase: 'in_stage', locationId: 'the-nexus' });
-        expect(state?.counters).toEqual({ souls: 2, hp: 549, hpMax: 659 });
+        /* only what evidence.ts tracks: souls, HP and stamina; MP and the stats stay out */
+        expect(state).toMatchObject({ phase: 'in_stage', locationId: 'valley-of-defilement' });
+        expect(state?.counters).toEqual({ souls: 2, hp: 549, hpMax: 659, stamina: 73, staminaMax: 95 });
         /* the pack contract: every condition, slot and counter names something the catalogue has */
         for (const pack of plugin.live.packs) expect(checkCatalogue(pack.catalogue)).toEqual([]);
     },

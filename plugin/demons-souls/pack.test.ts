@@ -39,6 +39,8 @@ describe('describeState', () => {
             '300/410 HP',
         ]));
     it('names the Nexus once', () => expect(desPack.describeState?.(state('the-nexus'))).toEqual(['In The Nexus']));
+    it('names a world as the HUD writes it, once for the AI', () =>
+        expect(desPack.describeState?.(state('shrine-of-storms'))).toEqual(['In Shrine of Storms']));
     it('says when the area is one the pack cannot name yet', () =>
         expect(desPack.describeState?.(state('elsewhere'))).toEqual(['In an area not tracked yet']));
     it('says the title outside a world', () =>
@@ -47,5 +49,16 @@ describe('describeState', () => {
 });
 
 describe('places', () => {
-    it('gives every place its own id', () => expect(DES_PLACES.size).toBe(4));
+    it('lists Menus, the Nexus, the Tutorial, the five worlds and Elsewhere, each once', () =>
+        expect([...DES_PLACES.keys()]).toEqual([
+            'menus',
+            'the-nexus',
+            'tutorial',
+            'boletarian-palace',
+            'shrine-of-storms',
+            'tower-of-latria',
+            'valley-of-defilement',
+            'stonefang-tunnel',
+            'elsewhere',
+        ]));
 });

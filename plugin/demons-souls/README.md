@@ -69,26 +69,30 @@ addresses are leads from them, each confirmed on the game's own screen (Verifica
   (`port/regions/BLES00932.inc`, `kPgdRoot`); its fields lie in the save file's order, 0x44
   earlier (jij3x/DemonSave-PS3's `layout.rs`, MIT).
 - The current area, 0x3AD0 into the event-flag manager reached from the word at 0x019AD72C:
-  Soulbrandt's `des_seamless_game.cpp`. Only the two words a run saw name a place; the other
-  worlds' numbers are a lead (DemonSave-PS3's `warps.json`, which took them from
-  Wulf2k/DeS-SaveEdit, no licence: never its warp positions), read as top byte the world and next
-  the area.
+  Soulbrandt's `des_seamless_game.cpp`. Its top byte is the world and the next the world's block,
+  as the save file keeps them (DemonSave-PS3's `layout.rs`). Only the words a run read while the
+  HUD named the place name one (Verification). The area runs moved a save with that layout and
+  DemonSave-PS3's `warps.json` (its positions from Wulf2k/DeS-SaveEdit, no licence): read on the PC
+  only, never committed.
 
 Soulbrandt is MIT (its own code only) and DemonSave-PS3 MIT: only addresses and a save layout
 are used, facts about the game, so no code notice is needed. There is no asset code: no icons or map are built from the disc.
 
 ## Map
 
-No map yet (`status: open`): the pack names the Nexus and the Tutorial (the five worlds' areas
-wait on a run in each), nothing draws them, and the player's position isn't read.
+No map yet (`status: open`): the pack names the Nexus, the Tutorial and the five worlds (the
+world the HUD names, top right, for each block a run loaded; the HUD never names the block),
+nothing draws them, and the player's position isn't read.
 
 ## Vitals, Inventory, Missions & Reference
 
-Read live: HP and its maximum (as the Status screen's "HP n/m" and the HUD's red bar) and the
-souls held (the HUD's count). Soul level, the eight stats, MP and stamina are declared but not
-tracked yet (Untracked below). The place is the Nexus or the Tutorial, Menus at the title, its
-menus and the profile list, and "an area not tracked yet" in the five worlds (Untracked below). The AI is told the place, the
-souls and HP.
+Read live: HP and its maximum (as the Status screen's "HP n/m" and the HUD's red bar), stamina and
+its maximum (the Status screen's "Stamina" and the HUD's green bar) and the souls held (the
+HUD's count). Soul level, the eight stats and MP are declared but not
+tracked yet (Untracked below). The place is the Nexus, the Tutorial or the world the HUD names
+(Boletarian Palace, Shrine of Storms, Tower of Latria, Valley of Defilement, Stonefang Tunnel),
+Menus at the title, its menus and the profile list, and "an area not tracked yet" in a block no
+run loaded (Limitations). The AI is told the place, the souls and HP.
 
 ### Feature checks
 
@@ -98,19 +102,21 @@ souls and HP.
 | Where the player is | the location, all tabs | read live |
 | HP | the Vitals strip, the Character counters | read live |
 | Souls | the top row, the Character counters | read live |
-| Soul level, stats, MP, stamina | the top row, the Character and Stats counters | not tracked yet |
+| Stamina | the Character counters | read live |
+| Soul level, stats, MP | the top row, the Character and Stats counters | not tracked yet |
 
 ## Limitations
 
-- **Not tracked:** soul level and the stats, MP, and stamina (each matched the Status screen in
-  both saves, but no run changed them): the Untracked table. The app shows them as not tracked
+- **Not tracked:** soul level and the stats, and MP (each matched the Status screen in both
+  saves, but no run changed them): the Untracked table. The app shows them as not tracked
   rather than as 0.
 - **Not shown:** a map and the player's position, the inventory and equipment, world and
   character tendency, the bosses beaten, missions and the reference guide.
 - **Can be wrong:** loading screens, cutscenes and the in-game menu read as play: no run found
-  what tells them apart; the place is set as soon as a save starts loading. Only the Nexus and
-  the Tutorial have been seen in memory, so the five worlds read as "an area not tracked yet",
-  as would a wrong area word. HP's maximum is the one in effect; the runs never showed soul form, where
+  what tells them apart; the place is set as soon as a save starts loading. A block no run
+  loaded reads as "an area not tracked yet", as would a wrong area word: Tower of Latria's third
+  block (`0x04020000`, the Old Monk's) and Stonefang Tunnel's third (`0x06020000`, the Dragon
+  God's), where the save placed there never loaded (Untracked). HP's maximum is the one in effect; the runs never showed soul form, where
   it differs from the body's.
 - **Not supported:** the US, Japanese and Asian discs, a game with an update installed, the
   PS5 remake.
@@ -123,7 +129,7 @@ souls and HP.
   profile (its own `dev_hdd0`, never the player's), through planned presses written before each
   run and followed blind (`verify/demons-souls-*`, screens read after; `verify/README.md`). The emulator ran the
   pinned disc: every run started the Steam shortcut's command, whose `EBOOT.BIN` is the one
-  `gameslate drive sha1` read for the pin (checked again 2026-12-14 after the runs), and the
+  `gameslate drive sha1` read for the pin (checked again after the runs, 2026-12-14 and 2026-12-15), and the
   core's launch log named `BLES00932.01.00` on every run. Each snapshot is the
   guest's memory, read by an ancestor of RPCS3 (a scratch probe, the way the core's wrapper
   reads it) beside a screenshot taken just before. Run ds7 also logged the pack's own states
@@ -169,9 +175,52 @@ souls and HP.
   - **ds8** (Apollo, `demons-souls-load.steps`, the scratch daemon): the state went `title` at
     Menus, then `in_stage` at `the-nexus` with 999999999 souls and HP 99999 of 99999, as the HUD
     and ds6's Status screen show.
-- Shipped from these: the phase and the place (every run: the title's area in ds1 to ds8, the
-  Nexus in ds1, ds6 and ds8, the Tutorial in ds2 to ds7; through the pack itself in ds7 and ds8; the game moved them itself from the title
-  into play), **HP** (ds3, ds5, ds6, ds7: 659/659, 637/659, 593/659, 549/659, 329/659, 99999/99999;
+- **Runs of 2026-12-15 (ds9 to ds20), the same profile, disc and probe** (the core's launch log,
+  rewritten at each launch, named `BLES00932.01.00` after the last, ds20-b23). No other save shared
+  online could be fetched: GameFAQs' (a European 100% save), 360haven's and Nexus Mods' sit behind
+  a Cloudflare check or a login, gameskeys.net's copy of the GameFAQs save is gone (its CDN answers
+  403), and DemonSave-PS3's test saves are made up. So the worlds were reached by moving the
+  Apollo save: `tools/ps3-headless/ds-place.mjs` sets its world and block bytes and its position
+  to a warp from DemonSave-PS3's table (scratchpad only), and the game loads it there and names
+  the world on its HUD. The game, not the edit, set the area word each time: it read `0xFFFFFFFF`
+  at the profile list and the place's word from the load on (`verify/demons-souls-area.seq`,
+  `tools/ps3-headless/ds-run.sh`). The placed saves' `1USER.DAT` sha1s are in the run notes on
+  the ticket.
+  - **ds9** (Apollo, in the Nexus): the hooded statue the save stands before isn't an archstone:
+    walking up to it and pressing Cross showed no prompt. Nothing shipped rests on it.
+  - **ds11, ds20** (Apollo placed in each block, `demons-souls-area.seq`): the HUD named the world
+    in every snap from the load on (5, 11, 21, 31 and 41 s after choosing the profile, then a few steps), with this word in memory: Boletarian Palace `0x02000000`,
+    `0x02010000`, `0x02020000` (ds11-a20, a21, a22); Shrine of Storms `0x03010000`,
+    `0x03020000`, `0x03030000` (a31, b32, a33); Tower of Latria `0x04010000` (a41); Valley of
+    Defilement `0x05000000`, `0x05010000`, `0x05020000` (a50, a51, a52); Stonefang Tunnel
+    `0x06000000`, `0x06010000` (a60, b61); Boletarian Palace's fourth block `0x02030000` (b23).
+    Six blocks didn't load from their start: at Boletarian Palace's fourth the game started the
+    Tutorial instead ("YOU DIED", "Tutorial" on the HUD and its word in memory; a23), and at five
+    the title went to Create Profile, as if there were no save (a32, a40, a42, a61, a62; a32, a40
+    and a42 again in ds15). ds20 placed them at the block's other warp: four loaded (b23, b32,
+    b40, b61); the Dragon God's started the Tutorial (b62), and the Old Monk's, the third block's
+    only warp, wasn't tried again.
+  - **ds16** (Apollo placed at Stonefang Tunnel's start, `demons-souls-archstone.seq`): a change
+    the game made: "Touch Archstone", "Return to the Nexus? YES", and the word went from
+    `0x06000000` (HUD: Stonefang Tunnel) to `0x01000000` (HUD: The Nexus) within 3 s, where it
+    stayed.
+  - **ds12, ds18** (own save): stamina runs that stopped RPCS3 for each snap; ds12 stopped only
+    its launcher, so the screen moved on before the memory was read, and in ds18 neither
+    gamescope nor RPCS3 could take a screenshot of a stopped game. Nothing shipped rests on them.
+  - **ds17**: Create Profile lists each class's stats, but the player's game data holds nothing
+    while it shows (every stat 0), so it can't back the stats.
+  - **ds19** (own save, Tutorial, `demons-souls-stamina.seq`): stamina against the HUD's green
+    bar. Each `bracket` read the game data just before and just after a screenshot (0.6 s
+    apart); the bar's length, measured in pixels from its start (171 px for 95 at rest), gave
+    95, 82, 79, 67, 73 and 90 where the reads before it were 95, 81, 79, 67, 73 and 89 (a point is 1.8 px), through
+    a swing, three swings, a roll and the recovery: the game's own changes. The Status screen
+    showed the maximum, Stamina 95, in ds3 and 99999 in ds6, where the bar was full at
+    99999 of 99999 in memory.
+- Shipped from these: the phase and the place (every run: the title's area in ds1 to ds20, the
+  Nexus in ds1, ds6, ds8 and ds16, the Tutorial in ds2 to ds7, ds11-own, ds11-a23 and ds19, a
+  world's blocks in ds11 and ds20; through the pack itself in ds7 and ds8; the game moved them
+  itself from the title into play, and from Stonefang Tunnel to the Nexus in ds16),
+  **stamina** (ds19's bar, ds3's and ds6's Status screen; the swings and the roll in ds19), **HP** (ds3, ds5, ds6, ds7: 659/659, 637/659, 593/659, 549/659, 329/659, 99999/99999;
   the hits in ds5 and ds7) and **souls** (ds1, ds3, ds5, ds6, ds7: 0, 2, 999999999; the kill in ds5 and ds7).
 - The soul level is the eight stats' sum less 80: 86 → 6 and 792 → 712 on two saves of two
   classes (Soldier, Knight), as the profile list and Status screen show.
@@ -186,7 +235,6 @@ of them a change the game made itself (`.claude/rules/memory-offsets.md`, PS3).
 
 | Group | Fields left out | Why | What would lift it |
 |---|---|---|---|
-| `stats` | the eight stats, `soulLevel` | Matched the Status screen and the profile list in both saves (ds3, ds6), never changed | A run that levels up at the Maiden in Black |
-| `mp` | `mp`, `mpMax` | Matched the Status screen in both saves (57/57, 99999/99999), never changed | A save with a spell, and a run that casts it |
-| `stamina` | `stamina`, `staminaMax` | The maximum matched the Status screen in both saves; the current value only shows as a bar (ds6's swing moved 0x28, the word read as now) | A check of the green bar's length against the value across swings |
-| (the place) | the five worlds' areas, read as `elsewhere` | Only the Nexus's and the Tutorial's words were seen in memory | A save in each world, its area word read against the HUD's area name |
+| `stats` | the eight stats, `soulLevel` | Matched the Status screen and the profile list in both saves (ds3, ds6), never changed; Create Profile's class stats aren't in the game data (ds17) | A run that levels up at the Maiden in Black (the own save has no souls to spend; the Apollo save's stats are all 99) |
+| `mp` | `mp`, `mpMax` | Matched the Status screen in both saves (57/57, 99999/99999), never changed | A run that casts a spell: the Apollo save knows eleven, but neither hand holds a catalyst or talisman |
+| (the place) | Tower of Latria's and Stonefang Tunnel's third blocks (`0x04020000`, `0x06020000`), read as `elsewhere` | The save placed there didn't load: the title went to Create Profile (a42, a62), or the game started the Tutorial (b62) | A save shared from that block, or a run from the world's earlier block through its boss |

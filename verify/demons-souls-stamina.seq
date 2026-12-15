@@ -1,0 +1,59 @@
+# power-on to the first profile chosen (Demon's Souls, BLES00932, headless RPCS3)
+wait 75
+press Cross          # the auto-save notice: OK
+wait 35
+press Start          # skip the intro movie
+wait 8
+snap title
+press Start          # the title's menu
+wait 3
+press Cross          # Load Game
+wait 4
+press Cross          # the server can't be reached: OK
+wait 4
+press Cross          # offline mode: OK
+wait 4
+snap profiles
+press Cross          # the first profile
+snap load-01
+wait 2
+wait 2
+wait 2
+wait 2
+wait 2
+wait 2
+wait 2
+wait 2
+wait 2
+wait 2
+wait 2
+# The stamina bar (run ds19): the maintainer's own save (Tutorial start, stamina 95). Swings and a roll drain
+# the green bar; each "bracket" reads the player's game data (at the address this run's first snap's chain
+# gives, the same in every run so far) just before and just after a screenshot, so where the two reads agree
+# the screen showed that value. Written before the run (2026-12-15), followed blind; screens read after.
+wait 5
+press Start          # skip the opening walk
+wait 5
+snap full
+bracket rested 301e8020 128
+press R1             # a swing
+wait 0.2
+bracket swing-1 301e8020 128
+wait 0.3
+bracket swing-1b 301e8020 128
+press R1             # two more
+wait 0.8
+press R1
+wait 0.2
+bracket swing-3 301e8020 128
+wait 0.4
+bracket swing-3b 301e8020 128
+press Circle         # a roll
+wait 0.2
+bracket roll 301e8020 128
+wait 0.5
+bracket roll-b 301e8020 128
+wait 1
+bracket recover 301e8020 128
+wait 6
+bracket rested-2 301e8020 128

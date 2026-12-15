@@ -1,0 +1,33 @@
+# power-on to the first profile chosen (Demon's Souls, BLES00932, headless RPCS3)
+wait 75
+press Cross          # the auto-save notice: OK
+wait 35
+press Start          # skip the intro movie
+wait 8
+snap title
+press Start          # the title's menu
+wait 3
+press Cross          # Load Game
+wait 4
+press Cross          # the server can't be reached: OK
+wait 4
+press Cross          # offline mode: OK
+wait 4
+snap profiles
+press Cross          # the first profile
+snap load-01
+# An area's load (runs ds11-*): a save placed in one area; snaps through the loading notice into play,
+# where the HUD names the area (top right), then a few steps. Written before the runs (2026-12-15),
+# followed blind; screens read after.
+wait 4
+snap load-05
+wait 6
+snap load-11
+wait 10
+snap load-21
+wait 10
+snap arrive-31
+wait 10
+snap arrive-41
+key w 2
+snap walk

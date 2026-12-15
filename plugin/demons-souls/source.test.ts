@@ -31,9 +31,25 @@ describe('DES-02: place', () => {
     it.each([
         [0x01000000, 'the-nexus'],
         [0x08000000, 'tutorial'],
-        /* the worlds' words are a lead no run confirmed, and any other word is no place a run saw */
-        [0x02010000, 'elsewhere'],
+        [0x02000000, 'boletarian-palace'],
+        [0x02010000, 'boletarian-palace'],
+        [0x02020000, 'boletarian-palace'],
+        [0x02030000, 'boletarian-palace'],
+        [0x03010000, 'shrine-of-storms'],
+        [0x03020000, 'shrine-of-storms'],
+        [0x03030000, 'shrine-of-storms'],
+        [0x04000000, 'tower-of-latria'],
+        [0x04010000, 'tower-of-latria'],
+        [0x05000000, 'valley-of-defilement'],
+        [0x05010000, 'valley-of-defilement'],
+        [0x05020000, 'valley-of-defilement'],
+        [0x06000000, 'stonefang-tunnel'],
+        [0x06010000, 'stonefang-tunnel'],
+        /* blocks whose placed save didn't load (README, Limitations), a world the game never names,
+         * and words that are no area */
+        [0x04020000, 'elsewhere'],
         [0x06020000, 'elsewhere'],
+        [0x07000000, 'elsewhere'],
         [0x01000001, 'elsewhere'],
         [0x00000000, 'elsewhere'],
     ])('area %s is %s', (area, id) => expect(decode({ area }).locationId).toBe(id));
@@ -107,10 +123,10 @@ describe('counters', () => {
     it('DES-03: has no counters at all with every group off', () =>
         expect(decode({}, new Set()).counters).toBeUndefined());
 
-    it('ships souls and HP, the groups the README records evidence for', () => {
-        expect([...DES_TRACKED].sort()).toEqual(['hp', 'souls']);
+    it('ships souls, HP and stamina, the groups the README records evidence for', () => {
+        expect([...DES_TRACKED].sort()).toEqual(['hp', 'souls', 'stamina']);
         const state = desState(readDesRaw(fakeDesMemory(fakeDesGuest()))!, 1);
-        expect(Object.keys(state.counters ?? {}).sort()).toEqual(['hp', 'hpMax', 'souls']);
+        expect(Object.keys(state.counters ?? {}).sort()).toEqual(['hp', 'hpMax', 'souls', 'stamina', 'staminaMax']);
     });
 });
 

@@ -16,7 +16,8 @@ export const DES_EVIDENCE_GROUPS = [
     'hp',
     /* MP now and its maximum (PGD +0x18, +0x1C): the Status screen's "MP n/m" */
     'mp',
-    /* stamina now and its maximum (PGD +0x28, +0x2C): the Status screen shows the maximum only */
+    /* stamina now and its maximum (PGD +0x28, +0x2C): the Status screen shows the maximum, the HUD's
+     * green bar the value now against it */
     'stamina',
     /* the eight stats and the soul level they make (PGD +0x38): the Status screen and the profile list */
     'stats',
@@ -24,7 +25,7 @@ export const DES_EVIDENCE_GROUPS = [
 
 export type DesEvidenceGroup = (typeof DES_EVIDENCE_GROUPS)[number];
 
-export const DES_TRACKED: ReadonlySet<DesEvidenceGroup> = new Set<DesEvidenceGroup>(['souls', 'hp']);
+export const DES_TRACKED: ReadonlySet<DesEvidenceGroup> = new Set<DesEvidenceGroup>(['souls', 'hp', 'stamina']);
 
 /** Every group on: for decoder tests, and for the evidence runs that will lift them. */
 export const DES_ALL_GROUPS: ReadonlySet<DesEvidenceGroup> = new Set(DES_EVIDENCE_GROUPS);
