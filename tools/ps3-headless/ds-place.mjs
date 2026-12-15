@@ -11,9 +11,16 @@ const [src, out, warpsFile, name] = process.argv.slice(2);
 if (!name) throw new Error('usage: ds-place.mjs <save folder> <out folder> <warps.json> <warp name>');
 const warp = JSON.parse(fs.readFileSync(warpsFile, 'utf8')).warps.find(w => w.name === name);
 if (!warp) throw new Error(`no warp named ${name}`);
+for (const k of ['world', 'block']) {
+    if (!Number.isInteger(warp[k]) || warp[k] < 0 || warp[k] > 255) throw new Error(`${name}: ${k} ${warp[k]} isn't a byte`);
+}
+for (const k of ['x', 'y', 'z', 'rot']) {
+    if (!Number.isFinite(warp[k])) throw new Error(`${name}: ${k} ${warp[k]} isn't a number`);
+}
 fs.cpSync(src, out, { recursive: true, errorOnExist: true, force: false });
 /* the character's name (UTF-16) starts here; an empty one is an unused file */
 const NAME_AT = 0xd5;
+let placed = 0;
 for (const file of ['USER.DAT', '1USER.DAT']) {
     const at = path.join(out, file);
     const b = fs.readFileSync(at);
@@ -27,5 +34,8 @@ for (const file of ['USER.DAT', '1USER.DAT']) {
     b.writeFloatBE(warp.z, p + 8);
     b.writeFloatBE(warp.rot, p + 20);
     fs.writeFileSync(at, b);
+    placed++;
     console.log(`${file}: world ${warp.world}, block ${warp.block}`);
 }
+/* both files unused: the copy would load where it was, and the run look placed */
+if (placed === 0) throw new Error(`${src}: no file holds a character`);

@@ -88,7 +88,8 @@ nothing draws them, and the player's position isn't read.
 
 Read live: HP and its maximum (as the Status screen's "HP n/m" and the HUD's red bar), stamina and
 its maximum (the Status screen's "Stamina" and the HUD's green bar) and the souls held (the
-HUD's count). Soul level, the eight stats and MP are declared but not
+HUD's count). Stamina goes below 0 when an action is started on a little of it, and the app shows
+that debt as the game holds it (the HUD draws it as an empty bar). Soul level, the eight stats and MP are declared but not
 tracked yet (Untracked below). The place is the Nexus, the Tutorial or the world the HUD names
 (Boletarian Palace, Shrine of Storms, Tower of Latria, Valley of Defilement, Stonefang Tunnel),
 Menus at the title, its menus and the profile list, and "an area not tracked yet" in a block no
@@ -175,52 +176,82 @@ run loaded (Limitations). The AI is told the place, the souls and HP.
   - **ds8** (Apollo, `demons-souls-load.steps`, the scratch daemon): the state went `title` at
     Menus, then `in_stage` at `the-nexus` with 999999999 souls and HP 99999 of 99999, as the HUD
     and ds6's Status screen show.
-- **Runs of 2026-12-15 (ds9 to ds20), the same profile, disc and probe** (the core's launch log,
-  rewritten at each launch, named `BLES00932.01.00` after the last, ds20-b23). No other save shared
+- **Runs of 2026-12-15 (ds9 to ds22), the same profile, disc and probe** (the core's launch log,
+  rewritten at each launch, named `BLES00932.01.00` after ds21b, the last run, and the disc's sha1 was read again then). No other save shared
   online could be fetched: GameFAQs' (a European 100% save), 360haven's and Nexus Mods' sit behind
   a Cloudflare check or a login, gameskeys.net's copy of the GameFAQs save is gone (its CDN answers
   403), and DemonSave-PS3's test saves are made up. So the worlds were reached by moving the
   Apollo save: `tools/ps3-headless/ds-place.mjs` sets its world and block bytes and its position
   to a warp from DemonSave-PS3's table (scratchpad only), and the game loads it there and names
-  the world on its HUD. The game, not the edit, set the area word each time: it read `0xFFFFFFFF`
-  at the profile list and the place's word from the load on (`verify/demons-souls-area.seq`,
-  `tools/ps3-headless/ds-run.sh`). The placed saves' `1USER.DAT` sha1s are in the run notes on
-  the ticket.
+  the world on its HUD. The edit chose where the game loaded, so a moved save shows which word
+  goes with which world, not that the address follows the player: that rests on the unedited
+  saves (ds1 to ds8) and on the game's own warps (ds16 out of a world, ds21 into one). The word
+  read `0xFFFFFFFF` at the profile list and the place's word from the load on
+  (`verify/demons-souls-area.seq`, `tools/ps3-headless/ds-run.sh`). The Apollo save's
+  `1USER.DAT` is `716e90ad0527575a59690a072b3688860f414d52`; moved (`USER.DAT` the same way),
+  its sha1 for each run:
+  a20 `66fbe62ee6440394423d0b311b9de8e6b062640d`, a21 `fc38e7ce13668847c0acb4757f8ec17a4c8ee265`,
+  a22 `4b10fab83757d305892243d3d5ad664edb04c13f`, a23 `b74937aa84e743d40ffe3bdec413d5c4cffe0a28`,
+  b23 `2de147f84aa215cd9850b8a141c5b8d9bbb23a83`, a31 `921600e7baedb51f1b7b7886793fb2cb21819f63`,
+  a32 `f74f6da7a28375939209a277a1d2339a5ae38144`, b32 `efa3e4b6ba0a6b91cefb6ad6d6623b9b545abc4d`,
+  a33 `51409c8010c84718af1aa3a7f9e8439d1e557a81`, a40 `2e22d89b2e043ac9a6c7e9152cc2523f483b6987`,
+  b40 `ee4932a99b35625b98d46f9c0f3b79b18d61c087`, a41 `01854128cf927d7798bab83702e3d0d7cf8ec96c`,
+  a42 `8d17d0b6af91793095ffb07ce07c4faf072aa234`, a50 `d17aed24c57802dff2cea6ef19ca73f2734406b0`,
+  a51 `5c886683b16d6171d4506cdcf6f9c680b0124a48`, a52 `4cf5bba2ec1014ddeaf64f37dfd6a8a696f384c8`,
+  a60, ds16 and ds21 `e68e876d5f3735266a87c810d9d524833d49ded7`,
+  a61 `55b1c0baa22f37e5675fd0b0f648eb8882f1e3dd`, b61 `6702974ff82e9cd3ab2ec3279c21744dd18b2638`,
+  a62 `b5bef7fa0d7eb9edc09b181ed23e6a53ac47326d`, b62 `7be8e8027a3bd484f42073f17fb2fc538c8b2c11`.
   - **ds9** (Apollo, in the Nexus): the hooded statue the save stands before isn't an archstone:
     walking up to it and pressing Cross showed no prompt. Nothing shipped rests on it.
   - **ds11, ds20** (Apollo placed in each block, `demons-souls-area.seq`): the HUD named the world
     in every snap from the load on (5, 11, 21, 31 and 41 s after choosing the profile, then a few steps), with this word in memory: Boletarian Palace `0x02000000`,
     `0x02010000`, `0x02020000` (ds11-a20, a21, a22); Shrine of Storms `0x03010000`,
-    `0x03020000`, `0x03030000` (a31, b32, a33); Tower of Latria `0x04010000` (a41); Valley of
+    `0x03020000`, `0x03030000` (a31, b32, a33); Tower of Latria `0x04000000`, `0x04010000` (b40, a41); Valley of
     Defilement `0x05000000`, `0x05010000`, `0x05020000` (a50, a51, a52); Stonefang Tunnel
     `0x06000000`, `0x06010000` (a60, b61); Boletarian Palace's fourth block `0x02030000` (b23).
     Six blocks didn't load from their start: at Boletarian Palace's fourth the game started the
-    Tutorial instead ("YOU DIED", "Tutorial" on the HUD and its word in memory; a23), and at five
+    Tutorial instead (the death screen, "Tutorial" on the HUD and its word in memory; a23), and at five
     the title went to Create Profile, as if there were no save (a32, a40, a42, a61, a62; a32, a40
     and a42 again in ds15). ds20 placed them at the block's other warp: four loaded (b23, b32,
     b40, b61); the Dragon God's started the Tutorial (b62), and the Old Monk's, the third block's
     only warp, wasn't tried again.
   - **ds16** (Apollo placed at Stonefang Tunnel's start, `demons-souls-archstone.seq`): a change
-    the game made: "Touch Archstone", "Return to the Nexus? YES", and the word went from
+    the game made: touching the archstone and confirming the return to the Nexus, and the word went from
     `0x06000000` (HUD: Stonefang Tunnel) to `0x01000000` (HUD: The Nexus) within 3 s, where it
     stayed.
+  - **ds21, ds21b** (the same save, `demons-souls-archstone-in.seq`): ds16's way out, then back in
+    by the game's own warp. In ds21 the presses at the Nexus archstone, 35 s after arriving, did
+    nothing (no prompt; nothing shipped rests on it). ds21b waited 20 s more and stepped towards
+    it: the archstone's world list offered Stonefang Tunnel, the warp was confirmed, the word read
+    `0x01000000` (HUD: The Nexus) 3 s later as the screen faded, then `0x06000000` (HUD: Stonefang
+    Tunnel) from 10 s on, standing at the world's archstone.
   - **ds12, ds18** (own save): stamina runs that stopped RPCS3 for each snap; ds12 stopped only
     its launcher, so the screen moved on before the memory was read, and in ds18 neither
     gamescope nor RPCS3 could take a screenshot of a stopped game. Nothing shipped rests on them.
   - **ds17**: Create Profile lists each class's stats, but the player's game data holds nothing
     while it shows (every stat 0), so it can't back the stats.
   - **ds19** (own save, Tutorial, `demons-souls-stamina.seq`): stamina against the HUD's green
-    bar. Each `bracket` read the game data just before and just after a screenshot (0.6 s
-    apart); the bar's length, measured in pixels from its start (171 px for 95 at rest), gave
-    95, 82, 79, 67, 73 and 90 where the reads before it were 95, 81, 79, 67, 73 and 89 (a point is 1.8 px), through
-    a swing, three swings, a roll and the recovery: the game's own changes. The Status screen
+    bar. Each `bracket` read the game data (at `0x301e8020`, where this run's first snap's chain
+    led) just before and just after a screenshot, 0.6 s apart. The full bar at rest (171 px from
+    its start for 95 of 95) set the scale, 1.8 px a point, so it isn't counted as a match. Through
+    a swing, three swings, a roll and the recovery (the game's own changes), the bar gave 82, 79,
+    67, 73 and 90 where the reads were 81, 79, 67, 73 and 89 before the shot and 95, 59, 85, 73
+    and 95 after it: the screen showed the value read before it, each time. The Status screen
     showed the maximum, Stamina 95, in ds3 and 99999 in ds6, where the bar was full at
     99999 of 99999 in memory.
-- Shipped from these: the phase and the place (every run: the title's area in ds1 to ds20, the
+  - **ds22** (own save, Tutorial, `demons-souls-stamina-empty.seq`): six swings back to back,
+    then swings on what was left, bracketed as in ds19 (the chain led to `0x301e8020` again).
+    Stamina went below 0: the reads before the shots were -5, 17, 6 and -5, after them 9, -3,
+    -14 and 14, and the bar was empty, 29 px (16), 9 px (5) and empty: the value read before,
+    with a debt drawn as an empty bar. So stamina is shown as the game holds it, down to minus
+    its maximum (a sanity bound; no run found the dearest action's cost).
+- Shipped from these: the phase and the place (every run: the title's area in ds1 to ds22, the
   Nexus in ds1, ds6, ds8 and ds16, the Tutorial in ds2 to ds7, ds11-own, ds11-a23 and ds19, a
   world's blocks in ds11 and ds20; through the pack itself in ds7 and ds8; the game moved them
-  itself from the title into play, and from Stonefang Tunnel to the Nexus in ds16),
-  **stamina** (ds19's bar, ds3's and ds6's Status screen; the swings and the roll in ds19), **HP** (ds3, ds5, ds6, ds7: 659/659, 637/659, 593/659, 549/659, 329/659, 99999/99999;
+  itself from the title into play, from Stonefang Tunnel to the Nexus in ds16 and ds21b, and
+  back into Stonefang Tunnel in ds21b),
+  **stamina** (ds19's and ds22's bar, ds3's and ds6's Status screen; the swings and the roll in
+  ds19, the debt in ds22), **HP** (ds3, ds5, ds6, ds7: 659/659, 637/659, 593/659, 549/659, 329/659, 99999/99999;
   the hits in ds5 and ds7) and **souls** (ds1, ds3, ds5, ds6, ds7: 0, 2, 999999999; the kill in ds5 and ds7).
 - The soul level is the eight stats' sum less 80: 86 → 6 and 792 → 712 on two saves of two
   classes (Soldier, Knight), as the profile list and Status screen show.

@@ -48,15 +48,14 @@ const catalogue: Catalogue = {
     pinRules: [],
 };
 
-/** Where the player is, for the AI: the place and its world, then what the state holds. */
+/** Where the player is, for the AI: the place, then what the state holds. */
 function describeState(state: GameState): string[] {
     const c = state.counters ?? {};
     const place = DES_PLACES.get(state.locationId);
     /* every id the source reports is a place's: a miss is a bug */
     if (!place) throw new Error(`demons-souls: no place ${state.locationId}`);
-    const where = place.world === place.name ? place.name : `${place.name} (${place.world})`;
     return [
-        state.phase === 'title' ? 'At the title screen' : `In ${where}`,
+        state.phase === 'title' ? 'At the title screen' : `In ${place.name}`,
         ...(c['soulLevel'] !== undefined ? [`Soul level ${c['soulLevel']}`] : []),
         ...(c['souls'] !== undefined ? [`${c['souls']} souls`] : []),
         ...(c['hp'] !== undefined && c['hpMax'] !== undefined ? [`${c['hp']}/${c['hpMax']} HP`] : []),

@@ -1,0 +1,53 @@
+# power-on to the first profile chosen (Demon's Souls, BLES00932, headless RPCS3)
+wait 75
+press Cross          # the auto-save notice: OK
+wait 35
+press Start          # skip the intro movie
+wait 8
+snap title
+press Start          # the title's menu
+wait 3
+press Cross          # Load Game
+wait 4
+press Cross          # the server can't be reached: OK
+wait 4
+press Cross          # offline mode: OK
+wait 4
+snap profiles
+press Cross          # the first profile
+snap load-01
+# The archstone (runs ds16-*): a save placed at Stonefang Tunnel's start, where ds11-a60's arrival showed
+# Into a world by the game's own warp (run ds21): ds16's way out (the save placed at Stonefang Tunnel's
+# start, touch its archstone, back to the Nexus, where ds16 left the knight facing the world's archstone),
+# then touch the Nexus archstone and take the first block it lists. Snaps on both sides of each warp.
+# Written before the run (2026-12-15), followed blind; screens read after. ds21b adds the wait and the step.
+wait 30
+snap arrive
+press Cross          # touch the archstone
+wait 2
+press Cross          # yes, back to the Nexus
+wait 3
+press Cross          # a confirmation, if one is asked
+wait 35
+snap nexus
+wait 20              # ds21: presses at 35 s did nothing and no prompt showed: wait longer
+key w 0.4            # and a step towards the archstone ahead (ds21b)
+wait 2
+snap step
+press Cross          # touch the Nexus archstone
+wait 2
+snap listed
+press Cross          # the first block listed
+wait 2
+snap chosen
+press Cross          # a confirmation, if one is asked
+wait 3
+snap in-3
+wait 7
+snap in-10
+wait 10
+snap in-20
+wait 15
+snap in-35
+wait 15
+snap in-50

@@ -39,7 +39,7 @@ describe('describeState', () => {
             '300/410 HP',
         ]));
     it('names the Nexus once', () => expect(desPack.describeState?.(state('the-nexus'))).toEqual(['In The Nexus']));
-    it('names a world as the HUD writes it, once for the AI', () =>
+    it('DES-02: names a world as the HUD writes it, once for the AI', () =>
         expect(desPack.describeState?.(state('shrine-of-storms'))).toEqual(['In Shrine of Storms']));
     it('says when the area is one the pack cannot name yet', () =>
         expect(desPack.describeState?.(state('elsewhere'))).toEqual(['In an area not tracked yet']));

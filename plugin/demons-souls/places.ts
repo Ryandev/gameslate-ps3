@@ -9,18 +9,16 @@
 export interface DesPlace {
     readonly id: string;
     readonly name: string;
-    /** the world it belongs to; every place the HUD names is a world of its own */
-    readonly world: string;
 }
 
 /** The title, its menus and the profile list: no world is loaded. */
-export const DES_MENUS: DesPlace = { id: 'menus', name: 'Menus', world: 'Menus' };
+export const DES_MENUS: DesPlace = { id: 'menus', name: 'Menus' };
 
 /** A loaded area whose word no run has confirmed: in a world, but not one the pack can name yet. */
-export const DES_ELSEWHERE: DesPlace = { id: 'elsewhere', name: 'an area not tracked yet', world: 'an area not tracked yet' };
+export const DES_ELSEWHERE: DesPlace = { id: 'elsewhere', name: 'an area not tracked yet' };
 
 /* a place as the HUD writes it */
-const world = (id: string, name: string): DesPlace => ({ id, name, world: name });
+const world = (id: string, name: string): DesPlace => ({ id, name });
 
 const NEXUS = world('the-nexus', 'The Nexus');
 const TUTORIAL = world('tutorial', 'Tutorial');
@@ -32,8 +30,8 @@ const STONEFANG = world('stonefang-tunnel', 'Stonefang Tunnel');
 
 /* each word beside the runs that read it under the HUD's name (README, Verification) */
 const byArea = new Map<number, DesPlace>([
-    [0x01000000, NEXUS] /* ds1, ds6, ds8, ds16 */,
-    [0x08000000, TUTORIAL] /* ds2 to ds7, ds11-own, ds19 */,
+    [0x01000000, NEXUS] /* ds1, ds6, ds8, ds16, ds21b */,
+    [0x08000000, TUTORIAL] /* ds2 to ds7, ds11-own, ds19, ds22 */,
     [0x02000000, BOLETARIA] /* ds11-a20 */,
     [0x02010000, BOLETARIA] /* ds11-a21 */,
     [0x02020000, BOLETARIA] /* ds11-a22 */,
@@ -46,7 +44,7 @@ const byArea = new Map<number, DesPlace>([
     [0x05000000, VALLEY] /* ds11-a50 */,
     [0x05010000, VALLEY] /* ds11-a51 */,
     [0x05020000, VALLEY] /* ds11-a52 */,
-    [0x06000000, STONEFANG] /* ds11-a60, ds16 */,
+    [0x06000000, STONEFANG] /* ds11-a60, ds16, ds21b (the game's own warp in) */,
     [0x06010000, STONEFANG] /* ds20-b61 */,
 ]);
 

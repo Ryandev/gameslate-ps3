@@ -120,9 +120,12 @@ function bounded(name: string, value: number, min: number, max: number): number 
 }
 
 /* a pool (HP, MP, stamina): now, and the maximum in effect */
-function pool(p: Bytes, name: string, at: number, atMax: number): [number, number] {
+function pool(p: Bytes, name: string, at: number, atMax: number, floor: 'zero' | 'debt' = 'zero'): [number, number] {
     const max = bounded(`${name} maximum`, p.readInt32BE(atMax), 1, POOL_MAX);
-    return [bounded(name, p.readInt32BE(at), 0, max), max];
+    /* stamina goes into debt: an action started on a little stamina takes it below 0 (ds22 held -14
+     * of 95, the HUD's bar empty). The debt is bounded by the whole bar, a sanity bound: no run
+     * found the dearest action's cost. */
+    return [bounded(name, p.readInt32BE(at), floor === 'debt' ? -max : 0, max), max];
 }
 
 function statCounters(p: Bytes): Record<string, number> {
@@ -143,7 +146,7 @@ function counters(p: Bytes, tracked: ReadonlySet<DesEvidenceGroup>): Record<stri
     if (tracked.has('hp')) [out['hp'], out['hpMax']] = pool(p, 'HP', PGD.hp, PGD.hpMax);
     if (tracked.has('mp')) [out['mp'], out['mpMax']] = pool(p, 'MP', PGD.mp, PGD.mpMax);
     if (tracked.has('stamina'))
-        [out['stamina'], out['staminaMax']] = pool(p, 'stamina', PGD.stamina, PGD.staminaMax);
+        [out['stamina'], out['staminaMax']] = pool(p, 'stamina', PGD.stamina, PGD.staminaMax, 'debt');
     if (tracked.has('stats')) Object.assign(out, statCounters(p));
     return out;
 }

@@ -17,11 +17,11 @@ snap profiles
 press Cross          # the first profile
 snap load-01
 # The archstone (runs ds16-*): a save placed at Stonefang Tunnel's start, where ds11-a60's arrival showed
-# "Touch Archstone" without a step; touch it and let the game take the player back to the Nexus.
+# the archstone's prompt without a step; touch it and let the game take the player back to the Nexus.
 # Written before the runs (2026-12-15), followed blind; screens read after.
 wait 30
 snap arrive
-press Cross          # Touch Archstone
+press Cross          # touch the archstone
 wait 2
 snap touched
 press Cross          # the first choice, if a menu opens

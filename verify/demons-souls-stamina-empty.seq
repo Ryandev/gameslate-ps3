@@ -1,0 +1,62 @@
+# power-on to the first profile chosen (Demon's Souls, BLES00932, headless RPCS3)
+wait 75
+press Cross          # the auto-save notice: OK
+wait 35
+press Start          # skip the intro movie
+wait 8
+snap title
+press Start          # the title's menu
+wait 3
+press Cross          # Load Game
+wait 4
+press Cross          # the server can't be reached: OK
+wait 4
+press Cross          # offline mode: OK
+wait 4
+snap profiles
+press Cross          # the first profile
+snap load-01
+wait 2
+wait 2
+wait 2
+wait 2
+wait 2
+wait 2
+wait 2
+wait 2
+wait 2
+wait 2
+wait 2
+# Stamina at empty (run ds22): the maintainer's own save (Tutorial start, stamina 95). Swings back to back
+# until the bar is spent, then swings on an empty bar, bracketed as in ds19 (the game data's address read
+# again from this run's first snap), to see whether the game holds 0 or goes below it.
+# Written before the run (2026-12-15), followed blind; screens read after.
+wait 5
+press Start          # skip the opening walk
+wait 5
+snap full
+bracket rested 301e8020 128
+press R1             # six swings, back to back
+wait 0.4
+press R1
+wait 0.4
+press R1
+wait 0.4
+press R1
+wait 0.4
+press R1
+wait 0.4
+press R1
+wait 0.1
+bracket spent 301e8020 128
+press R1             # a swing on what is left
+wait 0.1
+bracket spent-2 301e8020 128
+press R1
+press R1
+wait 0.1
+bracket spent-3 301e8020 128
+wait 0.5
+bracket spent-4 301e8020 128
+wait 6
+bracket rested-2 301e8020 128
