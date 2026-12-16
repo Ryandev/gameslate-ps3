@@ -14,3 +14,7 @@ screen shipped as not tracked.
   names only the world, so that is what the app names).
 - **DES-03** A value no run has confirmed on the game's screen shows as not tracked, never as 0
   or missing (the maintainer, 2026-12-14).
+- **DES-04** What ships with a known gap says so in a short Caveats section of the game's README,
+  a line or two each, before Limitations and pointing to it, and what no screen has shown is
+  marked "(untested)" (the maintainer's decision of 2026-12-16, the core's `memory-offsets.md`;
+  the design audit of 2026-12-16).

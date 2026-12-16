@@ -1,3 +1,4 @@
+import fs from 'node:fs';
 import { checkCatalogue, layoutCounterIds } from '@gameslate/sdk';
 import { describe, expect, it } from 'vitest';
 import { desPack } from './pack.js';
@@ -18,6 +19,38 @@ describe("the Demon's Souls pack", () => {
         );
         expect(listed).toEqual(expect.arrayContaining(['soulLevel', 'mp', 'stamina', 'vitality', 'luck']));
         expect(state.counters?.['soulLevel']).toBeUndefined();
+    });
+});
+
+describe('the README', () => {
+    it("DES-04: its Caveats, before Limitations and pointing to it, name each gap a player meets", () => {
+        const readme = fs.readFileSync(new URL('./README.md', import.meta.url), 'utf8');
+        const start = readme.indexOf('\n## Caveats\n');
+        const end = readme.indexOf('\n## Limitations\n');
+        expect(start).toBeGreaterThan(0);
+        expect(end).toBeGreaterThan(start);
+        const caveats = readme.slice(start, end);
+        expect(caveats).toContain('](#limitations)');
+        const items = caveats.split('\n- ').slice(1);
+        const item = (topic: RegExp) => {
+            const found = items.filter(i => topic.test(i));
+            expect(found, String(topic)).toHaveLength(1);
+            return found[0] ?? '';
+        };
+        expect(item(/^\*\*Loading, cutscenes and the in-game menu/)).toMatch(/read as play/);
+        expect(item(/^\*\*Two areas/)).toMatch(/not tracked yet/);
+        expect(item(/^\*\*HP's maximum in soul form/)).toMatch(/\(untested\)/);
+        expect(items).toHaveLength(3);
+    });
+});
+
+describe('the top row', () => {
+    it('names each count as its counter does, so one value has one name (design rule 7)', () => {
+        for (const cell of desPack.catalogue.counterRow ?? []) {
+            if (cell.kind !== 'count') continue;
+            const counter = desPack.catalogue.counters.find(c => c.id === cell.counter);
+            expect(cell.label, cell.counter).toBe(counter?.label);
+        }
     });
 });
 

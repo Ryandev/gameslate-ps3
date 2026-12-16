@@ -24,7 +24,7 @@ const catalogue: Catalogue = {
     ],
     flagSets: [],
     counterRow: [
-        { kind: 'count', counter: 'soulLevel', label: 'Level' },
+        { kind: 'count', counter: 'soulLevel', label: 'Soul Level' },
         { kind: 'count', counter: 'souls', label: 'Souls' },
     ],
     inventoryLayouts: [

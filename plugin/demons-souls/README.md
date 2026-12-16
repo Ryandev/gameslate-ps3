@@ -106,6 +106,16 @@ run loaded (Limitations). The AI is told the place, the souls and HP.
 | Stamina | the Character counters | read live |
 | Soul level, stats, MP | the top row, the Character and Stats counters | not tracked yet |
 
+## Caveats
+
+What ships with a known gap, in a line or two each. [Limitations](#limitations) has the detail.
+
+- **Loading, cutscenes and the in-game menu** read as play: the app can't tell them apart yet.
+- **Two areas read as "an area not tracked yet":** the Old Monk's (Tower of Latria) and the Dragon
+  God's (Stonefang Tunnel), which no run has loaded.
+- **HP's maximum in soul form (untested):** the app shows the maximum the game has in effect, but
+  no run has shown it in soul form, where it differs from the body's.
+
 ## Limitations
 
 - **Not tracked:** soul level and the stats, and MP (each matched the Status screen in both
