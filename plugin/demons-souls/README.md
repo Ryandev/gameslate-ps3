@@ -89,7 +89,8 @@ nothing draws them, and the player's position isn't read.
 Read live: HP and its maximum (as the Status screen's "HP n/m" and the HUD's red bar), stamina and
 its maximum (the Status screen's "Stamina" and the HUD's green bar) and the souls held (the
 HUD's count). Stamina goes below 0 when an action is started on a little of it, and the app shows
-that debt as the game holds it (the HUD draws it as an empty bar). Soul level, the eight stats and MP are declared but not
+that debt as the game holds it (the HUD draws it as an empty bar). Every value is shown as the game holds it, past what play allows too (a
+hacked save's HP over its maximum, stats past 99; decided 2026-12-17). Soul level, the eight stats and MP are declared but not
 tracked yet (Untracked below). The place is the Nexus, the Tutorial or the world the HUD names
 (Boletarian Palace, Shrine of Storms, Tower of Latria, Valley of Defilement, Stonefang Tunnel),
 Menus at the title, its menus and the profile list, and "an area not tracked yet" in a block no
@@ -253,8 +254,7 @@ What ships with a known gap, in a line or two each. [Limitations](#limitations) 
     then swings on what was left, bracketed as in ds19 (the chain led to `0x301e8020` again).
     Stamina went below 0: the reads before the shots were -5, 17, 6 and -5, after them 9, -3,
     -14 and 14, and the bar was empty, 29 px (16), 9 px (5) and empty: the value read before,
-    with a debt drawn as an empty bar. So stamina is shown as the game holds it, down to minus
-    its maximum (a sanity bound; no run found the dearest action's cost).
+    with a debt drawn as an empty bar. So stamina is shown as the game holds it, debt and all.
 - Shipped from these: the phase and the place (every run: the title's area in ds1 to ds22, the
   Nexus in ds1, ds6, ds8 and ds16, the Tutorial in ds2 to ds7, ds11-own, ds11-a23 and ds19, a
   world's blocks in ds11 and ds20; through the pack itself in ds7 and ds8; the game moved them

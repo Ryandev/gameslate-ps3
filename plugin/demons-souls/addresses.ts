@@ -49,7 +49,6 @@ export const PGD = {
 } as const;
 
 export const PGD_BYTES = 0x80;
-export const STAT_COUNT = 8;
 export const STAT_STRIDE = 8;
 
 /* Where the game's executable starts in the guest: nothing a chain reads points below it (its

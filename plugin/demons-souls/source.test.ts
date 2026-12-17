@@ -85,19 +85,26 @@ describe('counters', () => {
             soulLevel: 15,
         }));
 
+    /* a hacked save's values, past what play allows: shown as the game holds them */
     it.each([
-        [{ souls: -1 }, /souls -1/],
-        [{ souls: 1_000_000_000 }, /souls 1000000000/],
-        [{ hp: [600, 520] as const }, /HP 600 is outside 0..520/],
-        [{ hp: [0, 0] as const }, /HP maximum 0/],
-        [{ mp: [1, 100_000] as const }, /MP maximum 100000/],
-        [{ stamina: [-96, 95] as const }, /stamina -96 is outside -95..95/],
-        [{ stamina: [96, 95] as const }, /stamina 96 is outside -95..95/],
-        [{ hp: [-1, 520] as const }, /HP -1 is outside 0..520/],
-        [{ stats: [0, 11, 13, 14, 12, 9, 10, 11] as const }, /vitality 0/],
-        [{ stats: [15, 11, 13, 14, 12, 9, 10, 100] as const }, /luck 100/],
-        [{ stats: [10, 10, 10, 10, 10, 10, 10, 10] as const }, /soul level 0/],
-    ])('throws on %o rather than show it', (f, message) => expect(() => decode(f)).toThrow(message));
+        [{ souls: 1_000_000_000 }, { souls: 1_000_000_000 }],
+        [{ souls: -1 }, { souls: -1 }],
+        [{ hp: [600, 520] as const }, { hp: 600, hpMax: 520 }],
+        [{ hp: [-1, 520] as const }, { hp: -1, hpMax: 520 }],
+        [{ hp: [0, 0] as const }, { hp: 0, hpMax: 0 }],
+        [{ hp: [250_000, 250_000] as const }, { hp: 250_000, hpMax: 250_000 }],
+        [{ mp: [1, 100_000] as const }, { mp: 1, mpMax: 100_000 }],
+        [{ stamina: [-96, 95] as const }, { stamina: -96, staminaMax: 95 }],
+        [{ stamina: [96, 95] as const }, { stamina: 96, staminaMax: 95 }],
+        [{ stats: [0, 11, 13, 14, 12, 9, 10, 11] as const }, { vitality: 0, soulLevel: 0 }],
+        [{ stats: [15, 11, 13, 14, 12, 9, 10, 1200] as const }, { luck: 1200, soulLevel: 1204 }],
+        [{ stats: [10, 10, 10, 10, 10, 10, 10, 10] as const }, { soulLevel: 0 }],
+    ])('DES-05: shows %o as the game holds it, with the rest of the state', (f, expected) => {
+        const state = decode(f);
+        expect(state).not.toBeNull();
+        expect(state).toMatchObject({ phase: 'in_stage', locationId: 'boletarian-palace' });
+        expect(state.counters).toMatchObject(expected);
+    });
 
     it.each([
         [{ souls: 999_999_999 }, 'souls', 999_999_999],
@@ -107,7 +114,7 @@ describe('counters', () => {
         [{ stamina: [-95, 95] as const }, 'stamina', -95],
         [{ stats: [99, 99, 99, 99, 99, 99, 99, 99] as const }, 'soulLevel', 712],
         [{ stats: [1, 1, 1, 1, 1, 1, 1, 78] as const }, 'soulLevel', 5],
-    ])('accepts %o at the edge the runs showed', (f, counter, value) =>
+    ])('reads %o, as the runs showed', (f, counter, value) =>
         expect(decode(f).counters?.[counter]).toBe(value));
 
     const groupKeys: Record<DesEvidenceGroup, readonly string[]> = {

@@ -18,3 +18,7 @@ screen shipped as not tracked.
   a line or two each, before Limitations and pointing to it, and what no screen has shown is
   marked "(untested)" (the maintainer's decision of 2026-12-16, the core's `memory-offsets.md`;
   the design audit of 2026-12-16).
+- **DES-05** A value the game holds is shown as it holds it, past what play allows too: a hacked
+  save's souls, HP over its maximum or below 0, stamina past its debt, stats past 99 and the soul
+  level they sum to. No range check on them blanks the state (the maintainer's decision of
+  2026-12-17, `.claude/rules/fail-loud.md`, "The game's own value").

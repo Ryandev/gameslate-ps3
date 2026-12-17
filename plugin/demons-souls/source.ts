@@ -10,7 +10,6 @@ import {
     PGD_BYTES,
     PGD_ROOT,
     PGD_ROOT_OFFSET,
-    STAT_COUNT,
     STAT_STRIDE,
 } from './addresses.js';
 import { DES_TRACKED, type DesEvidenceGroup } from './evidence.js';
@@ -20,13 +19,6 @@ export const DES_GAME_ID = 'demons-souls';
 /** The European disc, version 01.00, no update installed: TITLE_ID.APP_VER as the core reads them. */
 export const DES_EU_BUILD = 'BLES00932.01.00';
 
-/* the largest souls count the HUD's nine digits hold */
-const SOULS_MAX = 999_999_999;
-/* HP, MP and stamina: the largest the runs' screens showed, in the Apollo save edited to every
- * value's cap (ds6); the game's own ceiling isn't known */
-const POOL_MAX = 99_999;
-const STAT_MIN = 1;
-const STAT_MAX = 99;
 /* the soul level is the eight stats' sum less 80: every class starts its stats at 80 + its level
  * (runs ds3 and ds6: 86 → 6 and 792 → 712, as the Status screen shows) */
 const SOUL_LEVEL_BASE = 80;
@@ -112,41 +104,34 @@ export function readDesRaw(memory: GameMemory): DesRaw | null {
     return read(missLoud);
 }
 
-/** A field read within the range the game holds it in, or a throw naming the field. */
-function bounded(name: string, value: number, min: number, max: number): number {
-    if (value < min || value > max)
-        throw new Error(`demons-souls: ${name} ${value} is outside ${min}..${max}`);
-    return value;
-}
+/* Souls, the pools and the stats are shown as the game holds them, past what play allows too (a
+ * hacked save's 1,000 stats or HP over its maximum): the pinned build rules out wrong memory, so
+ * a range check here would only hide the game's own number (decided 2026-12-17, fail-loud.md). */
 
-/* a pool (HP, MP, stamina): now, and the maximum in effect */
-function pool(p: Bytes, name: string, at: number, atMax: number, floor: 'zero' | 'debt' = 'zero'): [number, number] {
-    const max = bounded(`${name} maximum`, p.readInt32BE(atMax), 1, POOL_MAX);
-    /* stamina goes into debt: an action started on a little stamina takes it below 0 (ds22 held -14
-     * of 95, the HUD's bar empty). The debt is bounded by the whole bar, a sanity bound: no run
-     * found the dearest action's cost. */
-    return [bounded(name, p.readInt32BE(at), floor === 'debt' ? -max : 0, max), max];
+/* a pool (HP, MP, stamina): now, and the maximum in effect; stamina goes into debt, below 0, when
+ * an action is started on a little of it (ds22 held -14 of 95, the HUD's bar empty) */
+function pool(p: Bytes, at: number, atMax: number): [number, number] {
+    return [p.readInt32BE(at), p.readInt32BE(atMax)];
 }
 
 function statCounters(p: Bytes): Record<string, number> {
     const out: Record<string, number> = {};
     let sum = 0;
     DES_STATS.forEach((stat, i) => {
-        const value = bounded(stat, p.readInt32BE(PGD.stats + i * STAT_STRIDE), STAT_MIN, STAT_MAX);
+        const value = p.readInt32BE(PGD.stats + i * STAT_STRIDE);
         out[stat] = value;
         sum += value;
     });
-    out['soulLevel'] = bounded('soul level', sum - SOUL_LEVEL_BASE, 1, STAT_COUNT * STAT_MAX - SOUL_LEVEL_BASE);
+    out['soulLevel'] = sum - SOUL_LEVEL_BASE;
     return out;
 }
 
 function counters(p: Bytes, tracked: ReadonlySet<DesEvidenceGroup>): Record<string, number> {
     const out: Record<string, number> = {};
-    if (tracked.has('souls')) out['souls'] = bounded('souls', p.readInt32BE(PGD.souls), 0, SOULS_MAX);
-    if (tracked.has('hp')) [out['hp'], out['hpMax']] = pool(p, 'HP', PGD.hp, PGD.hpMax);
-    if (tracked.has('mp')) [out['mp'], out['mpMax']] = pool(p, 'MP', PGD.mp, PGD.mpMax);
-    if (tracked.has('stamina'))
-        [out['stamina'], out['staminaMax']] = pool(p, 'stamina', PGD.stamina, PGD.staminaMax, 'debt');
+    if (tracked.has('souls')) out['souls'] = p.readInt32BE(PGD.souls);
+    if (tracked.has('hp')) [out['hp'], out['hpMax']] = pool(p, PGD.hp, PGD.hpMax);
+    if (tracked.has('mp')) [out['mp'], out['mpMax']] = pool(p, PGD.mp, PGD.mpMax);
+    if (tracked.has('stamina')) [out['stamina'], out['staminaMax']] = pool(p, PGD.stamina, PGD.staminaMax);
     if (tracked.has('stats')) Object.assign(out, statCounters(p));
     return out;
 }
