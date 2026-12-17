@@ -99,6 +99,7 @@ describe('counters', () => {
         [{ stats: [0, 11, 13, 14, 12, 9, 10, 11] as const }, { vitality: 0, soulLevel: 0 }],
         [{ stats: [15, 11, 13, 14, 12, 9, 10, 1200] as const }, { luck: 1200, soulLevel: 1204 }],
         [{ stats: [10, 10, 10, 10, 10, 10, 10, 10] as const }, { soulLevel: 0 }],
+        [{ stats: [1, 1, 1, 1, 1, 1, 1, 1] as const }, { vitality: 1, soulLevel: -72 }],
     ])('DES-05: shows %o as the game holds it, with the rest of the state', (f, expected) => {
         const state = decode(f);
         expect(state).not.toBeNull();
