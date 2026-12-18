@@ -11,7 +11,8 @@ const catalogue: Catalogue = {
         { id: 'hpMax', label: 'Max HP' },
         { id: 'mp', label: 'MP', role: 'magic', max: 'mpMax' },
         { id: 'mpMax', label: 'Max MP' },
-        { id: 'stamina', label: 'Stamina', max: 'staminaMax' },
+        /* a quantity held, as HP is, not a count toward a whole (design rule 12) */
+        { id: 'stamina', label: 'Stamina', max: 'staminaMax', amount: true },
         { id: 'staminaMax', label: 'Max Stamina' },
         { id: 'vitality', label: 'Vitality' },
         { id: 'intelligence', label: 'Intelligence' },
