@@ -1,0 +1,99 @@
+# power-on to the first profile chosen (Demon's Souls, BLES00932, headless RPCS3)
+wait 75
+press Cross          # the auto-save notice: OK
+wait 35
+press Start          # skip the intro movie
+wait 8
+snap title
+press Start          # the title's menu
+wait 3
+press Cross          # Load Game
+wait 4
+press Cross          # the server can't be reached: OK
+wait 4
+press Cross          # offline mode: OK
+wait 4
+snap profiles
+press Cross          # the first profile
+# What's in hand and worn, named (runs ds30, ds31): the inventory's weapons, ammunition and armour
+# tabs, each of the four hands and the helmet on the equipment screen (the cursor's slot is named at
+# its foot), then changes the game makes on a press: a quick item used, the helmet unequipped, and the
+# first hand given the second entry its list offers. Written before the runs (2026-12-21), followed
+# blind; screens read after. ds23's screens: Down from the first hand goes to the helmet, Right from
+# the first hand to the second.
+wait 45
+snap play-0
+press Square         # use the quick item
+wait 4
+snap used-1
+press Start          # the menu's bar, its first icon (the bag)
+wait 1.5
+press Cross          # the inventory, its first tab
+wait 2
+snap items-0
+press Right
+wait 0.7
+shot tab-1
+press Right
+wait 0.7
+shot tab-2
+press Right
+wait 0.7
+snap tab-3           # weapons
+press Right
+wait 0.7
+shot tab-4           # ammunition
+press Right
+wait 0.7
+snap tab-5           # armour
+press Circle         # back to the bar
+wait 1
+press Right          # the equipment
+wait 1
+press Cross
+wait 2
+snap equip-0         # the first hand
+press Right
+wait 0.7
+shot hand-2
+press Right
+wait 0.7
+shot hand-3
+press Right
+wait 0.7
+shot hand-4
+press Left
+wait 0.5
+press Left
+wait 0.5
+press Left           # back on the first hand
+wait 0.7
+press Down           # the helmet
+wait 0.7
+shot helmet-0
+press Square         # unequip it
+wait 2
+snap helmet-1
+press Up             # the first hand
+wait 0.7
+press Cross          # its list
+wait 1.5
+shot list-0
+press Down
+wait 0.7
+shot list-1
+press Cross          # take the second entry
+wait 2
+snap equip-1
+press Circle         # back to the bar
+wait 1
+press Right          # Status
+wait 1
+press Cross
+wait 2
+snap status-1
+press Circle
+wait 1
+press Circle
+wait 2
+snap play-1

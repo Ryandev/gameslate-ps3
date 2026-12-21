@@ -1,6 +1,8 @@
 import { Bytes } from '@gameslate/sdk';
 import type { GameMemory } from '@gameslate/sdk/plugin';
 import {
+    ARMOUR_SLOTS,
+    EMPTY_HAND,
     EQUIP,
     FLAGS_AREA,
     FLAGS_TOC,
@@ -14,6 +16,7 @@ import {
     PGD_ROOT,
     PGD_ROOT_OFFSET,
     STAT_STRIDE,
+    WEAPON_SLOTS,
 } from '../addresses.js';
 
 /*
@@ -38,6 +41,11 @@ export interface FakeDes {
     capacity?: number;
     /** the two ring slots' ids (NO_ITEM: empty) */
     rings?: readonly [number, number];
+    /** the weapon slots' ids in WEAPON_SLOTS' order: the four hands (EMPTY_HAND by default), then
+     * the arrows and bolts (NO_ITEM) */
+    weapons?: readonly [number, number, number, number, number, number];
+    /** the armour slots' ids in ARMOUR_SLOTS' order (the bare ids by default) */
+    armour?: readonly [number, number, number, number];
     /** overrides a chain's pointer: [address, value] */
     pointers?: ReadonlyArray<readonly [number, number]>;
 }
@@ -86,7 +94,12 @@ export function fakeDesGuest(f: FakeDes = {}): FakeGuest {
         setWord(mem, PGD_AT + PGD.stats + i * STAT_STRIDE + 4, s + 1);
     });
     setWord(mem, PGD_AT + PGD.souls, f.souls ?? 4321);
-    for (let i = EQUIP.ring1; i < INVENTORY_RECORDS + 4; i += 4) setWord(mem, PGD_AT + i, 0);
+    for (let i = EQUIP.leftHand1; i < INVENTORY_RECORDS + 4; i += 4) setWord(mem, PGD_AT + i, 0);
+    const weapons = f.weapons ?? [EMPTY_HAND, EMPTY_HAND, EMPTY_HAND, EMPTY_HAND, NO_ITEM, NO_ITEM];
+    WEAPON_SLOTS.forEach((slot, i) => setWord(mem, PGD_AT + EQUIP[slot], weapons[i] ?? NO_ITEM));
+    /* bare by default, as the game keeps an empty armour slot (101700 the bare head, run ds30) */
+    const armour = f.armour ?? [101700, 201700, 301500, 401500];
+    ARMOUR_SLOTS.forEach((slot, i) => setWord(mem, PGD_AT + EQUIP[slot], armour[i] ?? NO_ITEM));
     const [ring1, ring2] = f.rings ?? [NO_ITEM, NO_ITEM];
     setWord(mem, PGD_AT + EQUIP.ring1, ring1);
     setWord(mem, PGD_AT + EQUIP.ring2, ring2);

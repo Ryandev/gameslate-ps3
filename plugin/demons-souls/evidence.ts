@@ -26,11 +26,25 @@ export const DES_EVIDENCE_GROUPS = [
     'inventory',
     /* the two rings worn (PGD +0x1D4, +0x1D8): the equipment screen and the Status screen's "Rings" */
     'equipment',
+    /* the weapons, ammunition, armour, consumables and upgrade materials carried, and how many of
+     * the counted ones, from the same records as `inventory`: the inventory screen's tabs */
+    'gear',
+    /* the weapons and ammunition in hand and the armour worn (PGD +0x1A8 to +0x1CC): the
+     * equipment screen; only with `gear`, whose records tell what's carried */
+    'worn',
 ] as const;
 
 export type DesEvidenceGroup = (typeof DES_EVIDENCE_GROUPS)[number];
 
-export const DES_TRACKED: ReadonlySet<DesEvidenceGroup> = new Set<DesEvidenceGroup>(['souls', 'hp', 'stamina', 'inventory', 'equipment']);
+export const DES_TRACKED: ReadonlySet<DesEvidenceGroup> = new Set<DesEvidenceGroup>([
+    'souls',
+    'hp',
+    'stamina',
+    'inventory',
+    'equipment',
+    'gear',
+    'worn',
+]);
 
 /** Every group on: for decoder tests, and for the evidence runs that will lift them. */
 export const DES_ALL_GROUPS: ReadonlySet<DesEvidenceGroup> = new Set(DES_EVIDENCE_GROUPS);

@@ -1,9 +1,35 @@
 import { GameStateSchema } from '@gameslate/sdk';
 import { describe, expect, it } from 'vitest';
-import { CATEGORY, EQUIP, FLAGS_TOC, FLAGS_TOC_SLOT, INVENTORY_RECORDS, NO_ITEM, PGD_ROOT } from './addresses.js';
+import {
+    ARMOUR_SLOTS,
+    CATEGORY,
+    EMPTY_HAND,
+    EQUIP,
+    FLAGS_TOC,
+    FLAGS_TOC_SLOT,
+    INVENTORY_RECORDS,
+    NO_ITEM,
+    PGD_ROOT,
+    WEAPON_SLOTS,
+} from './addresses.js';
+import { DES_AMMO, DES_ARMOUR, DES_CONSUMABLES, DES_MATERIALS, DES_WEAPONS } from './gear.js';
+import { DES_KEYS, DES_RINGS } from './items.js';
 import { DES_ALL_GROUPS, DES_EVIDENCE_GROUPS, DES_TRACKED, type DesEvidenceGroup } from './evidence.js';
 import { FAKE_DES, fakeDesGuest, fakeDesMemory, type FakeDes } from './fixtures/fake-des.js';
-import { DES_EU_BUILD, DES_STATS, WORN_UNNAMED, desSource, desState, readDesRaw, wornFlag } from './source.js';
+import {
+    DES_EU_BUILD,
+    DES_NAMED,
+    DES_STATS,
+    WORN_UNNAMED,
+    WORN_UNNAMED_ARMOUR,
+    WORN_UNNAMED_WEAPON,
+    WORN_READ,
+    countCounter,
+    desSource,
+    desState,
+    readDesRaw,
+    wornFlag,
+} from './source.js';
 
 function decode(f: FakeDes = {}, tracked: ReadonlySet<DesEvidenceGroup> = DES_ALL_GROUPS) {
     const raw = readDesRaw(fakeDesMemory(fakeDesGuest(f)));
@@ -126,6 +152,8 @@ describe('counters', () => {
         stats: [...DES_STATS, 'soulLevel'],
         inventory: [],
         equipment: [],
+        gear: [],
+        worn: [],
     };
     it.each(DES_EVIDENCE_GROUPS)('DES-03: leaves out exactly what group %s reads while it is off', group => {
         const all = Object.keys(decode().counters ?? {});
@@ -137,12 +165,26 @@ describe('counters', () => {
     it('DES-03: has no counters at all with every group off', () =>
         expect(decode({}, new Set()).counters).toBeUndefined());
 
-    it('ships souls, HP, stamina, what is carried and the rings worn, the groups the README records evidence for', () => {
-        expect([...DES_TRACKED].sort()).toEqual(['equipment', 'hp', 'inventory', 'souls', 'stamina']);
-        const state = desState(readDesRaw(fakeDesMemory(fakeDesGuest({ rings: [113, NO_ITEM], records: [[CATEGORY.ring, 113, 1]] })))!, 1);
-        expect(Object.keys(state.counters ?? {}).sort()).toEqual(['hp', 'hpMax', 'souls', 'stamina', 'staminaMax']);
-        expect(state.inventory).toEqual(['cling-ring']);
+    it('ships souls, HP, stamina, what is carried and what is worn, the groups the README records evidence for', () => {
+        expect([...DES_TRACKED].sort()).toEqual(['equipment', 'gear', 'hp', 'inventory', 'souls', 'stamina', 'worn']);
+        const state = desState(
+            readDesRaw(
+                fakeDesMemory(
+                    fakeDesGuest({
+                        rings: [113, NO_ITEM],
+                        weapons: [20203, EMPTY_HAND, EMPTY_HAND, EMPTY_HAND, NO_ITEM, NO_ITEM],
+                        records: [[CATEGORY.ring, 113, 1], [CATEGORY.weapon, 20203, 1], [CATEGORY.goods, 1000, 3]],
+                    }),
+                ),
+            )!,
+            1,
+        );
+        expect(Object.keys(state.counters ?? {}).sort()).toEqual(
+            ['count-consumable-1000', 'hp', 'hpMax', 'souls', 'stamina', 'staminaMax'],
+        );
+        expect(state.inventory?.sort()).toEqual(['cling-ring', 'consumable-1000', 'weapon-20203']);
         expect(state.flags[wornFlag('cling-ring')]).toBe(true);
+        expect(state.flags[wornFlag('weapon-20203')]).toBe(true);
     });
 });
 
@@ -215,7 +257,7 @@ describe('the source', () => {
 const { ring, goods, weapon, armour } = CATEGORY;
 
 describe('what the player carries', () => {
-    it('DES-06: lists the rings and key items carried, and nothing the catalogue lacks (a demons\' soul neither)', () => {
+    it('DES-06, DES-08: lists what is carried by its catalogue id, and nothing the catalogue lacks (a demons\' soul neither)', () => {
         const state = decode({
             records: [
                 [weapon, 150200, 1],
@@ -227,7 +269,13 @@ describe('what the player carries', () => {
                 [armour, 100700, 1],
             ],
         });
-        expect(state.inventory?.sort()).toEqual(['augite-of-souls', 'cling-ring']);
+        expect(state.inventory?.sort()).toEqual([
+            'armour-100700',
+            'augite-of-souls',
+            'cling-ring',
+            'consumable-1000',
+            'weapon-150200',
+        ]);
     });
 
     it('tells a ring from goods of the same id by the record\'s category', () => {
@@ -242,7 +290,7 @@ describe('what the player carries', () => {
 
     it('reads past the first page of records and over unused ones, up to the count', () => {
         const records: Array<readonly [number, number, number] | 'empty'> = [];
-        for (let i = 0; i < 300; i++) records.push(i % 3 === 0 ? [goods, 1000, 1] : 'empty');
+        for (let i = 0; i < 300; i++) records.push(i % 3 === 0 ? [goods, 15, 1] : 'empty');
         records.push([ring, 100, 1]);
         /* past the count: never read */
         records.push([ring, 113, 1]);
@@ -276,10 +324,10 @@ describe('what the player carries', () => {
     it('throws when more records are counted than there is room for', () =>
         expect(() => decode({ count: 5, capacity: 4 })).toThrow(/counts 5 records in room for 4/));
 
-    it('keeps the rest of the state, and leaves the inventory out, while the records\' pointer is still 0', () => {
+    it('keeps the rest of the state, and leaves the rings and key items unread, while the records\' pointer is still 0', () => {
         const state = decode({ souls: 77, rings: [113, NO_ITEM], pointers: [[FAKE_DES.PGD_AT + INVENTORY_RECORDS, 0]] });
         expect(state).toMatchObject({ phase: 'in_stage', counters: { souls: 77 } });
-        expect(state.inventory).toBeUndefined();
+        expect(state.inventoryUnread).toEqual(expect.arrayContaining(['cling-ring', 'augite-of-souls']));
         expect(state.flags[wornFlag('cling-ring')]).toBe(true);
     });
 
@@ -291,7 +339,7 @@ describe('what the player carries', () => {
         const memory = {
             ...before,
             read: (address: bigint, length: number) => {
-                if (address === BigInt(FAKE_DES.PGD_AT + EQUIP.ring1)) headReads++;
+                if (address === BigInt(FAKE_DES.PGD_AT + EQUIP.leftHand1)) headReads++;
                 return (headReads > 1 ? after : before).read(address, length);
             },
         };
@@ -312,7 +360,7 @@ describe('what the player carries', () => {
         expect(flags[wornFlag('cling-ring')]).toBe(true);
         expect(flags[wornFlag('ring-of-great-strength')]).toBe(true);
         expect(flags[wornFlag('thiefs-ring')]).toBe(false);
-        expect(Object.values(flags).filter(Boolean)).toHaveLength(2);
+        expect(Object.entries(flags).filter(([k, v]) => v && k !== WORN_READ)).toHaveLength(2);
     });
 
     it('reads each ring slot on its own', () => {
@@ -321,16 +369,16 @@ describe('what the player carries', () => {
     });
 
     it('wears no ring with both slots empty', () =>
-        expect(Object.values(decode({ rings: [NO_ITEM, NO_ITEM] }).flags).some(Boolean)).toBe(false));
+        expect(Object.entries(decode({ rings: [NO_ITEM, NO_ITEM] }).flags).some(([k, v]) => v && k !== WORN_READ)).toBe(false));
 
     it('DES-07: keeps a worn ring the catalogue lacks by its id', () =>
         expect(decode({ rings: [122, NO_ITEM] }).flags).toMatchObject({ [`${WORN_UNNAMED}122`]: true }));
 
-    it('DES-03: leaves out the inventory alone while its group is off, every other on', () => {
+    it('DES-03: leaves out the rings and key items carried alone while their group is off, every other on', () => {
         const all = new Set(DES_EVIDENCE_GROUPS.filter(g => g !== 'inventory'));
-        const state = decode({ rings: [113, NO_ITEM], records: [[ring, 113, 1]] }, all);
+        const state = decode({ rings: [113, NO_ITEM], records: [[ring, 113, 1], [goods, 99, 1], [weapon, 20203, 1]] }, all);
         expect(state).not.toBeNull();
-        expect(state.inventory).toBeUndefined();
+        expect(state.inventory).toEqual(['weapon-20203']);
         expect(state.flags[wornFlag('cling-ring')]).toBe(true);
     });
 
@@ -339,7 +387,9 @@ describe('what the player carries', () => {
         const state = decode({ rings: [113, NO_ITEM], records: [[ring, 113, 1]] }, all);
         expect(state).not.toBeNull();
         expect(state.inventory).toEqual(['cling-ring']);
-        expect(state.flags).toEqual({});
+        /* the rings' flags are the group's; the hands' and armour's are the worn group's */
+        expect(Object.keys(state.flags).filter(k => k.includes('ring'))).toEqual([]);
+        expect(state.flags[WORN_READ]).toBe(true);
     });
 
     it('DES-03: leaves out the inventory and the worn flags while their groups are off', () => {
@@ -347,5 +397,204 @@ describe('what the player carries', () => {
         expect(state).not.toBeNull();
         expect(state.inventory).toBeUndefined();
         expect(state.flags).toEqual({});
+    });
+});
+
+/* ids as the runs' records and slots held them (ds30, the own save): the Soldier's Shield 150800,
+ * the Broadsword 20100, the Short Spear 70000, Bolt 170000, the Plate set 100600 to 400600, the
+ * Crescent Moon Grass 1000; an empty hand holds the Bare Fists 100300, a bare head 101700 */
+const OWN_WEAPONS = [150800, 20100, 100300, 70000, NO_ITEM, 170000] as const;
+const OWN_ARMOUR = [100600, 200600, 300600, 400600] as const;
+const OWN_RECORDS: FakeDes['records'] = [
+    [weapon, 150800, 1],
+    [weapon, 20100, 1],
+    [weapon, 100300, 1],
+    [weapon, 70000, 1],
+    [weapon, 170000, 20],
+    [armour, 100600, 1],
+    [armour, 200600, 1],
+    [armour, 300600, 1],
+    [armour, 400600, 1],
+    [goods, 1000, 9],
+    [goods, 1023, 4],
+    [goods, 99, 1],
+];
+const own = (f: FakeDes = {}, tracked: ReadonlySet<DesEvidenceGroup> = DES_ALL_GROUPS) =>
+    decode({ weapons: OWN_WEAPONS, armour: OWN_ARMOUR, records: OWN_RECORDS, ...f }, tracked);
+
+describe('DES-08: the weapons, armour and goods carried', () => {
+    it('names each by its catalogue id, leaving out the empty hand', () =>
+        expect(own().inventory?.sort()).toEqual([
+            'ammo-170000',
+            'armour-100600',
+            'armour-200600',
+            'armour-300600',
+            'armour-400600',
+            'augite-of-souls',
+            'consumable-1000',
+            'consumable-1023',
+            'weapon-150800',
+            'weapon-20100',
+            'weapon-70000',
+        ]));
+
+    it('leaves out the bare head the game lists once the helmet is taken off', () =>
+        expect(own({ records: [...(OWN_RECORDS ?? []), [armour, 101700, 1]] }).inventory).not.toContain('armour-101700'));
+
+    it('counts the consumables, materials and ammunition carried, summed over their records', () => {
+        const state = decode({ records: [[goods, 1000, 9], [goods, 1000, 3], [goods, 2047, 99], [weapon, 160000, 573], [weapon, 20100, 1]] });
+        expect(state.counters).toMatchObject({
+            [countCounter('consumable-1000')]: 12,
+            [countCounter('material-2047')]: 99,
+            [countCounter('ammo-160000')]: 573,
+        });
+        expect(Object.keys(state.counters ?? {}).filter(k => k.startsWith('count-'))).toHaveLength(3);
+    });
+
+    it('follows a quick item used: 10 Crescent Moon Grass, then 9 (run ds30)', () => {
+        expect(decode({ records: [[goods, 1000, 10]] }).counters?.[countCounter('consumable-1000')]).toBe(10);
+        expect(decode({ records: [[goods, 1000, 9]] }).counters?.[countCounter('consumable-1000')]).toBe(9);
+    });
+
+    const cases: Array<[string, FakeDes]> = [
+        ['at the title', { area: 0xffffffff }],
+        ['before the records are set up', { pointers: [[FAKE_DES.PGD_AT + INVENTORY_RECORDS, 0]] }],
+    ];
+    it.each(cases)('carries and wears nothing %s, and leaves the rings and key items unread', (_when, f) => {
+        const state = own(f);
+        expect(state.inventory).toEqual([]);
+        expect(state.inventoryUnread).toEqual(expect.arrayContaining(['cling-ring', 'augite-of-souls']));
+        expect(state.inventoryUnread).not.toContain('weapon-20100');
+        const gear = Object.entries(state.flags).filter(([k]) => /^worn-(weapon|ammo|armour)-/.test(k));
+        expect(gear.length).toBeGreaterThan(1700);
+        expect(gear.some(([, v]) => v)).toBe(false);
+        expect(state.flags[WORN_READ]).toBeUndefined();
+        expect(state.counters?.[countCounter('consumable-1000')]).toBeUndefined();
+    });
+
+    it('DES-03: lists the gear as unread, not missing, while its group is off and the inventory group lists the rest', () => {
+        const off = own({}, new Set(DES_EVIDENCE_GROUPS.filter(g => g !== 'gear')));
+        expect(off.inventoryUnread).toEqual(expect.arrayContaining(['weapon-20100', 'consumable-1000', 'armour-100600']));
+        expect(off.inventoryUnread).not.toContain('cling-ring');
+        const keysOff = own({}, new Set(DES_EVIDENCE_GROUPS.filter(g => g !== 'inventory')));
+        expect(keysOff.inventoryUnread).toEqual(expect.arrayContaining(['cling-ring', 'augite-of-souls']));
+        expect(keysOff.inventoryUnread).not.toContain('weapon-20100');
+        expect(own().inventoryUnread).toBeUndefined();
+    });
+
+    it('DES-03: leaves out the gear, its counts and its flag while its group is off, every other on', () => {
+        const state = own();
+        const off = decode(
+            { weapons: OWN_WEAPONS, armour: OWN_ARMOUR, records: OWN_RECORDS },
+            new Set(DES_EVIDENCE_GROUPS.filter(g => g !== 'gear')),
+        );
+        expect(state.inventory).toContain('weapon-20100');
+        expect(off.inventory).toEqual(['augite-of-souls']);
+        expect(Object.keys(off.counters ?? {}).some(k => k.startsWith('count-'))).toBe(false);
+        /* only the rings' flags are left */
+        expect(Object.keys(off.flags).filter(k => !k.startsWith('worn-') || /-(weapon|ammo|armour)-/.test(k))).toEqual([]);
+        expect(off.flags[wornFlag('weapon-20100')]).toBeUndefined();
+    });
+});
+
+describe('DES-09: what is in hand and worn', () => {
+    const worn = (state: ReturnType<typeof decode>) =>
+        Object.entries(state.flags)
+            .filter(([k, v]) => v && k.startsWith('worn-'))
+            .map(([k]) => k)
+            .sort();
+
+    it('sets the worn flag of the two hands, the bolts and the armour the own save wears (run ds30)', () =>
+        expect(worn(own())).toEqual(
+            ['weapon-150800', 'weapon-20100', 'weapon-70000', 'ammo-170000', 'armour-100600', 'armour-200600', 'armour-300600', 'armour-400600']
+                .map(wornFlag)
+                .sort(),
+        ));
+
+    it('clears the worn flag of what is carried but not worn', () => {
+        const state = own({ records: [...(OWN_RECORDS ?? []), [weapon, 20203, 1]] });
+        expect(state.flags[wornFlag('weapon-20203')]).toBe(false);
+    });
+
+    it.each(WEAPON_SLOTS.map((slot, i) => [slot, i] as const))('reads the %s slot on its own', (_slot, i) => {
+        const weapons: [number, number, number, number, number, number] = [EMPTY_HAND, EMPTY_HAND, EMPTY_HAND, EMPTY_HAND, NO_ITEM, NO_ITEM];
+        weapons[i] = i < 4 ? 20203 : 160000;
+        const state = decode({ weapons, records: [[weapon, 20203, 1], [weapon, 160000, 5]] });
+        expect(worn(state)).toEqual([wornFlag(i < 4 ? 'weapon-20203' : 'ammo-160000')]);
+    });
+
+    it.each(ARMOUR_SLOTS.map((slot, i) => [slot, i] as const))('reads the %s slot on its own', (_slot, i) => {
+        const armourIds: [number, number, number, number] = [101700, 201700, 301500, 401500];
+        armourIds[i] = 100700 + i * 100000;
+        const state = decode({ armour: armourIds, records: [[armour, armourIds[i] ?? 0, 1]] });
+        expect(worn(state)).toEqual([wornFlag(`armour-${armourIds[i]}`)]);
+    });
+
+    it('wears nothing with the hands empty (the bare fists), no ammunition and bare armour', () =>
+        expect(
+            worn(decode({ weapons: [EMPTY_HAND, EMPTY_HAND, EMPTY_HAND, EMPTY_HAND, NO_ITEM, NO_ITEM], armour: [101700, 201700, 301500, 401500], records: [[weapon, EMPTY_HAND, 1]] })),
+        ).toEqual([]));
+
+    it('follows the game: the helmet taken off, the Broadsword moved to the left hand (run ds30)', () => {
+        const after = own({ weapons: [20100, EMPTY_HAND, EMPTY_HAND, 70000, NO_ITEM, 170000], armour: [101700, 200600, 300600, 400600] });
+        expect(after.flags[wornFlag('armour-100600')]).toBe(false);
+        expect(after.flags[wornFlag('weapon-150800')]).toBe(false);
+        expect(after.flags[wornFlag('weapon-20100')]).toBe(true);
+    });
+
+    it('keeps a worn weapon or armour the catalogue lacks by its id (fail-loud.md)', () => {
+        const state = decode({ weapons: [21101, EMPTY_HAND, EMPTY_HAND, EMPTY_HAND, NO_ITEM, NO_ITEM], armour: [190000, NO_ITEM, NO_ITEM, NO_ITEM] });
+        expect(state.flags).toMatchObject({ [`${WORN_UNNAMED_WEAPON}21101`]: true, [`${WORN_UNNAMED_ARMOUR}190000`]: true });
+    });
+
+    it('DES-03: leaves out the hands and armour worn alone while their group is off, every other on', () => {
+        const state = decode(
+            { weapons: OWN_WEAPONS, armour: OWN_ARMOUR, records: OWN_RECORDS },
+            new Set(DES_EVIDENCE_GROUPS.filter(g => g !== 'worn')),
+        );
+        expect(state.inventory).toContain('weapon-20100');
+        expect(Object.keys(state.flags).filter(k => k.includes('weapon-') || k.includes('armour-') || k.includes('ammo-'))).toEqual([]);
+    });
+});
+
+describe('the equipment block, as run ds30 read it', () => {
+    /* the 13 words from +0x1A8 in ds30's first snapshot, written where they lay rather than through
+     * EQUIP, so a slot's offset moved in addresses.ts reads another slot's id */
+    const DS30_FROM_0x1A8 = [
+        0x24d10, 0x4e84, 0x187cc, 0x11170, 0xffffffff, 0x29810, 0x188f8, 0x30f98, 0x49638, 0x61cd8, 0x7a24c, 0xffffffff,
+        0xffffffff,
+    ];
+    it('reads each hand, the ammunition and the armour at its own offset', () => {
+        const state = decode({
+            records: OWN_RECORDS,
+            pointers: DS30_FROM_0x1A8.map((word, i) => [FAKE_DES.PGD_AT + 0x1a8 + i * 4, word] as const),
+        });
+        const flags = (prefix: string) =>
+            Object.entries(state.flags)
+                .filter(([k, v]) => v && k.startsWith(prefix))
+                .map(([k]) => k)
+                .sort();
+        expect(flags('worn-')).toEqual(
+            ['weapon-150800', 'weapon-20100', 'weapon-70000', 'ammo-170000', 'armour-100600', 'armour-200600', 'armour-300600', 'armour-400600']
+                .map(wornFlag)
+                .sort(),
+        );
+    });
+});
+
+describe('the name tables', () => {
+    it('give each game id one name within its category, so no item is shown as another', () => {
+        const lists: Array<[number, number]> = [
+            [CATEGORY.weapon, DES_WEAPONS.length + DES_AMMO.length],
+            [CATEGORY.armour, DES_ARMOUR.length],
+            [CATEGORY.ring, DES_RINGS.length],
+            [CATEGORY.goods, DES_KEYS.length + DES_CONSUMABLES.length + DES_MATERIALS.length],
+        ];
+        for (const [category, total] of lists) expect(DES_NAMED.get(category)?.size, String(category)).toBe(total);
+    });
+
+    it('name no empty slot: not the empty hand, not a bare armour id', () => {
+        expect(DES_WEAPONS.some(([id]) => id === EMPTY_HAND)).toBe(false);
+        expect(DES_ARMOUR.some(([id]) => [101700, 201700, 301500, 401500].includes(id))).toBe(false);
     });
 });

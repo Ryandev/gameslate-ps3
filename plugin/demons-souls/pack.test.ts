@@ -1,14 +1,16 @@
 import fs from 'node:fs';
-import { checkCatalogue, layoutCounterIds } from '@gameslate/sdk';
+import { checkCatalogue, evaluate, layoutCounterIds, type GameState } from '@gameslate/sdk';
+import { CATEGORY, INVENTORY_RECORDS, NO_ITEM } from './addresses.js';
 import { describe, expect, it } from 'vitest';
 import { desPack } from './pack.js';
 import { DES_PLACES } from './places.js';
-import { fakeDesGuest, fakeDesMemory } from './fixtures/fake-des.js';
+import { FAKE_DES, fakeDesGuest, fakeDesMemory } from './fixtures/fake-des.js';
 import { desState, readDesRaw } from './source.js';
 
 describe("the Demon's Souls pack", () => {
-    it('names only what its catalogue declares', () =>
-        expect(checkCatalogue(desPack.catalogue)).toEqual([]));
+    /* not a budget: the sdk's check parses some 1,800 items and 3,500 slots, 0.4 s here and several
+     * seconds in a loaded full check (testing.md, "Time under load") */
+    it('names only what its catalogue declares', () => expect(checkCatalogue(desPack.catalogue)).toEqual([]), 60_000);
 
     it('DES-03: still lists the counters the state leaves out, so the app draws them not tracked', () => {
         const raw = readDesRaw(fakeDesMemory(fakeDesGuest()));
@@ -121,7 +123,9 @@ describe('the item grids', () => {
     it('gives every item one category and one id', () => {
         const ids = desPack.catalogue.items.map(i => i.id);
         expect(new Set(ids).size).toBe(ids.length);
-        expect(new Set(desPack.catalogue.items.map(i => i.category))).toEqual(new Set(['rings', 'keys']));
+        expect(new Set(desPack.catalogue.items.map(i => i.category))).toEqual(
+            new Set(['rings', 'keys', 'weapons', 'ammo', 'armour', 'consumables', 'materials']),
+        );
     });
 });
 
@@ -137,5 +141,112 @@ describe('places', () => {
             'valley-of-defilement',
             'stonefang-tunnel',
             'elsewhere',
+        ]));
+});
+
+describe('DES-08, DES-09: the gear grids', () => {
+    /* the own save as run ds30 read it: the Broadsword and Short Spear in the right hands, the
+     * Soldier's Shield in the left, the Bolts readied, the Plate set worn; a spare Long Sword+3 */
+    const ownState = (f: Parameters<typeof fakeDesGuest>[0] = {}) => {
+        const raw = readDesRaw(
+            fakeDesMemory(
+                fakeDesGuest({
+                    area: 0x08000000,
+                    weapons: [150800, 20100, 100300, 70000, NO_ITEM, 170000],
+                    armour: [100600, 200600, 300600, 400600],
+                    records: [
+                        [CATEGORY.weapon, 150800, 1],
+                        [CATEGORY.weapon, 20100, 1],
+                        [CATEGORY.weapon, 100300, 1],
+                        [CATEGORY.weapon, 70000, 1],
+                        [CATEGORY.weapon, 20203, 1],
+                        [CATEGORY.weapon, 170000, 20],
+                        [CATEGORY.armour, 100600, 1],
+                        [CATEGORY.armour, 200600, 1],
+                        [CATEGORY.armour, 300600, 1],
+                        [CATEGORY.armour, 400600, 1],
+                        [CATEGORY.goods, 1000, 9],
+                    ],
+                    ...f,
+                }),
+            ),
+        );
+        if (!raw) throw new Error('no read');
+        return desState(raw, 1);
+    };
+    const grid = (id: string) => {
+        const layout = desPack.catalogue.inventoryLayouts.find(l => l.id === id);
+        if (layout?.kind !== 'slotGrid') throw new Error(`no grid ${id}`);
+        return layout;
+    };
+    /* the slots a grid draws: those whose condition isn't unmet */
+    const drawn = (id: string, state: GameState) =>
+        grid(id)
+            .slots.filter(s => typeof s === 'string' || !('when' in s) || evaluate(s.when, state) !== 'unmet')
+            .map(s => (typeof s === 'string' ? s : 'id' in s ? s.id : s.chain[0]));
+    const label = (id: string) => desPack.catalogue.items.find(i => i.id === id)?.label;
+
+    it('draws under In Hand and Armour Worn only what the hands and the armour slots hold', () => {
+        const state = ownState();
+        expect(drawn('in-hand', state).map(label)).toEqual(['Broadsword', 'Short Spear', "Soldier's Shield", 'Bolt']);
+        expect(drawn('armour-worn', state).map(label)).toEqual([
+            'Plate Helmet',
+            'Coat of Plate',
+            'Plate Gauntlets',
+            'Plate Leggings',
+        ]);
+    });
+
+    it('draws under Weapons, Ammunition, Armour and Consumables what is carried, worn or not', () => {
+        const state = ownState();
+        expect(drawn('weapons', state).map(label)).toEqual(['Broadsword', 'Long Sword+3', 'Short Spear', "Soldier's Shield"]);
+        expect(drawn('ammo', state).map(label)).toEqual(['Bolt']);
+        expect(drawn('armour', state)).toHaveLength(4);
+        expect(drawn('consumables', state).map(label)).toEqual(['Crescent Moon Grass']);
+        expect(drawn('materials', state)).toEqual([]);
+    });
+
+    it('shows how many of a counted item is carried on its slot', () => {
+        const grass = desPack.catalogue.items.find(i => i.id === 'consumable-1000');
+        expect(grass?.count).toBeDefined();
+        expect(ownState().counters?.[grass?.count ?? '']).toBe(9);
+    });
+
+    it('draws no gear at the title, rather than every slot not tracked', () => {
+        const raw = readDesRaw(fakeDesMemory(fakeDesGuest({ area: 0xffffffff })));
+        if (!raw) throw new Error('no read');
+        const state = desState(raw, 1);
+        for (const id of ['in-hand', 'armour-worn', 'weapons', 'ammo', 'armour', 'consumables', 'materials'])
+            expect(drawn(id, state), id).toEqual([]);
+    });
+
+    it('tells the AI what is in hand and the armour worn, by name', () =>
+        expect(desPack.describeState?.(ownState())).toEqual([
+            'In Tutorial',
+            '4321 souls',
+            '480/520 HP',
+            "In hand: Broadsword, Short Spear, Soldier's Shield, Bolt",
+            'Armour: Plate Helmet, Coat of Plate, Plate Gauntlets, Plate Leggings',
+            'Wearing no ring',
+        ]));
+
+    it('tells the AI of empty hands and no armour', () =>
+        expect(
+            desPack.describeState?.(
+                ownState({ weapons: [100300, 100300, 100300, 100300, NO_ITEM, NO_ITEM], armour: [101700, 201700, 301500, 401500] }),
+            ),
+        ).toEqual(['In Tutorial', '4321 souls', '480/520 HP', 'Nothing in hand', 'No armour', 'Wearing no ring']));
+
+    it('names to the AI a worn weapon or armour the catalogue lacks by its id', () =>
+        expect(
+            desPack.describeState?.(ownState({ weapons: [21101, 100300, 100300, 100300, NO_ITEM, NO_ITEM], armour: [190000, 201700, 301500, 401500] })),
+        ).toEqual(['In Tutorial', '4321 souls', '480/520 HP', 'In hand: weapon #21101', 'Armour: armour #190000', 'Wearing no ring']));
+
+    it('says nothing of the hands or armour while the gear is not read', () =>
+        expect(desPack.describeState?.(ownState({ pointers: [[FAKE_DES.PGD_AT + INVENTORY_RECORDS, 0]] }))).toEqual([
+            'In Tutorial',
+            '4321 souls',
+            '480/520 HP',
+            'Wearing no ring',
         ]));
 });

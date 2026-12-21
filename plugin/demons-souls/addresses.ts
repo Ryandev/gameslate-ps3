@@ -58,11 +58,47 @@ export const STAT_STRIDE = 8;
  * a category word, the item's id, how many). Found in run ds23's snapshots, where the Apollo
  * save's 37 records and its worn items sat at these offsets (README, Verification).
  */
+/*
+ * Each slot below was named on the equipment screen (the cursor's slot is named at its foot) with
+ * its id read in the same snapshot, in both saves, and changed by the game on a press (runs ds30
+ * to ds33, README, Verification): the own save's ids first, then the Apollo save's.
+ */
 export const EQUIP = {
+    /* the four hands, in the save's order (the screen draws left 1, left 2, right 1, right 2); an
+     * empty hand holds EMPTY_HAND.
+     * left 1: Soldier's Shield 150800 / Kite Shield 150200; took the Broadsword in ds30, the Long
+     * Sword+3 in ds31, emptied in ds32 */
+    leftHand1: 0x1a8,
+    /* right 1: Broadsword 20100 / Long Sword+3 20203; emptied when the left hand took them (ds30, ds31) */
+    rightHand1: 0x1ac,
+    /* left 2: empty / empty; took the Broadsword in ds32 */
+    leftHand2: 0x1b0,
+    /* right 2: Short Spear 70000 / Mail Breaker 10200; took the Soldier's Shield in ds32 */
+    rightHand2: 0x1b4,
+    /* the arrows and bolts readied, NO_ITEM for none. arrows: none / Arrow 160000, unequipped in
+     * ds33; bolts: Bolt 170000 / none, unequipped in ds32 */
+    arrows: 0x1b8,
+    bolts: 0x1bc,
+    /* the armour worn; an empty slot holds its BARE_ARMOUR id. The Plate set 100600 to 400600 /
+     * the Fluted set 100700 to 400700; the helmet unequipped in ds30 and ds31, the chest, gauntlets
+     * and leggings in ds32 and ds33 */
+    helmet: 0x1c0,
+    chest: 0x1c4,
+    gauntlets: 0x1c8,
+    leggings: 0x1cc,
     /* the item ids worn in the two ring slots, NO_ITEM for an empty one */
     ring1: 0x1d4,
     ring2: 0x1d8,
 } as const;
+
+/** The weapon slots, hands then ammunition, and the armour slots, as EQUIP names them. */
+export const WEAPON_SLOTS = ['leftHand1', 'rightHand1', 'leftHand2', 'rightHand2', 'arrows', 'bolts'] as const;
+export const ARMOUR_SLOTS = ['helmet', 'chest', 'gauntlets', 'leggings'] as const;
+/** What an empty hand holds: the Bare Fists' id, which the equipment screen shows as no equipment. */
+export const EMPTY_HAND = 100300;
+/** What an empty armour slot holds: the bare head's, chest's, hands' and legs' ids, as each slot
+ * read once unequipped (101700 in ds30 and ds31, the other three in ds32 and ds33). */
+export const BARE_ARMOUR: ReadonlySet<number> = new Set([101700, 201700, 301500, 401500]);
 
 /** How many inventory records are in use (u32). */
 export const INVENTORY_COUNT = 0x1fc;

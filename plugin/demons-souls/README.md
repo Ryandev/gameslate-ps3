@@ -79,13 +79,21 @@ addresses are leads from them, each confirmed on the game's own screen (Verifica
   an object of its own (its count at +0x1FC, its room at +0x200, a pointer to its records at
   +0x204), whose 32-byte records keep the save's `INV` layout (a category word, the item's id,
   how many). Found by scanning run ds23's snapshots for the Apollo save's worn ids and its first
-  records (Verification). The rings' and key items' ids and names are
-  DemonSave-PS3's `data/rings.json` and `data/goods.json` (it credits Wulf2k/DeS-SaveEdit and the
-  Demon's Souls wiki): ids and names only, the whole of each list, of which the runs' screens
-  showed only the few Verification names (Caveats).
+  records (Verification). The same order puts the four hands at +0x1A8 to +0x1B4 (left 1, right
+  1, left 2, right 2), the arrows and bolts at +0x1B8 and +0x1BC and the armour at +0x1C0 to
+  +0x1CC (helmet, chest, gauntlets, leggings). The ids and names are DemonSave-PS3's
+  `data/rings.json`, `goods.json`, `weapons.json` and `armors.json` (it credits Wulf2k/DeS-SaveEdit
+  and the Demon's Souls wiki): ids and names only, of which the runs' screens showed only the
+  Verification names (Caveats). In the table, a weapon's id is its base's times 100, its upgrade
+  path's slot times 10 and its level (20203: Long Sword+3, as ds23 showed; 20211: Quality Long
+  Sword+1, the table's), and which path takes
+  which slot differs per weapon, so the names are the table's, never built from the id
+  (`gear.ts` says what it leaves out). An empty hand holds the Bare Fists' id (100300) and an
+  empty armour slot a bare head's, chest's, hands' or legs' (101700, 201700, 301500, 401500), as
+  each slot read once unequipped (ds30 to ds33).
 
 Soulbrandt is MIT (its own code only) and DemonSave-PS3 MIT: addresses, a save layout and
-DemonSave-PS3's ring and key-item ids with their names are used (`items.ts`, named in
+DemonSave-PS3's item ids with their names are used (`items.ts`, `gear.ts`, named in
 `THIRD_PARTY_NOTICES.md`); no code is ported. There is no asset code: no icons or map are built from the disc.
 
 ## Map
@@ -98,14 +106,19 @@ nothing draws them, and the player's position isn't read.
 
 Read live: HP and its maximum (as the Status screen's "HP n/m" and the HUD's red bar), stamina and
 its maximum (the Status screen's "Stamina" and the HUD's green bar) and the souls held (the
-HUD's count); the rings and key items carried (the inventory screen's tabs) and
-the two rings worn (the equipment screen, and the Status screen's "Rings"). Stamina goes below 0 when an action is started on a little of it, and the app shows
+HUD's count); what's carried, as the inventory screen's tabs list it: the consumables, the
+upgrade materials and the ammunition with how many of each, the key items, the weapons
+(shields, catalysts and talismans among them, each with its upgrade path and level, "Long
+Sword+3"), the armour and the rings; and what's worn, as the equipment screen shows it: the four
+hands and the ammunition readied (In Hand), the armour (Armour Worn) and the two rings (Rings
+Worn, and the Status screen's "Rings"). The gear grids draw only what's carried or worn, and
+nothing at the title. Stamina goes below 0 when an action is started on a little of it, and the app shows
 that debt as the game holds it (the HUD draws it as an empty bar). Every value is shown as the game holds it, past what play allows too (a
 hacked save's HP over its maximum, stats past 99; decided 2026-12-17). Soul level, the eight stats and MP are declared but not
 tracked yet (Untracked below). The place is the Nexus, the Tutorial or the world the HUD names
 (Boletarian Palace, Shrine of Storms, Tower of Latria, Valley of Defilement, Stonefang Tunnel),
 Menus at the title, its menus and the profile list, and "an area not tracked yet" in a block no
-run loaded (Limitations). The AI is told the place, the souls, HP and the rings worn.
+run loaded (Limitations). The AI is told the place, the souls, HP, what's in hand, the armour and the rings worn.
 
 ### Feature checks
 
@@ -119,6 +132,9 @@ run loaded (Limitations). The AI is told the place, the souls, HP and the rings 
 | Rings carried | Inventory, the Rings grid | read live |
 | Key items carried | Inventory, the Key Items grid | read live |
 | Rings worn | Inventory, the Rings Worn grid (only the rings worn are drawn) | read live |
+| Consumables, upgrade materials, ammunition carried, and how many | Inventory, the Consumables, Upgrade Materials and Ammunition grids (×N on each) | read live |
+| Weapons and armour carried | Inventory, the Weapons and Armour grids | read live |
+| Weapons in hand, ammunition readied, armour worn | Inventory, the In Hand and Armour Worn grids; the AI | read live |
 | Soul level, stats, MP | the top row, the Character and Stats counters | not tracked yet |
 
 ## Caveats
@@ -128,9 +144,9 @@ What ships with a known gap, in a line or two each. [Limitations](#limitations) 
 - **Loading, cutscenes and the in-game menu** read as play: the app can't tell them apart yet.
 - **Two areas read as "an area not tracked yet":** the Old Monk's (Tower of Latria) and the Dragon
   God's (Stonefang Tunnel), which no run has loaded.
-- **Most item names (untested):** the rings and key items come from a save
-  editor's tables; the runs' screens showed only the Augite of Souls, the Cling Ring and the
-  Ring of Great Strength against their ids.
+- **Most item names (untested):** the item names come from a save editor's tables; the runs'
+  screens showed only the Verification's few against their ids (for weapons: the Long Sword+3,
+  Mail Breaker, Kite Shield, Broadsword, Short Spear and Soldier's Shield).
 - **Items left in storage** (with Stockpile Thomas in the Nexus) show as not carried: the
   grids read what the player carries, not what's stored.
 - **HP's maximum in soul form (untested):** the app shows the maximum the game has in effect, but
@@ -141,12 +157,14 @@ What ships with a known gap, in a line or two each. [Limitations](#limitations) 
 - **Not tracked:** soul level and the stats, and MP (each matched the Status screen in both
   saves, but no run changed them): the Untracked table. The app shows them as not tracked
   rather than as 0.
-- **Not shown:** a map and the player's position; the weapons, shields, armour and consumables
-  carried and the ones in hand or worn (the records hold them, but nothing names them yet);
-  what's in storage; world and character tendency, the bosses beaten, missions and the
+- **Not shown:** a map and the player's position; the demons' souls carried (no run found their
+  tab); spells; what's in storage; world and character tendency, the bosses beaten, missions and the
   reference guide.
-- **Can be wrong:** a worn ring the pack can't name is named to the AI by its id, but the
-  Inventory's Rings Worn grid has no slot for it, so it looks like no ring there. Loading screens, cutscenes and the in-game menu read as play: no run found
+- **Can be wrong:** a worn ring, weapon or armour the pack can't name is named to the AI by its
+  id, but the Inventory's worn grids have no slot for it, so it looks like nothing there; an item
+  carried that the pack can't name is left out of the grids. Which hand holds what is read but
+  neither drawn nor told to the AI: In Hand lists the hands' items in the pack's order, not the
+  screen's. Loading screens, cutscenes and the in-game menu read as play: no run found
   what tells them apart; the place is set as soon as a save starts loading. A block no run
   loaded reads as "an area not tracked yet", as would a wrong area word: Tower of Latria's third
   block (`0x04020000`, the Old Monk's) and Stonefang Tunnel's third (`0x06020000`, the Dragon
@@ -321,6 +339,56 @@ What ships with a known gap, in a line or two each. [Limitations](#limitations) 
   and Key Items tabs in ds26 and ds27 against the records; the records followed the game's
   own changes in ds26 and ds27) and **the rings worn** (ds23's and ds26's Status and equipment
   screens, ds27's empty slots; the Unequip in ds26).
+- **Runs of 2026-12-21 (ds30, ds31), the same profile and probe**, recipe
+  `verify/demons-souls-worn.seq`, written before the runs and followed blind; `ds-run.sh` read the
+  equipment block (+0x1A8, 18 words), the inventory's head and its first 64 records from every
+  snapshot. ds30 loaded the own save (`ae1c9f9e…`), ds31 the Apollo save (`716e90ad…`), both
+  re-read on the PC before the runs.
+  - **ds30** (own save, Tutorial): the inventory's weapons tab listed the Broadsword, the Short
+    Spear and the Soldier's Shield, its ammunition tab Bolt ×20, its armour tab the Plate Helmet,
+    Coat of Plate, Plate Gauntlets and Plate Leggings, its first tab Crescent Moon Grass and
+    Soldier's Lotus; the records held ids 20100, 70000, 150800, 170000 (×20), 100600 to 400600,
+    1000 and 1023, and the Bare Fists (100300), which no tab lists. The equipment screen named the
+    left hand's first slot the Soldier's Shield (+0x1A8: 150800), its second No Equipment (+0x1B0:
+    100300), the right hand's the Broadsword (+0x1AC: 20100) and the Short Spear (+0x1B4: 70000),
+    the helmet the Plate Helmet (+0x1C0: 100600); +0x1BC held the Bolt. Changes the game made:
+    the quick item took Crescent Moon Grass's record from 10 to 9; Unequip on
+    the helmet put 101700 (the bare head) in its slot and the screen said No Equipment (a Bare Head
+    record appeared in the inventory, which no tab lists); the left hand's list took the
+    Broadsword, which left the right hand (+0x1A8: 20100, +0x1AC: 100300; the screen: Left Hand,
+    Broadsword).
+  - **ds31** (Apollo, the Nexus): the weapons tab listed the Long Sword+3, the Mail Breaker and the
+    Kite Shield, the ammunition tab Arrow ×573, the armour tab the Fluted Helmet, Armor, Gauntlets
+    and Leggings; the slots read 150200 (Kite Shield), 20203 (Long Sword+3), 100300 (No Equipment),
+    10200 (Mail Breaker), 160000 (Arrow), 100700 to 400700, each as the equipment screen named it.
+    Changes the game made: the quick item took Royal Lotus from 99 to 98; the helmet unequipped
+    read 101700 and No Equipment; the left hand took the Long Sword+3 from the right (+0x1A8:
+    20203, +0x1AC: 100300; the screen: Left Hand, Long Sword+3).
+  - The first tab's names, from ds28's scroll (Apollo) and ds30: Crescent, Half, Late, Full and New
+    Moon Grass, Royal Lotus, Soldier's Lotus, Fresh and Old Spice, Ed's Grindstone, the Stone of
+    Ephemeral Eyes, the Blue and White Eye Stones, the Nexial Binding, the Shard of Archstone,
+    Turpentine, Firebomb, the Unknown Soldier's and Hero's Souls and the Renowned Soldier's Soul,
+    each against its record; the second tab's (ds26): the Shard of Hardstone, Shard of
+    Sharpstone, Large Sharpstone Shard and Pure Faintstone. Every other name is untested
+    (Caveats).
+- **Runs of 2026-12-21 (ds32, ds33), the same profile and probe**, recipe
+  `verify/demons-souls-slots.seq`, written before the runs and followed blind, the same reads.
+  ds32 loaded the own save, ds33 the Apollo save; the EBOOT (`f30a2b1c…`, the pinned build) and
+  both saves' sha1s were re-read on the PC that night. Each slot's name at the equipment screen's
+  foot, before and after a press, matched its id in the same snapshot:
+  - Left hand 2 took the first hand's weapon from its list: No Equipment (100300) → Broadsword
+    (20100) in ds32, → Long Sword+3 (20203) in ds33.
+  - Right hand 2 took the shield: Short Spear (70000) → Soldier's Shield (150800) in ds32, Mail
+    Breaker (10200) → Kite Shield (150200) in ds33.
+  - The chest, gauntlets and leggings unequipped: Coat of Plate, Plate Gauntlets and Plate
+    Leggings (ds32), Fluted Armor, Gauntlets and Leggings (ds33) → No Equipment, with 201700,
+    301500 and 401500 in the slots.
+  - The ammunition unequipped: Bolt (170000) → empty (0xFFFFFFFF) in ds32, Arrow (160000) →
+    empty in ds33; the other ammunition slot was empty in each save and stayed so.
+- Shipped from these (2026-12-21): **the weapons, ammunition, armour, consumables and materials
+  carried, with their counts** (ds30's and ds31's tabs, ds26's and ds28's; the quick items used in
+  ds30 and ds31) and **what's in hand and worn** (ds30 to ds33's equipment screens: every hand,
+  ammunition and armour slot changed by the game in both saves).
 - The soul level is the eight stats' sum less 80: 86 → 6 and 792 → 712 on two saves of two
   classes (Soldier, Knight), as the profile list and Status screen show.
 - Unit tests: `source.test.ts` (the decoder on hand-made memory), `pack.test.ts`.
@@ -336,6 +404,5 @@ of them a change the game made itself (`.claude/rules/memory-offsets.md`, PS3).
 |---|---|---|---|
 | `stats` | the eight stats, `soulLevel` | Matched the Status screen and the profile list in both saves (ds3, ds6), never changed; Create Profile's class stats aren't in the game data (ds17) | A run that levels up at the Maiden in Black (the own save has no souls to spend; the Apollo save's stats are all 99) |
 | `mp` | `mp`, `mpMax` | Matched the Status screen in both saves (57/57, 99999/99999), never changed | A run that casts a spell: the Apollo save knows eleven, but neither hand holds a catalyst or talisman |
-| (not a group) | the demons' souls carried | The records hold the Apollo save's two (ds23 to ds29), but no run found the inventory tab that lists them (the first two tabs don't, ds28, ds29) | A run through the inventory's later tabs, past the rings' |
-| (not a group) | the weapons, shields, armour and consumables carried, and the hands and armour worn | The records and the equipment ids match the screens (ds23, ds26, ds27; the left hand's change in ds23), but nothing names them yet: the weapons' ids encode upgrade paths per weapon class | A name table for them, read on the player's PC or built from the ids' rules |
+| (not a group) | the demons' souls carried | The records hold the Apollo save's two, 99 of each (an edited count; ds23 to ds31), but none of the inventory's seven tabs lists them (the first two scrolled to their ends in ds28 and ds29; the other five in ds26, ds30 and ds31); the own save has none | A save holding a demons' soul the game got itself, its inventory read |
 | (the place) | Tower of Latria's and Stonefang Tunnel's third blocks (`0x04020000`, `0x06020000`), read as `elsewhere` | The save placed there didn't load: the title went to Create Profile (a42, a62), or the game started the Tutorial (b62) | A save shared from that block, or a run from the world's earlier block through its boss |

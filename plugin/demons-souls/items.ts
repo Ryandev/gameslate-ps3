@@ -1,3 +1,4 @@
+/*! Derived from jij3x/DemonSave-PS3 (MIT, Copyright (c) 2026 jij3x): its item ids and names */
 /*
  * Committed as ids and names only ("ids commit", "item names are fine": data-licensing.md), not
  * because the source is MIT; nothing else from these files (no values) is used.

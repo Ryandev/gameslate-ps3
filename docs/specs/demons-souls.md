@@ -29,3 +29,15 @@ screen shipped as not tracked.
   screen's "Rings" show them; a worn ring the pack can't name is named to the AI by its id, never
   dropped
   (the brief of 2026-12-21; `.claude/rules/fail-loud.md`, "The game's own value").
+- **DES-08** The Inventory shows the weapons, shields, catalysts and talismans, the ammunition, the
+  armour, the consumables and the upgrade materials the player carries, by the names the
+  inventory screen's tabs give them (a weapon with its upgrade path and level, "Long Sword+3"),
+  and how many of each consumable, material and ammunition; a grid draws only what's carried, and
+  nothing at the title; the empty hand and a bare armour slot are no item; an item the pack
+  doesn't name is left out, never shown as another (the brief of 2026-12-21: "name the weapons,
+  shields and catalysts, the armour and the consumables").
+- **DES-09** The Inventory (In Hand, Armour Worn) and the AI name what's in the four hands, the
+  ammunition readied and the armour worn, as the equipment screen names them (what's held, not
+  which hand holds it: README, Limitations); an empty hand or
+  armour slot is nothing worn, and a worn item the pack can't name is named to the AI by its id,
+  never dropped (the brief of 2026-12-21; `.claude/rules/fail-loud.md`, "The game's own value").

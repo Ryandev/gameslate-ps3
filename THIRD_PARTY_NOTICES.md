@@ -17,7 +17,9 @@ facts (addresses), which need no notice.
 
 https://github.com/jij3x/DemonSave-PS3 — followed for facts (a save layout), and the source of
 `plugin/demons-souls/items.ts`: the ring and key-item ids and their names, from its
-`data/rings.json` and `data/goods.json`.
+`data/rings.json` and `data/goods.json`; and of `plugin/demons-souls/gear.ts`: the weapon,
+ammunition, armour, consumable and upgrade-material ids and their names, from its
+`data/weapons.json`, `data/armors.json` and `data/goods.json`.
 
 ```
 MIT License

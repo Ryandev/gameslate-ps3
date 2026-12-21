@@ -1,0 +1,98 @@
+# power-on to the first profile chosen (Demon's Souls, BLES00932, headless RPCS3)
+wait 75
+press Cross          # the auto-save notice: OK
+wait 35
+press Start          # skip the intro movie
+wait 8
+snap title
+press Start          # the title's menu
+wait 3
+press Cross          # Load Game
+wait 4
+press Cross          # the server can't be reached: OK
+wait 4
+press Cross          # offline mode: OK
+wait 4
+snap profiles
+press Cross          # the first profile
+# Every equipment slot named and changed by the game (runs ds32, ds33): the left hand's second slot
+# and the right hand's second take an entry from their lists, then the chest, gauntlets, leggings,
+# arrows and bolts are each named (the slot under the cursor is named at the screen's foot) and
+# unequipped. Written before the runs (2026-12-21), followed blind; screens read after. ds23 and
+# ds30's screens: Right from the first hand goes along the hands (left 2, right 1, right 2); Down
+# from the first hand goes to the helmet, and Right from the helmet along chest, gauntlets,
+# leggings, arrows, bolts.
+wait 45
+snap play-0
+press Start          # the menu's bar
+wait 1.5
+press Right          # the equipment
+wait 1
+press Cross
+wait 2
+snap equip-0         # the first hand
+press Right          # the left hand's second slot
+wait 0.7
+shot l2-0
+press Cross          # its list
+wait 1.5
+shot l2-list
+press Cross          # take the first entry
+wait 2
+snap l2-1
+press Right          # the right hand's first slot
+wait 0.7
+press Right          # its second
+wait 0.7
+shot r2-0
+press Cross
+wait 1.5
+shot r2-list
+press Down
+wait 0.7
+press Cross          # take the second entry
+wait 2
+snap r2-1
+press Left
+wait 0.5
+press Left
+wait 0.5
+press Left           # back on the first hand
+wait 0.7
+press Down           # the helmet
+wait 0.7
+press Right          # the chest
+wait 0.7
+shot chest-0
+press Square         # unequip
+wait 2
+snap chest-1
+press Right          # the gauntlets
+wait 0.7
+shot gauntlets-0
+press Square
+wait 2
+snap gauntlets-1
+press Right          # the leggings
+wait 0.7
+shot leggings-0
+press Square
+wait 2
+snap leggings-1
+press Right          # the arrows
+wait 0.7
+shot arrows-0
+press Square
+wait 2
+snap arrows-1
+press Right          # the bolts
+wait 0.7
+shot bolts-0
+press Square
+wait 2
+snap bolts-1
+press Circle
+wait 1
+press Circle
+wait 2
+snap play-1
