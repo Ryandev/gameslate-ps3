@@ -1,0 +1,95 @@
+# power-on to the first profile chosen (Demon's Souls, BLES00932, headless RPCS3)
+wait 75
+press Cross          # the auto-save notice: OK
+wait 35
+press Start          # skip the intro movie
+wait 8
+snap title
+press Start          # the title's menu
+wait 3
+press Cross          # Load Game
+wait 4
+press Cross          # the server can't be reached: OK
+wait 4
+press Cross          # offline mode: OK
+wait 4
+snap profiles
+press Cross          # the first profile
+# What the player carries, and changes the game makes to it on a press (runs ds26, ds27; ds24 and
+# ds25 ran without the profile press above and never left the profile list): the
+# inventory's tabs, a quick item used (its count falls by one), and the second ring slot emptied
+# (the equipment screen's Unequip). Written before the runs (2026-12-21), followed blind; screens
+# read after. The equipment screen's cursor goes down a row from the first slot (the helmet's),
+# then right along the row (chest, gauntlets, leggings, arrows, bolts, then the two rings), as
+# run ds23's screens showed.
+wait 45
+snap play-0
+press Square         # use the quick item
+wait 4
+snap used-1
+press Start          # the menu's bar, its first icon (the bag)
+wait 1.5
+press Cross          # the inventory, its first tab
+wait 2
+snap items-0
+press Right
+wait 0.7
+shot tab-1
+press Right
+wait 0.7
+snap tab-2           # the keys' tab, if Right moves along the tabs
+press Right
+wait 0.7
+shot tab-3
+press Right
+wait 0.7
+shot tab-4
+press Right
+wait 0.7
+shot tab-5
+press Right
+wait 0.7
+snap tab-6           # the rings' tab
+press R1
+wait 0.7
+shot tab-r1
+press Circle         # back to the bar
+wait 1
+press Right          # the equipment
+wait 1
+press Cross
+wait 2
+snap equip-0
+press Down           # the helmet
+wait 0.5
+press Right
+wait 0.5
+press Right
+wait 0.5
+press Right
+wait 0.5
+press Right
+wait 0.5
+press Right
+wait 0.5
+press Right          # the first ring
+wait 0.7
+shot ring-1
+press Right          # the second ring
+wait 0.7
+shot ring-2
+press Square         # unequip it
+wait 2
+snap equip-1
+press Circle         # back to the bar
+wait 1
+press Right          # Status
+wait 1
+press Cross
+wait 2
+snap status-1
+press Circle
+wait 1
+press Circle
+wait 2
+snap play-1

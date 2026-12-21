@@ -40,7 +40,9 @@ describe('the README', () => {
         expect(item(/^\*\*Loading, cutscenes and the in-game menu/)).toMatch(/read as play/);
         expect(item(/^\*\*Two areas/)).toMatch(/not tracked yet/);
         expect(item(/^\*\*HP's maximum in soul form/)).toMatch(/\(untested\)/);
-        expect(items).toHaveLength(3);
+        expect(item(/^\*\*Items left in storage/)).toMatch(/not carried/);
+        expect(item(/^\*\*Most item names/)).toMatch(/\(untested\)/);
+        expect(items).toHaveLength(5);
     });
 });
 
@@ -55,13 +57,18 @@ describe('the top row', () => {
 });
 
 describe('describeState', () => {
-    const state = (locationId: string, counters?: Record<string, number>, phase: 'title' | 'in_stage' = 'in_stage') => ({
+    const state = (
+        locationId: string,
+        counters?: Record<string, number>,
+        phase: 'title' | 'in_stage' = 'in_stage',
+        flags: Record<string, boolean> = {},
+    ) => ({
         phase,
         provenance: { source: 'ram' as const, asOf: 1 },
         locationId,
         position: null,
         objectives: {},
-        flags: {},
+        flags,
         ...(counters ? { counters } : {}),
     });
     it('names the area, then what the state holds', () =>
@@ -78,7 +85,44 @@ describe('describeState', () => {
         expect(desPack.describeState?.(state('elsewhere'))).toEqual(['In an area not tracked yet']));
     it('says the title outside a world', () =>
         expect(desPack.describeState?.(state('menus', undefined, 'title'))).toEqual(['At the title screen']));
+    it('DES-07: names the rings worn, from the state the source decodes', () => {
+        const raw = readDesRaw(fakeDesMemory(fakeDesGuest({ area: 0x01000000, rings: [113, 100] })));
+        if (!raw) throw new Error('no read');
+        expect(desPack.describeState?.(desState(raw, 1, new Set(['equipment'])))).toEqual([
+            'In The Nexus',
+            'Wearing Ring of Great Strength and Cling Ring',
+        ]);
+    });
+    it('says no ring is worn when both slots are empty', () => {
+        const raw = readDesRaw(fakeDesMemory(fakeDesGuest({ area: 0x01000000 })));
+        if (!raw) throw new Error('no read');
+        expect(desPack.describeState?.(desState(raw, 1, new Set(['equipment'])))).toEqual([
+            'In The Nexus',
+            'Wearing no ring',
+        ]);
+    });
+    it('DES-07: names a worn ring the catalogue lacks by its id', () =>
+        expect(
+            desPack.describeState?.(state('the-nexus', undefined, 'in_stage', { 'worn-cling-ring': false, 'worn-unnamed-ring-122': true })),
+        ).toEqual(['In The Nexus', 'Wearing ring #122']));
+    it('says nothing of rings while they are not read', () =>
+        expect(desPack.describeState?.(state('the-nexus'))).toEqual(['In The Nexus']));
     it('throws on a place it lacks', () => expect(() => desPack.describeState?.(state('nowhere'))).toThrow(/no place/));
+});
+
+describe('the item grids', () => {
+    it('draws a ring under Rings Worn only while its worn flag is set', () => {
+        const worn = desPack.catalogue.inventoryLayouts.find(l => l.id === 'rings-worn');
+        expect(worn?.kind).toBe('slotGrid');
+        if (worn?.kind !== 'slotGrid') return;
+        expect(worn.slots).toContainEqual({ id: 'cling-ring', when: { flag: 'worn-cling-ring' } });
+        expect(worn.slots).toHaveLength(26);
+    });
+    it('gives every item one category and one id', () => {
+        const ids = desPack.catalogue.items.map(i => i.id);
+        expect(new Set(ids).size).toBe(ids.length);
+        expect(new Set(desPack.catalogue.items.map(i => i.category))).toEqual(new Set(['rings', 'keys']));
+    });
 });
 
 describe('places', () => {

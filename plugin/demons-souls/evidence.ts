@@ -21,11 +21,16 @@ export const DES_EVIDENCE_GROUPS = [
     'stamina',
     /* the eight stats and the soul level they make (PGD +0x38): the Status screen and the profile list */
     'stats',
+    /* the rings and key items carried (the inventory's count at PGD +0x1FC, its records through the pointer at +0x204): the
+     * inventory screen */
+    'inventory',
+    /* the two rings worn (PGD +0x1D4, +0x1D8): the equipment screen and the Status screen's "Rings" */
+    'equipment',
 ] as const;
 
 export type DesEvidenceGroup = (typeof DES_EVIDENCE_GROUPS)[number];
 
-export const DES_TRACKED: ReadonlySet<DesEvidenceGroup> = new Set<DesEvidenceGroup>(['souls', 'hp', 'stamina']);
+export const DES_TRACKED: ReadonlySet<DesEvidenceGroup> = new Set<DesEvidenceGroup>(['souls', 'hp', 'stamina', 'inventory', 'equipment']);
 
 /** Every group on: for decoder tests, and for the evidence runs that will lift them. */
 export const DES_ALL_GROUPS: ReadonlySet<DesEvidenceGroup> = new Set(DES_EVIDENCE_GROUPS);

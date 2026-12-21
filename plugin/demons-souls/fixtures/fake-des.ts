@@ -1,9 +1,15 @@
 import { Bytes } from '@gameslate/sdk';
 import type { GameMemory } from '@gameslate/sdk/plugin';
 import {
+    EQUIP,
     FLAGS_AREA,
     FLAGS_TOC,
     FLAGS_TOC_SLOT,
+    INVENTORY_CAPACITY,
+    INVENTORY_COUNT,
+    INVENTORY_RECORD,
+    INVENTORY_RECORDS,
+    NO_ITEM,
     PGD,
     PGD_ROOT,
     PGD_ROOT_OFFSET,
@@ -24,6 +30,14 @@ export interface FakeDes {
     stamina?: readonly [number, number];
     /** the eight stats, in the Status screen's order */
     stats?: readonly [number, number, number, number, number, number, number, number];
+    /** inventory records in order: [category word, id, count], or 'empty' for a record no item uses */
+    records?: ReadonlyArray<readonly [number, number, number] | 'empty'>;
+    /** the inventory's count, when a test needs it to disagree with the records */
+    count?: number;
+    /** the records' room (2048 by default) */
+    capacity?: number;
+    /** the two ring slots' ids (NO_ITEM: empty) */
+    rings?: readonly [number, number];
     /** overrides a chain's pointer: [address, value] */
     pointers?: ReadonlyArray<readonly [number, number]>;
 }
@@ -33,6 +47,7 @@ const FLAGS_SLOT_TARGET = 0x01a00000;
 const FLAGS = 0x30100000;
 const PGD_HOLDER = 0x30200000;
 const PGD_AT = 0x30200800;
+const RECORDS_AT = 0x30400000;
 
 /** guest address → byte, only where a test wrote */
 export type FakeGuest = Map<number, number>;
@@ -71,12 +86,29 @@ export function fakeDesGuest(f: FakeDes = {}): FakeGuest {
         setWord(mem, PGD_AT + PGD.stats + i * STAT_STRIDE + 4, s + 1);
     });
     setWord(mem, PGD_AT + PGD.souls, f.souls ?? 4321);
+    for (let i = EQUIP.ring1; i < INVENTORY_RECORDS + 4; i += 4) setWord(mem, PGD_AT + i, 0);
+    const [ring1, ring2] = f.rings ?? [NO_ITEM, NO_ITEM];
+    setWord(mem, PGD_AT + EQUIP.ring1, ring1);
+    setWord(mem, PGD_AT + EQUIP.ring2, ring2);
+    const records = f.records ?? [];
+    const capacity = f.capacity ?? 2048;
+    setWord(mem, PGD_AT + INVENTORY_COUNT, f.count ?? records.filter(r => r !== 'empty').length);
+    setWord(mem, PGD_AT + INVENTORY_CAPACITY, capacity);
+    setWord(mem, PGD_AT + INVENTORY_RECORDS, RECORDS_AT);
+    /* the whole room is mapped, every unused record marked so, as the game keeps them */
+    for (let i = 0; i < capacity; i++) {
+        const at = RECORDS_AT + i * INVENTORY_RECORD;
+        const r = records[i];
+        for (let w = 0; w < INVENTORY_RECORD; w += 4) setWord(mem, at + w, 0);
+        if (r === undefined || r === 'empty') setWord(mem, at, NO_ITEM);
+        else r.forEach((word, k) => setWord(mem, at + k * 4, word));
+    }
     for (const [at, value] of f.pointers ?? []) setWord(mem, at, value);
     return mem;
 }
 
 /** The addresses a test can point a chain at. */
-export const FAKE_DES = { TOC, FLAGS_SLOT_TARGET, FLAGS, PGD_HOLDER, PGD_AT } as const;
+export const FAKE_DES = { TOC, FLAGS_SLOT_TARGET, FLAGS, PGD_HOLDER, PGD_AT, RECORDS_AT } as const;
 
 /**
  * GameMemory over a fake guest: a read touching a byte no test wrote reads as unmapped (null),

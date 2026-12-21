@@ -22,3 +22,10 @@ screen shipped as not tracked.
   save's souls, HP over its maximum or below 0, stamina past its debt, stats past 99 and the soul
   level they sum to. No range check on them blanks the state (the maintainer's decision of
   2026-12-17, `.claude/rules/fail-loud.md`, "The game's own value").
+- **DES-06** The Inventory shows the rings and key items the player carries, as
+  the inventory screen's tabs list them; an item carried that the pack doesn't name is left out,
+  never shown as another (the brief of 2026-12-21: "equipment and inventory the player holds").
+- **DES-07** The Inventory and the AI name the rings worn, as the equipment screen and the Status
+  screen's "Rings" show them; a worn ring the pack can't name is named to the AI by its id, never
+  dropped
+  (the brief of 2026-12-21; `.claude/rules/fail-loud.md`, "The game's own value").

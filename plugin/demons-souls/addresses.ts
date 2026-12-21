@@ -51,6 +51,31 @@ export const PGD = {
 export const PGD_BYTES = 0x80;
 export const STAT_STRIDE = 8;
 
+/*
+ * What the player carries, further into the same game data. The equipment lies in the save file's
+ * order 0xE4 earlier (DemonSave-PS3's `layout.rs`, `EQUIP` from 0x28C); the inventory is an object
+ * of its own here, whose records point elsewhere, in the save's record layout (`INV`, 32 bytes:
+ * a category word, the item's id, how many). Found in run ds23's snapshots, where the Apollo
+ * save's 37 records and its worn items sat at these offsets (README, Verification).
+ */
+export const EQUIP = {
+    /* the item ids worn in the two ring slots, NO_ITEM for an empty one */
+    ring1: 0x1d4,
+    ring2: 0x1d8,
+} as const;
+
+/** How many inventory records are in use (u32). */
+export const INVENTORY_COUNT = 0x1fc;
+/** How many records the inventory has room for (u32; 2048 in every run). */
+export const INVENTORY_CAPACITY = 0x200;
+/** The pointer to the inventory's first record. */
+export const INVENTORY_RECORDS = 0x204;
+export const INVENTORY_RECORD = 0x20;
+/** A record or a slot no item uses. */
+export const NO_ITEM = 0xffffffff;
+/** The category words: what kind of item a record holds. */
+export const CATEGORY = { weapon: 0, armour: 0x10000000, ring: 0x20000000, goods: 0x40000000 } as const;
+
 /* Where the game's executable starts in the guest: nothing a chain reads points below it (its
  * heap sits in user memory from 0x30000000). */
 export const GUEST_MIN = 0x10000;

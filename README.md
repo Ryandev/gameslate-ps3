@@ -26,7 +26,7 @@ date; `yarn gameslate-plugin support plugin --built dist/ps3 --write` rewrites i
 
 | Game | Builds | Map & Layers | Camera | Live on Map | Pins & Wayfind | Inventory & Missions | Ref & AI |
 |---|---|---|---|---|---|---|---|
-| [Demon's Souls](plugin/demons-souls/README.md) | `BLES00932.01.00` (shared saves) | _open_ | — | — | — | counters; no missions | — |
+| [Demon's Souls](plugin/demons-souls/README.md) | `BLES00932.01.00` (shared saves) | _open_ | — | — | — | items (partial)+gear; no missions | — |
 
 <!-- gameslate:support-table:end -->
 

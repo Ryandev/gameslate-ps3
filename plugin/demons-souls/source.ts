@@ -2,10 +2,17 @@ import type { Bytes, GameState } from '@gameslate/sdk';
 import type { GameMemory, GamePlugin } from '@gameslate/sdk/plugin';
 import {
     AREA_NONE,
+    CATEGORY,
+    EQUIP,
     FLAGS_AREA,
     FLAGS_TOC,
     FLAGS_TOC_SLOT,
     GUEST_MIN,
+    INVENTORY_CAPACITY,
+    INVENTORY_COUNT,
+    INVENTORY_RECORD,
+    INVENTORY_RECORDS,
+    NO_ITEM,
     PGD,
     PGD_BYTES,
     PGD_ROOT,
@@ -13,6 +20,7 @@ import {
     STAT_STRIDE,
 } from './addresses.js';
 import { DES_TRACKED, type DesEvidenceGroup } from './evidence.js';
+import { DES_KEYS, DES_RINGS, type DesItem } from './items.js';
 import { DES_MENUS, areaToPlace } from './places.js';
 
 export const DES_GAME_ID = 'demons-souls';
@@ -34,11 +42,25 @@ export const DES_STATS = [
     'luck',
 ] as const;
 
-/** At the title (the area word AREA_NONE: no world loaded), or in a world: its area word and the
- * player's game data block, PGD_BYTES from its start. */
+/** One inventory record: its category word, the item's id and how many. */
+export interface DesRecord {
+    readonly category: number;
+    readonly id: number;
+    readonly count: number;
+}
+
+/** What the player carries: the inventory's records in use (null while the inventory isn't set
+ * up, its pointer still 0), and the rings worn (ids, NO_ITEM for none). */
+export interface DesCarried {
+    readonly records: readonly DesRecord[] | null;
+    readonly rings: readonly [number, number];
+}
+
+/** At the title (the area word AREA_NONE: no world loaded), or in a world: its area word, the
+ * player's game data block (PGD_BYTES from its start) and what they carry. */
 export type DesRaw =
     | { readonly kind: 'title' }
-    | { readonly kind: 'play'; readonly area: number; readonly pgd: Bytes };
+    | { readonly kind: 'play'; readonly area: number; readonly pgd: Bytes; readonly carried: DesCarried };
 
 const hex = (n: number) => `0x${n.toString(16)}`;
 
@@ -76,12 +98,68 @@ function readArea(memory: GameMemory, miss: Miss): number | null {
     return wordAt(memory, flags + FLAGS_AREA, 'the area word', miss);
 }
 
-function readPgd(memory: GameMemory, miss: Miss): Bytes | null {
+function readPgd(memory: GameMemory, miss: Miss): { pgd: Bytes; carried: DesCarried } | null {
     const root = pointerAt(memory, PGD_ROOT, 'the game data root', missSoft);
     if (root === null) return null;
-    const pgd = pointerAt(memory, root + PGD_ROOT_OFFSET, 'the game data', miss);
+    const at = pointerAt(memory, root + PGD_ROOT_OFFSET, 'the game data', miss);
+    if (at === null) return null;
+    const pgd = memory.read(BigInt(at), PGD_BYTES) ?? miss('the game data block', at);
     if (pgd === null) return null;
-    return memory.read(BigInt(pgd), PGD_BYTES) ?? miss('the game data block', pgd);
+    const carried = readCarried(memory, at, miss);
+    return carried === null ? null : { pgd, carried };
+}
+
+/* records are read a page at a time, until as many in use as the count says are found */
+const RECORDS_PER_READ = 128;
+
+type RecordsRead = { kind: 'read'; records: DesRecord[] } | { kind: 'short'; found: number } | { kind: 'unmapped'; at: number };
+
+function readRecords(memory: GameMemory, first: number, count: number, capacity: number): RecordsRead {
+    const records: DesRecord[] = [];
+    for (let from = 0; records.length < count && from < capacity; from += RECORDS_PER_READ) {
+        const n = Math.min(RECORDS_PER_READ, capacity - from);
+        const at = first + from * INVENTORY_RECORD;
+        const page = memory.read(BigInt(at), n * INVENTORY_RECORD);
+        if (page === null) return { kind: 'unmapped', at };
+        for (let i = 0; i < n && records.length < count; i++) {
+            const r = i * INVENTORY_RECORD;
+            const category = page.readUInt32BE(r);
+            if (category === NO_ITEM) continue;
+            records.push({ category, id: page.readUInt32BE(r + 4), count: page.readUInt32BE(r + 8) });
+        }
+    }
+    return records.length < count ? { kind: 'short', found: records.length } : { kind: 'read', records };
+}
+
+/* the game may change the inventory between the count's read and the records' (an item used up
+ * empties its record, then lowers the count), so a short read is tried once more on a fresh count */
+const INVENTORY_TRIES = 2;
+
+function readCarried(memory: GameMemory, pgd: number, miss: Miss): DesCarried | null {
+    for (let attempt = 1; ; attempt++) {
+        const head = memory.read(BigInt(pgd + EQUIP.ring1), INVENTORY_RECORDS + 4 - EQUIP.ring1);
+        if (head === null) return miss('the equipment', pgd + EQUIP.ring1);
+        const word = (at: number) => head.readUInt32BE(at - EQUIP.ring1);
+        const rings: [number, number] = [word(EQUIP.ring1), word(EQUIP.ring2)];
+        const count = word(INVENTORY_COUNT);
+        const capacity = word(INVENTORY_CAPACITY);
+        /* more records in use than there's room for is no inventory: the chain or the layout is wrong */
+        if (count > capacity)
+            throw new Error(`demons-souls: the inventory at ${hex(pgd)} counts ${count} records in room for ${capacity}`);
+        const first = pointerAt(memory, pgd + INVENTORY_RECORDS, 'the inventory records', miss);
+        /* the inventory isn't set up yet: the rest of the state still stands */
+        if (first === null) return { records: null, rings };
+        const read = readRecords(memory, first, count, capacity);
+        switch (read.kind) {
+            case 'read':
+                return { records: read.records, rings };
+            case 'unmapped':
+                return miss('the inventory', read.at);
+            case 'short':
+                if (attempt < INVENTORY_TRIES) continue;
+                throw new Error(`demons-souls: the inventory holds ${read.found} records, its count says ${count}`);
+        }
+    }
 }
 
 /**
@@ -95,8 +173,8 @@ export function readDesRaw(memory: GameMemory): DesRaw | null {
         if (area === null) return null;
         /* the title needs no game data, which may not be set up yet */
         if (area === AREA_NONE) return { kind: 'title' };
-        const pgd = readPgd(memory, miss);
-        return pgd === null ? null : { kind: 'play', area, pgd };
+        const data = readPgd(memory, miss);
+        return data === null ? null : { kind: 'play', area, ...data };
     };
     const first = read(missSoft);
     if (first) return first;
@@ -136,6 +214,40 @@ function counters(p: Bytes, tracked: ReadonlySet<DesEvidenceGroup>): Record<stri
     return out;
 }
 
+/* the catalogue's items by the game's id, per category word: an id outside them isn't one the
+ * pack names (a weapon, a grass, a demons' soul), so it's left out of `inventory` */
+const NAMED: ReadonlyMap<number, ReadonlyMap<number, DesItem>> = new Map([
+    [CATEGORY.ring, new Map(DES_RINGS.map(item => [item[0], item]))],
+    [CATEGORY.goods, new Map(DES_KEYS.map(item => [item[0], item]))],
+]);
+
+/** The flag a ring worn sets: `worn-<its catalogue id>`. */
+export const wornFlag = (itemId: string) => `worn-${itemId}`;
+/** The flag a worn ring the catalogue doesn't name sets, with the game's id: `worn-unnamed-ring-<id>`. */
+export const WORN_UNNAMED = 'worn-unnamed-ring-';
+
+/* the catalogue items held: a record of the item, whatever its count, as the inventory lists it */
+function heldItems(records: readonly DesRecord[]): string[] {
+    const held = new Set<string>();
+    for (const r of records) {
+        const item = NAMED.get(r.category)?.get(r.id);
+        if (item) held.add(item[1]);
+    }
+    return [...held];
+}
+
+/* every ring's worn flag: true for the ids in the two ring slots; a slot's id the catalogue
+ * doesn't name is kept as its number, never dropped (fail-loud.md, "The game's own value") */
+function wornFlags(carried: DesCarried): Record<string, boolean> {
+    const worn = new Set(carried.rings);
+    const flags: Record<string, boolean> = Object.fromEntries(
+        DES_RINGS.map(([id, itemId]) => [wornFlag(itemId), worn.has(id)]),
+    );
+    const named = NAMED.get(CATEGORY.ring);
+    for (const id of worn) if (id !== NO_ITEM && !named?.has(id)) flags[`${WORN_UNNAMED}${id}`] = true;
+    return flags;
+}
+
 /** The state for one read: the groups `tracked` leaves out aren't in it (unknown, not 0). */
 export function desState(
     raw: DesRaw,
@@ -146,6 +258,7 @@ export function desState(
     if (raw.kind === 'title')
         return { phase: 'title', provenance, locationId: DES_MENUS.id, position: null, objectives: {}, flags: {} };
     const c = counters(raw.pgd, tracked);
+    const flags = tracked.has('equipment') ? wornFlags(raw.carried) : {};
     return {
         /* loading screens and cutscenes read as play: no run found what tells them apart (README) */
         phase: 'in_stage',
@@ -153,8 +266,9 @@ export function desState(
         locationId: areaToPlace(raw.area).id,
         position: null,
         ...(Object.keys(c).length > 0 ? { counters: c } : {}),
+        ...(tracked.has('inventory') && raw.carried.records ? { inventory: heldItems(raw.carried.records) } : {}),
         objectives: {},
-        flags: {},
+        flags,
     };
 }
 

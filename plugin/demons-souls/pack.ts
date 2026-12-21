@@ -1,9 +1,14 @@
 import { themeFromSeeds, type Catalogue, type GamePack, type GameState } from '@gameslate/sdk';
+import { DES_KEYS, DES_RINGS, type DesItem } from './items.js';
 import { DES_PLACES } from './places.js';
-import { DES_GAME_ID } from './source.js';
+import { DES_GAME_ID, WORN_UNNAMED, wornFlag } from './source.js';
+
+const items = (list: readonly DesItem[], category: string) =>
+    list.map(([, id, label]) => ({ id, label, category }));
+const ids = (list: readonly DesItem[]) => list.map(([, id]) => id);
 
 const catalogue: Catalogue = {
-    items: [],
+    items: [...items(DES_RINGS, 'rings'), ...items(DES_KEYS, 'keys')],
     counters: [
         { id: 'souls', label: 'Souls' },
         { id: 'soulLevel', label: 'Soul Level' },
@@ -41,6 +46,16 @@ const catalogue: Catalogue = {
             title: 'Stats',
             counters: ['vitality', 'intelligence', 'endurance', 'strength', 'dexterity', 'magic', 'faith', 'luck'],
         },
+        {
+            /* a ring is drawn here only while one of the two ring slots holds it */
+            kind: 'slotGrid',
+            id: 'rings-worn',
+            title: 'Rings Worn',
+            columns: 2,
+            slots: DES_RINGS.map(([, id]) => ({ id, when: { flag: wornFlag(id) } })),
+        },
+        { kind: 'slotGrid', id: 'rings', title: 'Rings', columns: 4, slots: ids(DES_RINGS) },
+        { kind: 'slotGrid', id: 'keys', title: 'Key Items', columns: 4, slots: ids(DES_KEYS) },
     ],
     missions: [],
     collectibles: [],
@@ -48,6 +63,18 @@ const catalogue: Catalogue = {
     chips: [],
     pinRules: [],
 };
+
+/* the rings worn, by name (a ring the catalogue lacks by its id), once the state reads them:
+ * without the equipment the flags aren't there */
+function ringsWorn(state: GameState): string[] {
+    const read = Object.keys(state.flags).filter(k => k.startsWith('worn-'));
+    if (read.length === 0) return [];
+    const worn = [
+        ...DES_RINGS.filter(([, id]) => state.flags[wornFlag(id)]).map(([, , name]) => name),
+        ...read.filter(k => k.startsWith(WORN_UNNAMED) && state.flags[k]).map(k => `ring #${k.slice(WORN_UNNAMED.length)}`),
+    ];
+    return [worn.length > 0 ? `Wearing ${worn.join(' and ')}` : 'Wearing no ring'];
+}
 
 /** Where the player is, for the AI: the place, then what the state holds. */
 function describeState(state: GameState): string[] {
@@ -60,6 +87,7 @@ function describeState(state: GameState): string[] {
         ...(c['soulLevel'] !== undefined ? [`Soul level ${c['soulLevel']}`] : []),
         ...(c['souls'] !== undefined ? [`${c['souls']} souls`] : []),
         ...(c['hp'] !== undefined && c['hpMax'] !== undefined ? [`${c['hp']}/${c['hpMax']} HP`] : []),
+        ...ringsWorn(state),
     ];
 }
 

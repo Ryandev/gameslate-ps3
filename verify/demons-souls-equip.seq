@@ -1,0 +1,88 @@
+# power-on to the first profile chosen (Demon's Souls, BLES00932, headless RPCS3)
+wait 75
+press Cross          # the auto-save notice: OK
+wait 35
+press Start          # skip the intro movie
+wait 8
+snap title
+press Start          # the title's menu
+wait 3
+press Cross          # Load Game
+wait 4
+press Cross          # the server can't be reached: OK
+wait 4
+press Cross          # offline mode: OK
+wait 4
+snap profiles
+press Cross          # the first profile
+# The menus (runs ds23, ds24): the inventory, the equipment and the Status screens, then one
+# change the game makes on a press: the slot under the equipment screen's first cursor takes the
+# second thing its list offers. Written before the runs (2026-12-21), followed blind; screens read after.
+wait 45
+snap play-0
+press Start          # the menu's bar, its first icon (the bag)
+wait 1.5
+shot bar
+press Cross          # the inventory
+wait 2
+snap items-0
+press Down
+wait 0.7
+shot items-1
+press Down
+wait 0.7
+shot items-2
+press Circle         # back to the bar
+wait 1
+press Right          # the second icon: equipment
+wait 1
+press Cross
+wait 2
+snap equip-0
+press Down
+wait 0.7
+shot equip-d1
+press Down
+wait 0.7
+shot equip-d2
+press Down
+wait 0.7
+shot equip-d3
+press Down
+wait 0.7
+shot equip-d4
+press Right
+wait 0.7
+shot equip-d4r
+press Left
+wait 0.7
+press Up
+wait 0.5
+press Up
+wait 0.5
+press Up
+wait 0.5
+press Up             # back on the first slot
+wait 0.7
+shot equip-back
+press Cross          # the slot's list
+wait 1.5
+shot list-0
+press Down
+wait 0.7
+shot list-1
+press Cross          # take the second entry
+wait 2
+snap equip-1
+press Circle         # back to the bar
+wait 1
+press Right          # the third icon: Status
+wait 1
+press Cross
+wait 2
+snap status-1
+press Circle
+wait 1
+press Circle
+wait 2
+snap play-1

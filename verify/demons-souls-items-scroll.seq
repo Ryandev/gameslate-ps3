@@ -1,0 +1,78 @@
+# power-on to the first profile chosen (Demon's Souls, BLES00932, headless RPCS3)
+wait 75
+press Cross          # the auto-save notice: OK
+wait 35
+press Start          # skip the intro movie
+wait 8
+snap title
+press Start          # the title's menu
+wait 3
+press Cross          # Load Game
+wait 4
+press Cross          # the server can't be reached: OK
+wait 4
+press Cross          # offline mode: OK
+wait 4
+snap profiles
+press Cross          # the first profile
+# The inventory's first tab, scrolled to its end (run ds28): where the demons' souls the records
+# hold are listed. Written before the run (2026-12-21), followed blind; screens read after.
+wait 45
+snap play-0
+press Start          # the menu's bar, its first icon (the bag)
+wait 1.5
+press Cross          # the inventory, its first tab
+wait 2
+snap items-0
+press Down
+wait 0.4
+press Down
+wait 0.4
+press Down
+wait 0.6
+shot down-03
+press Down
+wait 0.4
+press Down
+wait 0.4
+press Down
+wait 0.6
+shot down-06
+press Down
+wait 0.4
+press Down
+wait 0.4
+press Down
+wait 0.6
+shot down-09
+press Down
+wait 0.4
+press Down
+wait 0.4
+press Down
+wait 0.6
+shot down-12
+press Down
+wait 0.4
+press Down
+wait 0.4
+press Down
+wait 0.6
+shot down-15
+press Down
+wait 0.4
+press Down
+wait 0.4
+press Down
+wait 0.6
+snap down-18
+press Down
+wait 0.4
+press Down
+wait 0.4
+press Down
+wait 0.6
+shot down-21
+press Circle
+wait 1
+press Circle

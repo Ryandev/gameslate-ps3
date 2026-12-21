@@ -33,8 +33,8 @@ map:
 panels:
   vitals: [hp, hpMax, souls, soulLevel, mp, mpMax, stamina, staminaMax]
   inventory:
-    items: none
-    equipment: false
+    items: partial
+    equipment: true
     counters: true
     icons: none
   missions:
@@ -74,9 +74,19 @@ addresses are leads from them, each confirmed on the game's own screen (Verifica
   HUD named the place name one (Verification). The area runs moved a save with that layout and
   DemonSave-PS3's `warps.json` (its positions from Wulf2k/DeS-SaveEdit, no licence): read on the PC
   only, never committed.
+- What the player carries, in the same game data: the equipment's item ids in the save's order
+  0xE4 earlier (`layout.rs`'s `EQUIP`, the two rings at +0x1D4 and +0x1D8), and the inventory as
+  an object of its own (its count at +0x1FC, its room at +0x200, a pointer to its records at
+  +0x204), whose 32-byte records keep the save's `INV` layout (a category word, the item's id,
+  how many). Found by scanning run ds23's snapshots for the Apollo save's worn ids and its first
+  records (Verification). The rings' and key items' ids and names are
+  DemonSave-PS3's `data/rings.json` and `data/goods.json` (it credits Wulf2k/DeS-SaveEdit and the
+  Demon's Souls wiki): ids and names only, the whole of each list, of which the runs' screens
+  showed only the few Verification names (Caveats).
 
-Soulbrandt is MIT (its own code only) and DemonSave-PS3 MIT: only addresses and a save layout
-are used, facts about the game, so no code notice is needed. There is no asset code: no icons or map are built from the disc.
+Soulbrandt is MIT (its own code only) and DemonSave-PS3 MIT: addresses, a save layout and
+DemonSave-PS3's ring and key-item ids with their names are used (`items.ts`, named in
+`THIRD_PARTY_NOTICES.md`); no code is ported. There is no asset code: no icons or map are built from the disc.
 
 ## Map
 
@@ -88,13 +98,14 @@ nothing draws them, and the player's position isn't read.
 
 Read live: HP and its maximum (as the Status screen's "HP n/m" and the HUD's red bar), stamina and
 its maximum (the Status screen's "Stamina" and the HUD's green bar) and the souls held (the
-HUD's count). Stamina goes below 0 when an action is started on a little of it, and the app shows
+HUD's count); the rings and key items carried (the inventory screen's tabs) and
+the two rings worn (the equipment screen, and the Status screen's "Rings"). Stamina goes below 0 when an action is started on a little of it, and the app shows
 that debt as the game holds it (the HUD draws it as an empty bar). Every value is shown as the game holds it, past what play allows too (a
 hacked save's HP over its maximum, stats past 99; decided 2026-12-17). Soul level, the eight stats and MP are declared but not
 tracked yet (Untracked below). The place is the Nexus, the Tutorial or the world the HUD names
 (Boletarian Palace, Shrine of Storms, Tower of Latria, Valley of Defilement, Stonefang Tunnel),
 Menus at the title, its menus and the profile list, and "an area not tracked yet" in a block no
-run loaded (Limitations). The AI is told the place, the souls and HP.
+run loaded (Limitations). The AI is told the place, the souls, HP and the rings worn.
 
 ### Feature checks
 
@@ -105,6 +116,9 @@ run loaded (Limitations). The AI is told the place, the souls and HP.
 | HP | the Vitals strip, the Character counters | read live |
 | Souls | the top row, the Character counters | read live |
 | Stamina | the Character counters | read live |
+| Rings carried | Inventory, the Rings grid | read live |
+| Key items carried | Inventory, the Key Items grid | read live |
+| Rings worn | Inventory, the Rings Worn grid (only the rings worn are drawn) | read live |
 | Soul level, stats, MP | the top row, the Character and Stats counters | not tracked yet |
 
 ## Caveats
@@ -114,6 +128,11 @@ What ships with a known gap, in a line or two each. [Limitations](#limitations) 
 - **Loading, cutscenes and the in-game menu** read as play: the app can't tell them apart yet.
 - **Two areas read as "an area not tracked yet":** the Old Monk's (Tower of Latria) and the Dragon
   God's (Stonefang Tunnel), which no run has loaded.
+- **Most item names (untested):** the rings and key items come from a save
+  editor's tables; the runs' screens showed only the Augite of Souls, the Cling Ring and the
+  Ring of Great Strength against their ids.
+- **Items left in storage** (with Stockpile Thomas in the Nexus) show as not carried: the
+  grids read what the player carries, not what's stored.
 - **HP's maximum in soul form (untested):** the app shows the maximum the game has in effect, but
   no run has shown it in soul form, where it differs from the body's.
 
@@ -122,9 +141,12 @@ What ships with a known gap, in a line or two each. [Limitations](#limitations) 
 - **Not tracked:** soul level and the stats, and MP (each matched the Status screen in both
   saves, but no run changed them): the Untracked table. The app shows them as not tracked
   rather than as 0.
-- **Not shown:** a map and the player's position, the inventory and equipment, world and
-  character tendency, the bosses beaten, missions and the reference guide.
-- **Can be wrong:** loading screens, cutscenes and the in-game menu read as play: no run found
+- **Not shown:** a map and the player's position; the weapons, shields, armour and consumables
+  carried and the ones in hand or worn (the records hold them, but nothing names them yet);
+  what's in storage; world and character tendency, the bosses beaten, missions and the
+  reference guide.
+- **Can be wrong:** a worn ring the pack can't name is named to the AI by its id, but the
+  Inventory's Rings Worn grid has no slot for it, so it looks like no ring there. Loading screens, cutscenes and the in-game menu read as play: no run found
   what tells them apart; the place is set as soon as a save starts loading. A block no run
   loaded reads as "an area not tracked yet", as would a wrong area word: Tower of Latria's third
   block (`0x04020000`, the Old Monk's) and Stonefang Tunnel's third (`0x06020000`, the Dragon
@@ -263,6 +285,42 @@ What ships with a known gap, in a line or two each. [Limitations](#limitations) 
   **stamina** (ds19's and ds22's bar, ds3's and ds6's Status screen; the swings and the roll in
   ds19, the debt in ds22), **HP** (ds3, ds5, ds6, ds7: 659/659, 637/659, 593/659, 549/659, 329/659, 99999/99999;
   the hits in ds5 and ds7) and **souls** (ds1, ds3, ds5, ds6, ds7: 0, 2, 999999999; the kill in ds5 and ds7).
+- **Runs of 2026-12-21 (ds23 to ds29), the same profile and probe, both saves as above** (sha1s
+  `716e90ad…` Apollo, `ae1c9f9e…` own, re-read on the PC before the runs). The shortcut's
+  `EBOOT.BIN` read `f30a2b1ccfb22d5762e83c3cc62ea1333951db46` again, the pin. The recipes are
+  `verify/demons-souls-equip.seq` (ds23), `demons-souls-carried.seq` (ds26, ds27) and
+  `demons-souls-items-scroll.seq` (ds28) and `demons-souls-materials-scroll.seq` (ds29); ds24 and ds25 ran an earlier copy of the carried recipe
+  that left out the profile's press, stayed at the profile list, and back nothing.
+  - **ds23** (Apollo): the equipment screen showed the Kite Shield in the left hand and the two
+    rings; the memory's equipment ids were the save's (Kite Shield, Long Sword+3, Bare Fists, Mail
+    Breaker, …; rings 113 and 100) and its inventory 37 records from +0x204's pointer, the save's
+    37 in its order. A change the game made: the left hand's list took the Long Sword+3 (the
+    left-hand slot then showed it), and the memory's left-hand id went from the Kite Shield's
+    to the Long Sword+3's in the same snapshot. The Status and inventory screens' ring lines gave
+    the Cling Ring's effect and the Ring of Great Strength's (soul-form HP and equip load), with
+    113 and 100 worn in memory.
+  - **ds26** (Apollo): the inventory's Key Items tab listed the Augite of Souls alone and its Rings
+    tab the Ring of Great Strength and the Cling Ring; the records held goods 99 as the one key
+    item and rings 100 and 113. Changes the game made: the quick item used (Square) took the
+    HUD's Royal Lotus from 99 to 98 and its record's count from 99 to 98; the equipment screen's
+    Unequip on the second ring slot (holding the Ring of Great Strength) emptied it, the Status
+    screen's ring lines then gave the Cling Ring's effect and an empty slot (Equip Burden's limit
+    192.0 → 128.0),
+    and the second ring's word read 0xFFFFFFFF from that snapshot on.
+  - **ds27** (own save, Tutorial): the Key Items tab listed the Augite of Souls alone, the Rings
+    tab nothing, the equipment screen's ring slots and the Status screen's "Rings" were empty
+    ("-----" twice); the records: 12, the save's, the one key item goods 99, no ring; both ring
+    words 0xFFFFFFFF. The quick item used took the HUD's Crescent Moon Grass from 10 to 9 and its
+    record's count with it.
+  - **ds28** (Apollo): the inventory's first tab scrolled to its end: the grasses, spices,
+    stones and soldiers' and heroes' souls, then the list wrapped to its top. No demons' soul is
+    in it, though the records hold two (goods 31 and 15). Nothing shipped rests on it alone.
+  - **ds29** (Apollo): the second tab holds four ores and nothing else (the list didn't move
+    past them). The demons' souls' tab wasn't found: they ship untracked (Untracked).
+- Shipped from these (2026-12-21): **the rings and key items carried** (the inventory's Rings
+  and Key Items tabs in ds26 and ds27 against the records; the records followed the game's
+  own changes in ds26 and ds27) and **the rings worn** (ds23's and ds26's Status and equipment
+  screens, ds27's empty slots; the Unequip in ds26).
 - The soul level is the eight stats' sum less 80: 86 → 6 and 792 → 712 on two saves of two
   classes (Soldier, Knight), as the profile list and Status screen show.
 - Unit tests: `source.test.ts` (the decoder on hand-made memory), `pack.test.ts`.
@@ -278,4 +336,6 @@ of them a change the game made itself (`.claude/rules/memory-offsets.md`, PS3).
 |---|---|---|---|
 | `stats` | the eight stats, `soulLevel` | Matched the Status screen and the profile list in both saves (ds3, ds6), never changed; Create Profile's class stats aren't in the game data (ds17) | A run that levels up at the Maiden in Black (the own save has no souls to spend; the Apollo save's stats are all 99) |
 | `mp` | `mp`, `mpMax` | Matched the Status screen in both saves (57/57, 99999/99999), never changed | A run that casts a spell: the Apollo save knows eleven, but neither hand holds a catalyst or talisman |
+| (not a group) | the demons' souls carried | The records hold the Apollo save's two (ds23 to ds29), but no run found the inventory tab that lists them (the first two tabs don't, ds28, ds29) | A run through the inventory's later tabs, past the rings' |
+| (not a group) | the weapons, shields, armour and consumables carried, and the hands and armour worn | The records and the equipment ids match the screens (ds23, ds26, ds27; the left hand's change in ds23), but nothing names them yet: the weapons' ids encode upgrade paths per weapon class | A name table for them, read on the player's PC or built from the ids' rules |
 | (the place) | Tower of Latria's and Stonefang Tunnel's third blocks (`0x04020000`, `0x06020000`), read as `elsewhere` | The save placed there didn't load: the title went to Create Profile (a42, a62), or the game started the Tutorial (b62) | A save shared from that block, or a run from the world's earlier block through its boss |
