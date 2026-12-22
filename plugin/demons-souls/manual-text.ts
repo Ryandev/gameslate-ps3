@@ -65,21 +65,20 @@ export interface DesHowTo {
 
 export const DES_BACKSTORY: readonly DesText[] = [
     {
-        id: 'old-one',
-        title: 'The Old One’s sleep',
-        summary: 'The power beneath the land has woken before.',
+        id: 'fog',
+        title: 'Boletaria under the fog',
+        summary: 'Why the kingdom is walled off, and who brought it on.',
         notes: [
-            'The Monumentals are the last of those who quieted the Old One long ago, when its demons came close to ending the world.',
-            'One of them still waits in the Nexus.',
+            'Most of what attacks you was human once. Demons have eaten these people’s souls, and a person left without one becomes a husk that attacks anyone still living.',
+            'The blame lies with Boletaria’s king, Allant. He revived the Soul Arts, the magic of souls, and that roused the Old One; its fog now cuts the kingdom off from the world outside.',
         ],
     },
     {
-        id: 'fog',
-        title: 'Boletaria under the fog',
-        summary: 'A king’s hunger for the Soul Arts has woken the Old One again.',
+        id: 'old-one',
+        title: 'The Old One’s sleep',
+        summary: 'All of this has happened once before.',
         notes: [
-            'The Old One is stirring again, and Boletaria’s own king, Allant, is to blame: he took up the Soul Arts once more.',
-            'Fog has sealed the kingdom off. Inside it, demons take people’s souls, and those left without one are no longer themselves.',
+            'The Monumental in the Nexus is one of the very few left from the last time the Soul Arts were misused, when fog and demons took half the world before the Old One was put back to sleep.',
         ],
     },
 ];
@@ -90,7 +89,7 @@ export const DES_STORY: Readonly<Record<DesStoryStage, DesStoryText>> = {
         summary: 'The Nexus, a hall between worlds, is where every life restarts.',
         notes: [
             'Its archstones lead to five worlds, but at first only the Boletarian Palace will take you.',
-            'You reach it the hard way: the tutorial ends in your death, and the Maiden in Black is waiting there when you wake.',
+            'However the tutorial goes, it finishes with your death, and you come round in the Nexus with the Maiden in Black beside you.',
         ],
     },
     palace: {
