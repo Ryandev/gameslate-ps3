@@ -2,6 +2,7 @@ import { themeFromSeeds, type Catalogue, type GamePack, type GameState } from '@
 import type { CatalogueSlot } from '@gameslate/sdk';
 import { DES_AMMO, DES_ARMOUR, DES_CONSUMABLES, DES_MATERIALS, DES_WEAPONS, type DesGear } from './gear.js';
 import { DES_KEYS, DES_RINGS, type DesItem } from './items.js';
+import { DES_MANUAL } from './manual.js';
 import { DES_PLACES } from './places.js';
 import {
     DES_GAME_ID,
@@ -111,7 +112,8 @@ const catalogue: Catalogue = {
     ],
     missions: [],
     collectibles: [],
-    reference: [],
+    /* the manual: backstory, the story so far, characters, how to play and the demons (manual.ts) */
+    reference: DES_MANUAL,
     chips: [],
     pinRules: [],
 };

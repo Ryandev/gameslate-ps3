@@ -41,3 +41,19 @@ screen shipped as not tracked.
   which hand holds it: README, Limitations); an empty hand or
   armour slot is nothing worn, and a worn item the pack can't name is named to the AI by its id,
   never dropped (the brief of 2026-12-21; `.claude/rules/fail-loud.md`, "The game's own value").
+- **DES-10** The Ref page reads like the game's manual (the maintainer, 2026-12-21: "think of [the
+  Ref page] a little like the manuals that used to come with some games"): Backstory, The Story So
+  Far, Characters, How to Play and Demons, in our own words from guides to the PS3 original that
+  agree three ways, every person and demon with a Where line and a one-line summary, and no text
+  drawn before its gate naming a demon or person it gates.
+- **DES-11** The Story So Far tells the opening (the fog, the Nexus) from the start, and each later
+  part (the palace, Stonefang Tunnel, Tower of Latria, Shrine of Storms, Valley of Defilement) once
+  the first demon of its world is beaten. No read of a demon beaten is proved yet (README,
+  Untracked), so each later part waits for its Reveal: a "?" at "What's left, not what it is", left
+  out at "Only what I've found".
+- **DES-12** Characters names the Nexus's first residents from the start, and each person met
+  later once the part they are first met in opens; Demons names each demon only once it is beaten;
+  no entry shown names a person, demon or part not reached yet, at any step of a playthrough.
+- **DES-13** How to Play is drawn from the start and names only the PS3 controls three sources
+  agree on (the sticks, the face buttons, R1, R2, L1, L2, R3); the directional buttons, Start and
+  Select are left out (README, Limitations).

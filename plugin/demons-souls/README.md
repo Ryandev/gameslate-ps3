@@ -41,7 +41,7 @@ panels:
     main: false
     side: false
     collectibles: false
-  reference: []
+  reference: [backstory, story_so_far, people, how_to_play, demons]
   timelines: false
   ai:
     stateFacts: true
@@ -120,6 +120,15 @@ tracked yet (Untracked below). The place is the Nexus, the Tutorial or the world
 Menus at the title, its menus and the profile list, and "an area not tracked yet" in a block no
 run loaded (Limitations). The AI is told the place, the souls, HP, what's in hand, the armour and the rings worn.
 
+Ref is a manual, as the game's printed one would be (`manual.ts`, its text in `manual-text.ts`):
+Backstory (the Old One and the fog), The Story So Far (the opening from the start; the palace and
+each other world once its first demon is beaten), Characters (the Nexus's first residents from
+the start; Blacksmith Ed, Sage Freke and Saint Urbain once their world's part opens), How to Play
+(the PS3 controls three sources agree on, souls and bloodstains, body and soul form, the Nexus,
+World and Character Tendency) and Demons (each once beaten). Nothing reads a demon beaten yet
+(Untracked), so everything gated waits for its Reveal; the text is written for the PS3 original,
+not the 2020 remake. People are told without their fates, and no part tells the ending.
+
 ### Feature checks
 
 | Feature | Where | State |
@@ -136,6 +145,7 @@ run loaded (Limitations). The AI is told the place, the souls, HP, what's in han
 | Weapons and armour carried | Inventory, the Weapons and Armour grids | read live |
 | Weapons in hand, ammunition readied, armour worn | Inventory, the In Hand and Armour Worn grids; the AI | read live |
 | Soul level, stats, MP | the top row, the Character and Stats counters | not tracked yet |
+| The manual: Backstory, The Story So Far, Characters, How to Play, Demons | Ref | written; past the opening, each part, the people met in it and every demon wait for the Reveal (no demon beaten is read) |
 
 ## Caveats
 
@@ -149,6 +159,9 @@ What ships with a known gap, in a line or two each. [Limitations](#limitations) 
   Mail Breaker, Kite Shield, Broadsword, Short Spear and Soldier's Shield).
 - **Items left in storage** (with Stockpile Thomas in the Nexus) show as not carried: the
   grids read what the player carries, not what's stored.
+- **The Ref manual's later parts wait for a Reveal:** nothing reads a demon beaten yet, so past
+  the opening each part of The Story So Far, the people met in it and every demon stay a "?" until
+  you tap Reveal (or set Spoilers to Everything).
 - **HP's maximum in soul form (untested):** the app shows the maximum the game has in effect, but
   no run has shown it in soul form, where it differs from the body's.
 
@@ -158,8 +171,13 @@ What ships with a known gap, in a line or two each. [Limitations](#limitations) 
   saves, but no run changed them): the Untracked table. The app shows them as not tracked
   rather than as 0.
 - **Not shown:** a map and the player's position; the demons' souls carried (no run found their
-  tab); spells; what's in storage; world and character tendency, the bosses beaten, missions and the
-  reference guide.
+  tab); spells; what's in storage; world and character tendency, the bosses beaten and missions.
+  In the Ref manual, past the opening, each part of The Story So Far, the
+  people met in it and every demon open on a demon beaten, which nothing reads yet (Untracked), so
+  they stay a "?" with a Reveal at "What's left, not what it is" and out at "Only what I've found".
+  How to Play leaves out the directional buttons, Start and Select (no three sources named them
+  alike) and online play (the PS3's servers are gone). Demons leaves out the
+  palace's last demon and the one beneath the Nexus, whose names give the ending away.
 - **Can be wrong:** a worn ring, weapon or armour the pack can't name is named to the AI by its
   id, but the Inventory's worn grids have no slot for it, so it looks like nothing there; an item
   carried that the pack can't name is left out of the grids. Which hand holds what is read but
@@ -404,5 +422,6 @@ of them a change the game made itself (`.claude/rules/memory-offsets.md`, PS3).
 |---|---|---|---|
 | `stats` | the eight stats, `soulLevel` | Matched the Status screen and the profile list in both saves (ds3, ds6), never changed; Create Profile's class stats aren't in the game data (ds17) | A run that levels up at the Maiden in Black (the own save has no souls to spend; the Apollo save's stats are all 99) |
 | `mp` | `mp`, `mpMax` | Matched the Status screen in both saves (57/57, 99999/99999), never changed | A run that casts a spell: the Apollo save knows eleven, but neither hand holds a catalyst or talisman |
+| (no read) | a demon beaten (`beaten-<demon>`, manual.ts), which the Ref manual's later parts, people and demons wait on | No lead names an address: Soulbrandt's flags and DemonSave-PS3's save layout hold the area and the tendencies but no demon beaten | A lead for the world's boss flags (the event-flag manager the area word sits in), then a run from before a demon to after it, in two saves |
 | (not a group) | the demons' souls carried | The records hold the Apollo save's two, 99 of each (an edited count; ds23 to ds31), but none of the inventory's seven tabs lists them (the first two scrolled to their ends in ds28 and ds29; the other five in ds26, ds30 and ds31); the own save has none | A save holding a demons' soul the game got itself, its inventory read |
 | (the place) | Tower of Latria's and Stonefang Tunnel's third blocks (`0x04020000`, `0x06020000`), read as `elsewhere` | The save placed there didn't load: the title went to Create Profile (a42, a62), or the game started the Tutorial (b62) | A save shared from that block, or a run from the world's earlier block through its boss |

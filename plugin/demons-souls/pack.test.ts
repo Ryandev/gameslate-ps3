@@ -44,7 +44,8 @@ describe('the README', () => {
         expect(item(/^\*\*HP's maximum in soul form/)).toMatch(/\(untested\)/);
         expect(item(/^\*\*Items left in storage/)).toMatch(/not carried/);
         expect(item(/^\*\*Most item names/)).toMatch(/\(untested\)/);
-        expect(items).toHaveLength(5);
+        expect(item(/^\*\*The Ref manual's later parts/)).toMatch(/Reveal/);
+        expect(items).toHaveLength(6);
     });
 });
 
