@@ -44,7 +44,8 @@ screen shipped as not tracked.
 - **DES-10** The Ref page reads like the game's manual (the maintainer, 2026-12-21: "think of [the
   Ref page] a little like the manuals that used to come with some games"): Backstory, The Story So
   Far, Characters, How to Play and Demons, in our own words from guides to the PS3 original that
-  agree three ways, every person and demon with a Where line and a one-line summary, and no text
+  agree three ways (`gameslate-plugin overlap` and a sentence-by-sentence read against the
+  sources and the game's own text before each commit; not a test), every person and demon with a Where line and a one-line summary, and no text
   drawn before its gate naming a demon or person it gates.
 - **DES-11** The Story So Far tells the opening (the fog, the Nexus) from the start, and each later
   part (the palace, Stonefang Tunnel, Tower of Latria, Shrine of Storms, Valley of Defilement) once
@@ -53,7 +54,9 @@ screen shipped as not tracked.
   out at "Only what I've found".
 - **DES-12** Characters names the Nexus's first residents from the start, and each person met
   later once the part they are first met in opens; Demons names each demon only once it is beaten;
-  no entry shown names a person, demon or part not reached yet, at any step of a playthrough.
+  no entry shown names a person or demon not reached yet, at any step of a playthrough, whichever
+  world the player takes on after the palace (the story parts are titled by their worlds' names,
+  which the HUD and the opening name openly).
 - **DES-13** How to Play is drawn from the start and names only the PS3 controls three sources
   agree on (the sticks, the face buttons, R1, R2, L1, L2, R3); the directional buttons, Start and
   Select are left out (README, Limitations).

@@ -24,7 +24,8 @@ import {
  * what I've found", and opens by itself once a run proves a read that sets its flag.
  */
 
-/** The demons the manual names, in the order of their worlds and parts. */
+/** The demons the manual names, in the order of their worlds and parts. The palace's last demon
+ * (1-4) and the one beneath the Nexus are left out on purpose: their names give the ending away. */
 export const DES_BOSSES: readonly DesBoss[] = [
     'phalanx',
     'tower-knight',
@@ -53,20 +54,16 @@ export const DES_STORY_ORDER: readonly DesStoryStage[] = ['fog', 'palace', 'ston
 
 /** When each part of the story is safe to tell: the opening from the start, each other part once
  * the first demon of its world is beaten. */
-export const DES_STORY_REACH: ReadonlyMap<DesStoryStage, Condition | undefined> = new Map<DesStoryStage, Condition | undefined>([
-    ['fog', undefined],
-    ['palace', beaten('phalanx')],
-    ['stonefang', beaten('armor-spider')],
-    ['latria', beaten('fools-idol')],
-    ['shrine', beaten('adjudicator')],
-    ['valley', beaten('leechmonger')],
-]);
+export const DES_STORY_REACH: Readonly<Record<DesStoryStage, Condition | undefined>> = {
+    fog: undefined,
+    palace: beaten('phalanx'),
+    stonefang: beaten('armor-spider'),
+    latria: beaten('fools-idol'),
+    shrine: beaten('adjudicator'),
+    valley: beaten('leechmonger'),
+};
 
-function reachOf(stage: DesStoryStage): Condition | undefined {
-    /* DES_STORY_REACH holds every stage (manual.test.ts): a miss is a bug */
-    if (!DES_STORY_REACH.has(stage)) throw new Error(`Demon's Souls: no reach for ${stage}`);
-    return DES_STORY_REACH.get(stage);
-}
+const reachOf = (stage: DesStoryStage): Condition | undefined => DES_STORY_REACH[stage];
 
 const withReveal = (c: Condition | undefined) => (c ? { revealWhen: c } : {});
 

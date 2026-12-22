@@ -1,4 +1,4 @@
-import { createEvaluationContext, evaluate, referenceFound, spoilerProblems, spoilerView, type GameState, type ReferenceEntry } from '@gameslate/sdk';
+import { createEvaluationContext, evaluate, namesMatcher, referenceFound, spoilerProblems, spoilerView, type GameState, type ReferenceEntry } from '@gameslate/sdk';
 import { describe, expect, it } from 'vitest';
 import { DES_ALL_GROUPS } from './evidence.js';
 import { fakeDesGuest, fakeDesMemory } from './fixtures/fake-des.js';
@@ -26,7 +26,9 @@ function shipped(): GameState {
     return desState(raw, 1, DES_ALL_GROUPS);
 }
 
-/* a save in play with these demons beaten and every other demon's flag read clear */
+/* a save in play with these demons beaten and every other demon's flag read clear. Set on the state,
+ * not decoded: no read of a demon beaten exists (the test below). Once one lands (README,
+ * Untracked), build these saves in fake memory as the live pack reads them. */
 const save = (beatenSoFar: readonly DesBoss[]): GameState => {
     const s = shipped();
     return { ...s, flags: { ...s.flags, ...Object.fromEntries(DES_BOSSES.map(b => [beatenFlag(b), beatenSoFar.includes(b)])) } };
@@ -41,7 +43,34 @@ const views = (e: ReferenceEntry, s: GameState) => {
 };
 const opened = (s: GameState) => story().filter(e => reveal(e, s) === 'met').map(e => e.id);
 
+/* the demons of each world, in order, written out here, not read from manual.ts */
+const WORLDS: Readonly<Record<string, readonly DesBoss[]>> = {
+    palace: ['phalanx', 'tower-knight', 'penetrator'],
+    stonefang: ['armor-spider', 'flamelurker', 'dragon-god'],
+    latria: ['fools-idol', 'maneater', 'old-monk'],
+    shrine: ['adjudicator', 'old-hero', 'storm-king'],
+    valley: ['leechmonger', 'dirty-colossus', 'maiden-astraea'],
+};
+const world = (w: string) => WORLDS[w] ?? [];
+const LATER_WORLDS = ['stonefang', 'latria', 'shrine', 'valley'];
+
+/* playthroughs, a demon beaten a step: past the palace's first demon, each later world played
+ * whole first (then the palace, then the others in turn), since they open in any order */
+const PLAYTHROUGHS: ReadonlyArray<readonly DesBoss[]> = LATER_WORLDS.map(first => [
+    'phalanx',
+    ...world(first),
+    ...world('palace').slice(1),
+    ...LATER_WORLDS.filter(w => w !== first).flatMap(world),
+]);
+const playthroughSteps = (order: readonly DesBoss[]) => [save([]), ...order.map((_, i) => save(order.slice(0, i + 1)))];
+
 describe("DES-10: Ref reads like the game's manual", () => {
+    it('DES-10: names the fifteen demons of the five worlds, and not the two whose names give the ending away', () => {
+        expect(DES_BOSSES).toEqual(Object.values(WORLDS).flat());
+        for (const t of manual().flatMap(s => s.entries.flatMap(texts))) expect(t, t).not.toMatch(/false king/i);
+        for (const e of section('demons').entries) expect(e.title, e.id).not.toMatch(/allant|false king|old one|vanguard|blue dragon/i);
+    });
+
     it('DES-10: has the manual’s five sections, in a manual’s order', () => expect(cat.reference.map(s => s.id)).toEqual(MANUAL_SECTIONS));
 
     it('DES-10: leaves no TODO in any entry', () =>
@@ -119,15 +148,16 @@ describe('DES-12: characters and demons are named once the story reaches them', 
 
     it('DES-12: lists each person with the part they are first met in', () => expect(Object.fromEntries(DES_PEOPLE.map(p => [p.id, p.metIn]))).toEqual(FIRST_MET));
 
-    /* a playthrough: each step beats one more demon, in the order of the worlds */
-    const steps: GameState[] = [save([]), ...DES_BOSSES.map((_, i) => save(DES_BOSSES.slice(0, i + 1)))];
+    const steps: GameState[] = PLAYTHROUGHS.flatMap(playthroughSteps);
     /* the names a shown entry must not give away: each gated entry's own name (before any comma) */
     const gated = () => allEntries().filter(e => e.revealWhen !== undefined);
     const nameOf = (e: ReferenceEntry) => (e.title.split(',')[0] ?? e.title).replace(/^The /, '').trim();
     /* a gated person is named by their bare name too ("like Freke"), which a test by the full
-     * title passes: written out here, not derived from the titles */
+     * title passes, and a demon by its short form ("the Colossus"): written out here, not derived
+     * from the titles */
     const BARE_NAMES: Readonly<Record<string, string>> = { 'Blacksmith Ed': 'Ed', 'Sage Freke': 'Freke', 'Saint Urbain': 'Urbain' };
-    const namesOf = (e: ReferenceEntry) => [nameOf(e), ...(BARE_NAMES[nameOf(e)] === undefined ? [] : [BARE_NAMES[nameOf(e)] ?? ''])];
+    const SHORT_NAMES: Readonly<Record<string, string>> = { 'Maiden Astraea': 'Astraea', 'Dirty Colossus': 'Colossus', 'Old Monk': 'Monk', 'Dragon God': 'Dragon God' };
+    const namesOf = (e: ReferenceEntry) => [nameOf(e), ...[BARE_NAMES[nameOf(e)], SHORT_NAMES[nameOf(e)]].filter(n => n !== undefined)];
 
     it('DES-12: knows every gated person’s bare name', () =>
         expect(DES_PEOPLE.filter(p => p.metIn !== 'fog').map(p => p.title)).toEqual(Object.keys(BARE_NAMES)));
@@ -135,12 +165,16 @@ describe('DES-12: characters and demons are named once the story reaches them', 
     it('DES-12: at every step, no entry shown names a person, demon or part not reached there', () => {
         for (const [i, s] of steps.entries()) {
             const shown = allEntries().filter(e => reveal(e, s) === 'met');
+            /* a story part is titled by its world's name, which the HUD and the opening name openly */
             const hidden = gated().filter(e => reveal(e, s) !== 'met' && !e.id.startsWith('story_'));
-            for (const h of hidden)
-                for (const name of namesOf(h)) {
-                    const re = new RegExp(`(?<![\\p{L}])${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\p{L}])`, name === nameOf(h) ? 'iu' : 'u');
-                    for (const e of shown) for (const t of texts(e)) expect(re.test(t), `step ${i}: ${e.id} names ${h.id}: ${t}`).toBe(false);
-                }
+            for (const h of hidden) {
+                /* "Ed" is under namesMatcher's three letters: matched whole and in its own case */
+                const names = namesOf(h);
+                const named = namesMatcher(names);
+                const short = names.filter(n => n.length < 3).map(n => new RegExp(`(?<![\\p{L}\\p{N}])${n}(?![\\p{L}\\p{N}])`, 'u'));
+                for (const e of shown)
+                    for (const t of texts(e)) expect(named(t) || short.some(re => re.test(t)), `step ${i}: ${e.id} names ${h.id}: ${t}`).toBe(false);
+            }
         }
     });
 
@@ -149,10 +183,16 @@ describe('DES-12: characters and demons are named once the story reaches them', 
             const firstStep = FIRST_MET[p.id];
             if (firstStep === undefined) throw new Error(`no first part for ${p.id}`);
             const demon = STAGE_DEMON[firstStep];
-            const from = demon === null ? 0 : DES_BOSSES.indexOf(demon) + 1;
             const e = section('people').entries.find(x => x.id === `person_${p.id}`);
             if (!e) throw new Error(`no entry for ${p.id}`);
-            for (const [i, s] of steps.entries()) expect(reveal(e, s), `${p.id} at step ${i}`).toBe(i >= from ? 'met' : 'unmet');
+            for (const [i, s] of steps.entries()) {
+                const met = demon === null || s.flags[beatenFlag(demon)] === true;
+                expect(reveal(e, s), `${p.id} at step ${i}`).toBe(met ? 'met' : 'unmet');
+            }
+            if (demon !== null) {
+                expect(reveal(e, shipped()), p.id).toBe('unknown');
+                expect(views(e, shipped()), p.id).toEqual(['withheld', 'masked', 'shown']);
+            }
         }
     });
 
@@ -179,5 +219,7 @@ describe('DES-13: How to Play names only the buttons three sources agree on', ()
         const labels = how().flatMap(e => (e.rows ?? []).map(r => r.label));
         expect(new Set(labels)).toEqual(new Set(['Left stick', 'Right stick', 'Circle', 'R1', 'R2', 'L1', 'L2', 'R3', 'Triangle', 'Square', 'Cross']));
         for (const t of how().flatMap(e => (e.rows ?? []).flatMap(r => [r.label, r.detail]))) expect(t, t).not.toMatch(/d-pad|directional|\bstart\b|\bselect\b/i);
+        /* the prose may say "from the start"; the buttons are capitalised */
+        for (const t of how().flatMap(texts)) expect(t, t).not.toMatch(/d-pad|directional|\bStart\b|\bSelect\b/);
     });
 });

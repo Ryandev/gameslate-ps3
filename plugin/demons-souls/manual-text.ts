@@ -67,11 +67,10 @@ export const DES_BACKSTORY: readonly DesText[] = [
     {
         id: 'old-one',
         title: 'The Old One’s sleep',
-        summary: 'Something ancient woke once before, and was put back to sleep at a great price.',
+        summary: 'The power beneath the land has woken before.',
         notes: [
-            'Ages ago the Soul Arts were misused, and a vast sleeper called the Old One stirred.',
-            'A colourless fog crept over the lands, and demons that hunt souls came out of it. Much of the world was swallowed before the Old One was lulled to rest.',
-            'Some who helped did not pass on. They lingered, half alive, as the Monumentals, to watch over the world and warn whoever came next.',
+            'The Monumentals are the last of those who quieted the Old One long ago, when its demons came close to ending the world.',
+            'One of them still waits in the Nexus.',
         ],
     },
     {
@@ -79,8 +78,8 @@ export const DES_BACKSTORY: readonly DesText[] = [
         title: 'Boletaria under the fog',
         summary: 'A king’s hunger for the Soul Arts has woken the Old One again.',
         notes: [
-            'In the present, King Allant of Boletaria went after the Soul Arts once more, and the Old One woke again.',
-            'A deep fog now blankets the kingdom. Demons that feed on souls prowl it, and people robbed of their souls have lost their minds.',
+            'The Old One is stirring again, and Boletaria’s own king, Allant, is to blame: he took up the Soul Arts once more.',
+            'Fog has sealed the kingdom off. Inside it, demons take people’s souls, and those left without one are no longer themselves.',
             'Heroes keep walking into the fog.',
         ],
     },
@@ -91,8 +90,8 @@ export const DES_STORY: Readonly<Record<DesStoryStage, DesStoryText>> = {
         title: 'Into the fog',
         summary: 'You walk into the fog, die, and wake in the Nexus.',
         notes: [
-            'You are an adventurer who enters the fog. After the tutorial you are killed, and you wake in a place called the Nexus, a hub between worlds.',
-            'The Nexus holds you until the Old One is put to rest. A woman called the Maiden in Black greets you there.',
+            'Your adventurer crosses into the fog and is cut down soon after the tutorial.',
+            'Death does not end it: your soul is held in the Nexus, a hall between worlds, where the Maiden in Black greets you. You stay bound there until the Old One sleeps.',
             'Archstones in the Nexus lead to five worlds, but at first only the Boletarian Palace will take you.',
         ],
     },
@@ -101,42 +100,30 @@ export const DES_STORY: Readonly<Record<DesStoryStage, DesStoryText>> = {
         summary: 'With the palace’s first demon down, the other four archstones open.',
         notes: [
             'The Boletarian Palace is the king’s own seat, and demons have overrun it.',
-            'Back in the Nexus, the Maiden sends you up to the Monumental, who recounts the old disaster and asks you to take on the task of lulling the Old One.',
+            'Back in the Nexus, the Maiden sends you up to the Monumental, who explains what happened long ago and asks you to help quiet the Old One again.',
             'After that the four sealed archstones come loose, and you may visit the worlds in any order.',
             'From here on the Maiden will turn your souls into soul levels.',
         ],
     },
     stonefang: {
         title: 'Stonefang Tunnel',
-        summary: 'The kingdom’s great mine, still worked by miners who have lost their souls.',
-        notes: [
-            'A maze of tunnels under an excavation site. The miners stayed to support the kingdom, and when the fog came they would not leave.',
-            'Their souls are gone, and they go on digging without a thought in their heads.',
-        ],
+        summary: 'The kingdom’s mines, where soulless miners still dig.',
+        notes: ['Its miners have lost their souls but not their picks, and they attack strangers.'],
     },
     latria: {
         title: 'Tower of Latria',
-        summary: 'A tower prison in the land next door, crowded with captives.',
-        notes: [
-            'The tower stands in a neighbouring land, and the fog fell on it as well.',
-            'Its cells are packed with prisoners, and inhuman things keep watch over them.',
-        ],
+        summary: 'A prison tower beyond Boletaria’s borders, full of captives.',
+        notes: ['Its jailers are monsters, and its cells are full.'],
     },
     shrine: {
         title: 'Shrine of Storms',
         summary: 'An island of tombs and ruins where the dead have risen.',
-        notes: [
-            'Old burial grounds cover the island, and storms rage above it.',
-            'The fog stirred the dead, and skeletons now roam among the ruins.',
-        ],
+        notes: ['Its graves are open, and skeletons walk the ruined halls.'],
     },
     valley: {
         title: 'Valley of Defilement',
-        summary: 'A swamp where the kingdom dumped what it did not want, thick with plague.',
-        notes: [
-            'Boletaria cast out its unwanted here, and the place festers with rot and disease.',
-            'Poison lies in the swamp, and plague spreads from the creatures that live in it.',
-        ],
+        summary: 'A poisoned swamp of plague and outcasts.',
+        notes: ['Expect poison and plague underfoot. Its people live in squalor at the bottom of the kingdom.'],
     },
 };
 
@@ -268,7 +255,7 @@ export const DES_BOSS_TEXT: Readonly<Record<DesBoss, DesBossText>> = {
     },
     'storm-king': {
         title: 'Storm King',
-        summary: 'A vast flying beast trailed by flying rays; it leaves the Storm Demon’s Soul.',
+        summary: 'A huge winged beast ruling the island’s skies; it leaves the Storm Demon’s Soul.',
         where: 'Shrine of Storms, 4-3',
     },
     leechmonger: {
@@ -279,7 +266,7 @@ export const DES_BOSS_TEXT: Readonly<Record<DesBoss, DesBossText>> = {
     },
     'dirty-colossus': {
         title: 'Dirty Colossus',
-        summary: 'A giant of caked filth; it leaves the Eroded Demon’s Soul.',
+        summary: 'A hulking giant of the swamp; it leaves the Eroded Demon’s Soul.',
         where: 'Valley of Defilement, 5-2',
         notes: ['Fire does well against the valley’s demons.'],
     },
@@ -338,9 +325,9 @@ export const DES_HOW_TO_PLAY: readonly DesHowTo[] = [
         title: 'Souls',
         summary: 'Souls are both your experience and your money.',
         notes: [
-            'You spend them on levels, gear, repairs and upgrades.',
-            'If you die, your souls stay behind as a bloodstain where you fell. Touch it to take them back.',
-            'Die again before you reach the stain and those souls are gone for good.',
+            'A death drops every soul you carry in a bloodstain on the spot.',
+            'Reach that stain and touch it to recover them; die on the way and they are lost.',
+            'Spend souls on levels, gear, repairs and upgrades.',
         ],
     },
     {
