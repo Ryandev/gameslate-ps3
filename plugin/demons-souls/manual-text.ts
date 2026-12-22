@@ -80,7 +80,6 @@ export const DES_BACKSTORY: readonly DesText[] = [
         notes: [
             'The Old One is stirring again, and Boletaria’s own king, Allant, is to blame: he took up the Soul Arts once more.',
             'Fog has sealed the kingdom off. Inside it, demons take people’s souls, and those left without one are no longer themselves.',
-            'Heroes keep walking into the fog.',
         ],
     },
 ];
@@ -88,11 +87,10 @@ export const DES_BACKSTORY: readonly DesText[] = [
 export const DES_STORY: Readonly<Record<DesStoryStage, DesStoryText>> = {
     fog: {
         title: 'Into the fog',
-        summary: 'You walk into the fog, die, and wake in the Nexus.',
+        summary: 'The Nexus, a hall between worlds, is where every life restarts.',
         notes: [
-            'Your adventurer crosses into the fog and is cut down soon after the tutorial.',
-            'Death does not end it: your soul is held in the Nexus, a hall between worlds, where the Maiden in Black greets you. You stay bound there until the Old One sleeps.',
-            'Archstones in the Nexus lead to five worlds, but at first only the Boletarian Palace will take you.',
+            'Its archstones lead to five worlds, but at first only the Boletarian Palace will take you.',
+            'You reach it the hard way: the tutorial ends in your death, and the Maiden in Black is waiting there when you wake.',
         ],
     },
     palace: {
@@ -118,7 +116,7 @@ export const DES_STORY: Readonly<Record<DesStoryStage, DesStoryText>> = {
     shrine: {
         title: 'Shrine of Storms',
         summary: 'An island of tombs and ruins where the dead have risen.',
-        notes: ['Its graves are open, and skeletons walk the ruined halls.'],
+        notes: [],
     },
     valley: {
         title: 'Valley of Defilement',
@@ -139,9 +137,9 @@ export const DES_PEOPLE: readonly DesPerson[] = [
     {
         id: 'monumental',
         title: 'The Monumental',
-        summary: 'The last of a watchful order, who wants your help with the Old One.',
-        where: 'The Nexus, upper balcony over the archstones, next to a lit candle',
-        notes: ['Speak to him after the palace’s first demon falls; he unseals the other archstones.'],
+        summary: 'Opens the way to the four other worlds once you have heard him out.',
+        where: 'The Nexus, its upper level',
+        notes: ['The Maiden sends you to him once the palace’s first demon falls.'],
         metIn: 'fog',
     },
     {
