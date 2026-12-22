@@ -91,6 +91,12 @@ addresses are leads from them, each confirmed on the game's own screen (Verifica
   (`gear.ts` says what it leaves out). An empty hand holds the Bare Fists' id (100300) and an
   empty armour slot a bare head's, chest's, hands' or legs' (101700, 201700, 301500, 401500), as
   each slot read once unequipped (ds30 to ds33).
+- The demons beaten: the event flags at the start of the same manager, flag n at bit (n & 7) of
+  byte (n >> 3), 0x850 bytes (Soulbrandt's `des_seamless_game.cpp`, `kFlagBytes`). Which flag
+  each demon's death sets is the game's own: each block's area script on the disc sets its
+  demon's flag in the handler that clears the block, and the shared script's count of demons
+  beaten reads the same sixteen (read on the gaming PC, 2026-12-22; the flag numbers only, in
+  `addresses.ts`, no script text). The manual names fifteen of them, so those are read.
 
 Soulbrandt is MIT (its own code only) and DemonSave-PS3 MIT: addresses, a save layout and
 DemonSave-PS3's item ids with their names are used (`items.ts`, `gear.ts`, named in
@@ -125,9 +131,9 @@ Backstory (the Old One and the fog), The Story So Far (the opening from the star
 each other world once its first demon is beaten), Characters (the Nexus's first residents from
 the start; Blacksmith Ed, Sage Freke and Saint Urbain once their world's part opens), How to Play
 (the PS3 controls three sources agree on, souls and bloodstains, body and soul form, the Nexus,
-World and Character Tendency) and Demons (each once beaten). Nothing reads a demon beaten yet
-(Untracked), so everything gated waits for its Reveal; the text is written for the PS3 original,
-not the 2020 remake. People are told without their fates, and no part tells the ending.
+World and Character Tendency) and Demons (each once beaten). Each demon beaten is read live from
+the flag its death sets (untested past Phalanx: Caveats); the text is written for the PS3
+original, not the 2020 remake. People are told without their fates, and no part tells the ending.
 
 ### Feature checks
 
@@ -145,7 +151,7 @@ not the 2020 remake. People are told without their fates, and no part tells the 
 | Weapons and armour carried | Inventory, the Weapons and Armour grids | read live |
 | Weapons in hand, ammunition readied, armour worn | Inventory, the In Hand and Armour Worn grids; the AI | read live |
 | Soul level, stats, MP | the top row, the Character and Stats counters | not tracked yet |
-| The manual: Backstory, The Story So Far, Characters, How to Play, Demons | Ref | written; past the opening, each part, the people met in it and every demon wait for the Reveal (no demon beaten is read) |
+| The manual: Backstory, The Story So Far, Characters, How to Play, Demons | Ref | written; past the opening, each part, the people met in it and every demon open on a demon beaten, read live (untested past Phalanx) |
 
 ## Caveats
 
@@ -159,9 +165,11 @@ What ships with a known gap, in a line or two each. [Limitations](#limitations) 
   Mail Breaker, Kite Shield, Broadsword, Short Spear and Soldier's Shield).
 - **Items left in storage** (with Stockpile Thomas in the Nexus) show as not carried: the
   grids read what the player carries, not what's stored.
-- **The Ref manual's later parts wait for a Reveal:** nothing reads a demon beaten yet, so past
-  the opening each part of The Story So Far, the people met in it and every demon stay a "?" until
-  you tap Reveal (or set Spoilers to Everything).
+- **Demons beaten (untested):** the Ref manual opens each part, person and demon on the flag the
+  game's own scripts set at that demon's death, but a run has shown only Phalanx's beside the
+  game's own screen; every other demon's flag is the scripts' word alone (checked against them by
+  `scripts.test.ts` with `DES_SCRIPTS` set). Each run loaded one profile from power-on: loading a
+  second profile could show the first one's demons for a moment.
 - **HP's maximum in soul form (untested):** the app shows the maximum the game has in effect, but
   no run has shown it in soul form, where it differs from the body's.
 
@@ -171,13 +179,13 @@ What ships with a known gap, in a line or two each. [Limitations](#limitations) 
   saves, but no run changed them): the Untracked table. The app shows them as not tracked
   rather than as 0.
 - **Not shown:** a map and the player's position; the demons' souls carried (no run found their
-  tab); spells; what's in storage; world and character tendency, the bosses beaten and missions.
-  In the Ref manual, past the opening, each part of The Story So Far, the
-  people met in it and every demon open on a demon beaten, which nothing reads yet (Untracked), so
-  they stay a "?" with a Reveal at "What's left, not what it is" and out at "Only what I've found".
+  tab); spells; what's in storage; world and character tendency and missions.
   How to Play leaves out the directional buttons, Start and Select (no three sources named them
   alike) and online play (the PS3's servers are gone). Demons leaves out the
   palace's last demon and the one beneath the Nexus, whose names give the ending away.
+- **Can be wrong:** a demon beaten past Phalanx: its flag is the one the game's scripts set at its
+  death and count among the demons beaten, but no run has loaded a save that beat it (no shared
+  save past Phalanx could be fetched; Verification, ccds1 to ccds3).
 - **Can be wrong:** a worn ring, weapon or armour the pack can't name is named to the AI by its
   id, but the Inventory's worn grids have no slot for it, so it looks like nothing there; an item
   carried that the pack can't name is left out of the grids. Which hand holds what is read but
@@ -409,6 +417,29 @@ What ships with a known gap, in a line or two each. [Limitations](#limitations) 
   ammunition and armour slot changed by the game in both saves).
 - The soul level is the eight stats' sum less 80: 86 → 6 and 792 → 712 on two saves of two
   classes (Soldier, Knight), as the profile list and Status screen show.
+- **Runs of 2026-12-22 (ccds1 to ccds3), the same profile and probe**, the demons' flags: each
+  snapshot's event flags (the manager's first 0x850 bytes) read beside its screenshot. The
+  sequences (`verify/demons-souls-demons.seq`, demons-souls-archstone-in.seq's way to the Nexus
+  archstone, then its list; `verify/demons-souls-own-load.seq`, a load) were written before the runs and
+  followed blind; snapshots `~/.cache/gameslate-dev/ds/snaps/ccds<n>-<moment>/` on the PC (the
+  screenshots and flag dumps kept, the memory deleted).
+  - **ccds1** (the Apollo save placed at Stonefang Tunnel's start, `e68e876d…`, as ds16): back in
+    the Nexus (HUD: The Nexus, area `0x01000000`), the archstone's list of worlds listed
+    Stonefang Tunnel alone. The worlds past the palace open only once Phalanx is dead, and of the
+    sixteen demons' flags only Phalanx's (4096) was set; the scripts' count of demons beaten read
+    one (its first flags of two counts set, none of the next).
+  - **ccds2** (the own save, `ae1c9f9e…`): the Tutorial (HUD: Tutorial, area `0x08000000`), no
+    demon's flag set and no count.
+  - **ccds3** (ccds1's save with Armor Spider's flag, 6174, set by an edit: the event flags sit at
+    0x1F57A in `USER.DAT` and `1USER.DAT`, the edit one bit at 0x1F87D, sha1s after it
+    `108360ce…` and `1359bd35…`): the game, loading it, counted two demons beaten (it set the
+    counts' second flags itself) and set the flag after Armor Spider's (6175), as no unedited save
+    did. The archstone's list still named Stonefang Tunnel alone, so its other destinations wait
+    on more than the demon's flag: the screen didn't show the edit.
+- Shipped from these (2026-12-22): **the demons beaten**, on the rule for reads the game's own code
+  names (`.claude/rules/memory-offsets.md`, "ship untested with a caveat"): the scripts name each
+  flag, the runs read Phalanx's against the opened worlds and the game's own count following the
+  flags, and every demon past Phalanx is marked untested (Caveats). The label stays `shared_save`.
 - Unit tests: `source.test.ts` (the decoder on hand-made memory), `pack.test.ts`.
 
 ### Untracked
@@ -422,6 +453,5 @@ of them a change the game made itself (`.claude/rules/memory-offsets.md`, PS3).
 |---|---|---|---|
 | `stats` | the eight stats, `soulLevel` | Matched the Status screen and the profile list in both saves (ds3, ds6), never changed; Create Profile's class stats aren't in the game data (ds17) | A run that levels up at the Maiden in Black (the own save has no souls to spend; the Apollo save's stats are all 99) |
 | `mp` | `mp`, `mpMax` | Matched the Status screen in both saves (57/57, 99999/99999), never changed | A run that casts a spell: the Apollo save knows eleven, but neither hand holds a catalyst or talisman |
-| (no read) | a demon beaten (`beaten-<demon>`, manual.ts), which the Ref manual's later parts, people and demons wait on | No lead names an address: Soulbrandt's flags and DemonSave-PS3's save layout hold the area and the tendencies but no demon beaten | A lead for the world's boss flags (the event-flag manager the area word sits in), then a run from before a demon to after it, in two saves |
 | (not a group) | the demons' souls carried | The records hold the Apollo save's two, 99 of each (an edited count; ds23 to ds31), but none of the inventory's seven tabs lists them (the first two scrolled to their ends in ds28 and ds29; the other five in ds26, ds30 and ds31); the own save has none | A save holding a demons' soul the game got itself, its inventory read |
 | (the place) | Tower of Latria's and Stonefang Tunnel's third blocks (`0x04020000`, `0x06020000`), read as `elsewhere` | The save placed there didn't load: the title went to Create Profile (a42, a62), or the game started the Tutorial (b62) | A save shared from that block, or a run from the world's earlier block through its boss |

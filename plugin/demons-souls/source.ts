@@ -5,9 +5,11 @@ import {
     ARMOUR_SLOTS,
     BARE_ARMOUR,
     CATEGORY,
+    DEMON_FLAG,
     EMPTY_HAND,
     EQUIP,
     FLAGS_AREA,
+    FLAGS_BYTES,
     FLAGS_TOC,
     FLAGS_TOC_SLOT,
     GUEST_MIN,
@@ -26,6 +28,7 @@ import {
 import { DES_TRACKED, type DesEvidenceGroup } from './evidence.js';
 import { DES_AMMO, DES_ARMOUR, DES_CONSUMABLES, DES_MATERIALS, DES_WEAPONS, type DesGear } from './gear.js';
 import { DES_KEYS, DES_RINGS, type DesItem } from './items.js';
+import { DES_BOSSES, beatenFlag } from './manual.js';
 import { DES_MENUS, areaToPlace } from './places.js';
 
 export const DES_GAME_ID = 'demons-souls';
@@ -65,10 +68,17 @@ export interface DesCarried {
 }
 
 /** At the title (the area word AREA_NONE: no world loaded), or in a world: its area word, the
- * player's game data block (PGD_BYTES from its start) and what they carry. */
+ * event flags (FLAGS_BYTES), the player's game data block (PGD_BYTES from its start) and what
+ * they carry. */
 export type DesRaw =
     | { readonly kind: 'title' }
-    | { readonly kind: 'play'; readonly area: number; readonly pgd: Bytes; readonly carried: DesCarried };
+    | {
+          readonly kind: 'play';
+          readonly area: number;
+          readonly eventFlags: Bytes;
+          readonly pgd: Bytes;
+          readonly carried: DesCarried;
+      };
 
 const hex = (n: number) => `0x${n.toString(16)}`;
 
@@ -96,14 +106,12 @@ function pointerAt(memory: GameMemory, at: number, what: string, miss: Miss): nu
 }
 
 /* the chains' roots sit in the executable's data, which reads as nothing until it's loaded */
-function readArea(memory: GameMemory, miss: Miss): number | null {
+function readFlagManager(memory: GameMemory, miss: Miss): number | null {
     const toc = pointerAt(memory, FLAGS_TOC, 'the flag table pointer', missSoft);
     if (toc === null) return null;
     const slot = pointerAt(memory, toc + FLAGS_TOC_SLOT, 'the flag manager slot', miss);
     if (slot === null) return null;
-    const flags = pointerAt(memory, slot, 'the flag manager', miss);
-    if (flags === null) return null;
-    return wordAt(memory, flags + FLAGS_AREA, 'the area word', miss);
+    return pointerAt(memory, slot, 'the flag manager', miss);
 }
 
 function readPgd(memory: GameMemory, miss: Miss): { pgd: Bytes; carried: DesCarried } | null {
@@ -184,12 +192,16 @@ function readCarried(memory: GameMemory, pgd: number, miss: Miss): DesCarried | 
  */
 export function readDesRaw(memory: GameMemory): DesRaw | null {
     const read = (miss: Miss): DesRaw | null => {
-        const area = readArea(memory, miss);
+        const manager = readFlagManager(memory, miss);
+        if (manager === null) return null;
+        const area = wordAt(memory, manager + FLAGS_AREA, 'the area word', miss);
         if (area === null) return null;
         /* the title needs no game data, which may not be set up yet */
         if (area === AREA_NONE) return { kind: 'title' };
+        const eventFlags = memory.read(BigInt(manager), FLAGS_BYTES) ?? miss('the event flags', manager);
+        if (eventFlags === null) return null;
         const data = readPgd(memory, miss);
-        return data === null ? null : { kind: 'play', area, ...data };
+        return data === null ? null : { kind: 'play', area, eventFlags, ...data };
     };
     const first = read(missSoft);
     if (first) return first;
@@ -402,6 +414,16 @@ function carriedState(carried: DesCarried, tracked: ReadonlySet<DesEvidenceGroup
     };
 }
 
+/** Whether event flag `n` is set: bit (n & 7) of byte (n >> 3). */
+export function eventFlagSet(flags: Bytes, n: number): boolean {
+    return ((flags.readUInt8(n >> 3) >> (n & 7)) & 1) === 1;
+}
+
+/* each demon the manual names: beaten or not, from the flag its death sets */
+function demonFlags(flags: Bytes): Record<string, boolean> {
+    return Object.fromEntries(DES_BOSSES.map(boss => [beatenFlag(boss), eventFlagSet(flags, DEMON_FLAG[boss])]));
+}
+
 /** The state for one read: the groups `tracked` leaves out aren't in it (unknown, not 0). */
 export function desState(
     raw: DesRaw,
@@ -422,7 +444,9 @@ export function desState(
             flags,
         };
     }
-    const { flags, counters: counts, inventory, inventoryUnread } = carriedState(raw.carried, tracked);
+    const carried = carriedState(raw.carried, tracked);
+    const { counters: counts, inventory, inventoryUnread } = carried;
+    const flags = tracked.has('demons') ? { ...carried.flags, ...demonFlags(raw.eventFlags) } : carried.flags;
     const c = { ...counters(raw.pgd, tracked), ...counts };
     return {
         /* loading screens and cutscenes read as play: no run found what tells them apart (README) */

@@ -1,6 +1,7 @@
 import { createEvaluationContext, evaluate, namesMatcher, referenceFound, spoilerProblems, spoilerView, type GameState, type ReferenceEntry } from '@gameslate/sdk';
 import { describe, expect, it } from 'vitest';
-import { DES_ALL_GROUPS } from './evidence.js';
+import { DEMON_FLAG } from './addresses.js';
+import { DES_ALL_GROUPS, DES_TRACKED, type DesEvidenceGroup } from './evidence.js';
 import { fakeDesGuest, fakeDesMemory } from './fixtures/fake-des.js';
 import { DES_PEOPLE, type DesBoss, type DesStoryStage } from './manual-text.js';
 import { DES_BOSSES, DES_STORY_ORDER, DES_STORY_SECTION_ID, beatenFlag, bossEntryId, storyEntryId } from './manual.js';
@@ -19,20 +20,27 @@ const manual = () => cat.reference.filter(s => MANUAL_SECTIONS.includes(s.id));
 const allEntries = () => manual().flatMap(s => s.entries);
 const texts = (e: ReferenceEntry) => [e.title, e.summary ?? '', e.where ?? '', ...(e.notes ?? []), ...(e.rows ?? []).flatMap(r => [r.label, r.detail])];
 
-/* the state the shipped source makes in play, every evidence group on: no demon beaten is read */
-function shipped(): GameState {
-    const raw = readDesRaw(fakeDesMemory(fakeDesGuest()));
+/* a save in play with these demons beaten (their event flags set, every other clear), decoded by
+ * the shipped source as the live pack reads it */
+function save(beatenSoFar: readonly DesBoss[], tracked: ReadonlySet<DesEvidenceGroup> = DES_TRACKED): GameState {
+    const raw = readDesRaw(fakeDesMemory(fakeDesGuest({ eventFlags: beatenSoFar.map(b => DEMON_FLAG[b]) })));
+    if (!raw) throw new Error('no read');
+    return desState(raw, 1, tracked);
+}
+
+/* the state the shipped source makes in play on a save with no demon beaten */
+const shipped = (): GameState => save([]);
+
+/* a state where no demon beaten is read: the demons group off, as before its runs (and as at the
+ * title, where no save is loaded) */
+const unread = (): GameState => save([], new Set([...DES_ALL_GROUPS].filter(g => g !== 'demons')));
+
+/* the title, where no save is loaded and no demon is read, with every group on */
+function atTitle(): GameState {
+    const raw = readDesRaw(fakeDesMemory(fakeDesGuest({ area: 0xffffffff, eventFlags: [DEMON_FLAG.phalanx] })));
     if (!raw) throw new Error('no read');
     return desState(raw, 1, DES_ALL_GROUPS);
 }
-
-/* a save in play with these demons beaten and every other demon's flag read clear. Set on the state,
- * not decoded: no read of a demon beaten exists (the test below). Once one lands (README,
- * Untracked), build these saves in fake memory as the live pack reads them. */
-const save = (beatenSoFar: readonly DesBoss[]): GameState => {
-    const s = shipped();
-    return { ...s, flags: { ...s.flags, ...Object.fromEntries(DES_BOSSES.map(b => [beatenFlag(b), beatenSoFar.includes(b)])) } };
-};
 
 const reveal = (e: ReferenceEntry, s: GameState) => (e.revealWhen ? evaluate(e.revealWhen, s, createEvaluationContext(cat, s)) : 'met');
 const views = (e: ReferenceEntry, s: GameState) => {
@@ -105,21 +113,33 @@ describe('DES-11: the story so far opens world by world', () => {
         expect(story().map(e => e.id)).toEqual(DES_STORY_ORDER.map(storyEntryId));
     });
 
-    it('DES-11: the source reads no demon beaten, with every evidence group on', () =>
-        expect(Object.keys(shipped().flags).filter(f => f.startsWith('beaten-'))).toEqual([]));
+    it('DES-11: the shipped source reads every demon the manual names, none beaten on a save with no flag set', () =>
+        expect(Object.entries(shipped().flags).filter(([f]) => f.startsWith('beaten-'))).toEqual(
+            DES_BOSSES.map(b => [beatenFlag(b), false]),
+        ));
 
-    it('DES-11: on the shipped state, draws the opening at every level and every later part as "?" at level 2, at level 1 not at all', () => {
+    it('DES-11: on a save with no demon beaten, tells the opening and keeps every later part back', () => {
         const [first, ...rest] = story();
         if (!first) throw new Error('no story');
         expect(views(first, shipped())).toEqual(['shown', 'shown', 'shown']);
         expect(rest).toHaveLength(5);
+        for (const e of rest) expect(reveal(e, shipped()), e.id).toBe('unmet');
+    });
+
+    it.each([
+        ['the demons read left out', unread],
+        ['the title', atTitle],
+    ])('DES-11: with no demon read (%s), draws the opening at every level and every later part as "?" at level 2, at level 1 not at all', (_when, state) => {
+        const [first, ...rest] = story();
+        if (!first) throw new Error('no story');
+        expect(views(first, state())).toEqual(['shown', 'shown', 'shown']);
         for (const e of rest) {
-            expect(reveal(e, shipped()), e.id).toBe('unknown');
-            expect(views(e, shipped()), e.id).toEqual(['withheld', 'masked', 'shown']);
+            expect(reveal(e, state()), e.id).toBe('unknown');
+            expect(views(e, state()), e.id).toEqual(['withheld', 'masked', 'shown']);
         }
     });
 
-    it.each(GATES)('DES-11: %s’s part opens alone once %s is beaten, and stays back with every other demon beaten', (stage, boss) => {
+    it.each(GATES)('DES-11, DES-14: %s’s part opens alone once %s is beaten, and stays back with every other demon beaten', (stage, boss) => {
         expect(opened(save([boss]))).toEqual([storyEntryId('fog'), storyEntryId(stage)]);
         expect(opened(save(DES_BOSSES.filter(b => b !== boss)))).not.toContain(storyEntryId(stage));
     });
@@ -190,18 +210,19 @@ describe('DES-12: characters and demons are named once the story reaches them', 
                 expect(reveal(e, s), `${p.id} at step ${i}`).toBe(met ? 'met' : 'unmet');
             }
             if (demon !== null) {
-                expect(reveal(e, shipped()), p.id).toBe('unknown');
-                expect(views(e, shipped()), p.id).toEqual(['withheld', 'masked', 'shown']);
+                expect(reveal(e, unread()), p.id).toBe('unknown');
+                expect(views(e, unread()), p.id).toEqual(['withheld', 'masked', 'shown']);
             }
         }
     });
 
-    it('DES-12: names each demon only once it is beaten, as a "?" before', () => {
+    it('DES-12, DES-14: names each demon only once it is beaten, as a "?" before', () => {
         for (const boss of DES_BOSSES) {
             const e = section('demons').entries.find(x => x.id === bossEntryId(boss));
             if (!e) throw new Error(`no entry for ${boss}`);
-            expect(reveal(e, shipped()), boss).toBe('unknown');
-            expect(views(e, shipped()), boss).toEqual(['withheld', 'masked', 'shown']);
+            expect(reveal(e, unread()), boss).toBe('unknown');
+            expect(views(e, unread()), boss).toEqual(['withheld', 'masked', 'shown']);
+            expect(reveal(e, shipped()), boss).toBe('unmet');
             expect(reveal(e, save(DES_BOSSES.filter(b => b !== boss))), boss).toBe('unmet');
             expect(reveal(e, save([boss])), boss).toBe('met');
         }

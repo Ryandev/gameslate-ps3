@@ -3,8 +3,10 @@ import { describe, expect, it } from 'vitest';
 import {
     ARMOUR_SLOTS,
     CATEGORY,
+    DEMON_FLAG,
     EMPTY_HAND,
     EQUIP,
+    FLAGS_BYTES,
     FLAGS_TOC,
     FLAGS_TOC_SLOT,
     INVENTORY_RECORDS,
@@ -27,6 +29,7 @@ import {
     countCounter,
     desSource,
     desState,
+    eventFlagSet,
     readDesRaw,
     wornFlag,
 } from './source.js';
@@ -154,6 +157,7 @@ describe('counters', () => {
         equipment: [],
         gear: [],
         worn: [],
+        demons: [],
     };
     it.each(DES_EVIDENCE_GROUPS)('DES-03: leaves out exactly what group %s reads while it is off', group => {
         const all = Object.keys(decode().counters ?? {});
@@ -165,8 +169,8 @@ describe('counters', () => {
     it('DES-03: has no counters at all with every group off', () =>
         expect(decode({}, new Set()).counters).toBeUndefined());
 
-    it('ships souls, HP, stamina, what is carried and what is worn, the groups the README records evidence for', () => {
-        expect([...DES_TRACKED].sort()).toEqual(['equipment', 'gear', 'hp', 'inventory', 'souls', 'stamina', 'worn']);
+    it('ships souls, HP, stamina, what is carried and worn and the demons beaten, the groups the README records evidence for', () => {
+        expect([...DES_TRACKED].sort()).toEqual(['demons', 'equipment', 'gear', 'hp', 'inventory', 'souls', 'stamina', 'worn']);
         const state = desState(
             readDesRaw(
                 fakeDesMemory(
@@ -185,6 +189,7 @@ describe('counters', () => {
         expect(state.inventory?.sort()).toEqual(['cling-ring', 'consumable-1000', 'weapon-20203']);
         expect(state.flags[wornFlag('cling-ring')]).toBe(true);
         expect(state.flags[wornFlag('weapon-20203')]).toBe(true);
+        expect(state.flags['beaten-phalanx']).toBe(false);
     });
 });
 
@@ -491,8 +496,10 @@ describe('DES-08: the weapons, armour and goods carried', () => {
         expect(state.inventory).toContain('weapon-20100');
         expect(off.inventory).toEqual(['augite-of-souls']);
         expect(Object.keys(off.counters ?? {}).some(k => k.startsWith('count-'))).toBe(false);
-        /* only the rings' flags are left */
-        expect(Object.keys(off.flags).filter(k => !k.startsWith('worn-') || /-(weapon|ammo|armour)-/.test(k))).toEqual([]);
+        /* only the rings' flags are left, beside the demons' */
+        expect(
+            Object.keys(off.flags).filter(k => !k.startsWith('beaten-') && (!k.startsWith('worn-') || /-(weapon|ammo|armour)-/.test(k))),
+        ).toEqual([]);
         expect(off.flags[wornFlag('weapon-20100')]).toBeUndefined();
     });
 });
@@ -597,4 +604,105 @@ describe('the name tables', () => {
         expect(DES_WEAPONS.some(([id]) => id === EMPTY_HAND)).toBe(false);
         expect(DES_ARMOUR.some(([id]) => [101700, 201700, 301500, 401500].includes(id))).toBe(false);
     });
+});
+
+describe('DES-14: the demons beaten', () => {
+    const beatenOf = (state: ReturnType<typeof decode>) =>
+        Object.entries(state.flags)
+            .filter(([k, v]) => k.startsWith('beaten-') && v)
+            .map(([k]) => k);
+
+    /* each demon's flag number, written out here, not read from addresses.ts */
+    it.each([
+        ['phalanx', 4096],
+        ['tower-knight', 4224],
+        ['penetrator', 4360],
+        ['armor-spider', 6174],
+        ['flamelurker', 6272],
+        ['dragon-god', 6400],
+        ['fools-idol', 5123],
+        ['maneater', 5251],
+        ['old-monk', 5380],
+        ['adjudicator', 4756],
+        ['old-hero', 4895],
+        ['storm-king', 4992],
+        ['leechmonger', 5650],
+        ['dirty-colossus', 5770],
+        ['maiden-astraea', 5888],
+    ])('reads %s beaten from flag %i alone', (boss, flag) => {
+        expect(beatenOf(decode({ eventFlags: [flag] }))).toEqual([`beaten-${boss}`]);
+        /* its neighbours on either side, in the same and the next byte, beat no demon */
+        expect(beatenOf(decode({ eventFlags: [flag - 1, flag + 1] }))).toEqual([]);
+    });
+
+    it('reads every demon the manual names, each false with no flag set', () => {
+        const state = decode({ eventFlags: [] });
+        const read = Object.keys(state.flags).filter(k => k.startsWith('beaten-'));
+        expect(read).toHaveLength(15);
+        expect(beatenOf(state)).toEqual([]);
+    });
+
+    it("reads the palace's last demon (4480) and the worlds' clears (8010-8014) as no demon the manual names", () =>
+        expect(beatenOf(decode({ eventFlags: [4480, 8010, 8011, 8012, 8013, 8014] }))).toEqual([]));
+
+    it('reads the bit within the byte from the low end: flag 4096 is byte 512, bit 0', () => {
+        const raw = readDesRaw(fakeDesMemory(fakeDesGuest({ eventFlags: [4096] })));
+        if (raw?.kind !== 'play') throw new Error('no play read');
+        expect(raw.eventFlags.readUInt8(512)).toBe(1);
+        expect(eventFlagSet(raw.eventFlags, 4096)).toBe(true);
+        expect(eventFlagSet(raw.eventFlags, 4103)).toBe(false);
+    });
+
+    it('leaves the demons out while the group is off: unknown, not unbeaten', () => {
+        const tracked = new Set([...DES_ALL_GROUPS].filter(g => g !== 'demons'));
+        const state = decode({ eventFlags: [4096] }, tracked);
+        expect(state.phase).toBe('in_stage');
+        expect(Object.keys(state.flags).filter(k => k.startsWith('beaten-'))).toEqual([]);
+    });
+
+    it('names no demon at the title, where no save is loaded', () => {
+        const state = decode({ area: 0xffffffff, eventFlags: [4096] });
+        expect(state.phase).toBe('title');
+        expect(Object.keys(state.flags).filter(k => k.startsWith('beaten-'))).toEqual([]);
+    });
+
+    it('reads the title without the event flags, which a save only maps once loaded', () => {
+        const memory = fakeDesMemory(fakeDesGuest({ area: 0xffffffff, noEventFlags: true }));
+        expect(readDesRaw(memory)?.kind).toBe('title');
+        expect(memory.refreshes).toBe(0);
+    });
+
+    it('asks for the mappings again when the event flags map after the area word', () => {
+        const guest = fakeDesGuest({ eventFlags: [4096] });
+        const isFlags = (at: number) => at >= FAKE_DES.FLAGS && at < FAKE_DES.FLAGS + FLAGS_BYTES;
+        const memory = fakeDesMemory(
+            new Map([...guest].filter(([at]) => !isFlags(at))),
+            new Map([...guest].filter(([at]) => isFlags(at))),
+        );
+        const raw = readDesRaw(memory);
+        expect(memory.refreshes).toBe(1);
+        if (!raw) throw new Error('no read');
+        expect(raw.kind).toBe('play');
+        expect(desState(raw, 1, DES_ALL_GROUPS).flags['beaten-phalanx']).toBe(true);
+    });
+
+    it.each(Object.entries(DEMON_FLAG))(
+        '%s (flag %i) sits inside the flags read and outside the per-world banks a warp swaps',
+        (_boss, flag) => {
+            expect(flag).toBeLessThan(FLAGS_BYTES * 8);
+            expect(flag >= 0 && flag < 3200).toBe(false);
+            expect(flag >= 8192 && flag < 12288).toBe(false);
+        },
+    );
+
+    it('gives every demon its own flag', () =>
+        expect(new Set(Object.values(DEMON_FLAG)).size).toBe(Object.keys(DEMON_FLAG).length));
+
+    it('throws when the event flags are still unmapped after the refresh', () => {
+        const memory = fakeDesMemory(fakeDesGuest({ noEventFlags: true }));
+        expect(() => readDesRaw(memory)).toThrow(/the event flags at 0x30100000 is unmapped after refreshing/);
+        expect(memory.refreshes).toBe(1);
+    });
+
+    it('is tracked in the shipped set (README, Verification and Caveats)', () => expect(DES_TRACKED.has('demons')).toBe(true));
 });

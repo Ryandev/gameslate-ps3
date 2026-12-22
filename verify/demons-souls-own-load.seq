@@ -1,0 +1,20 @@
+# Run ccds2 (2026-12-22): the maintainer's own save (Tutorial start, no demon beaten): the event flags at the load.
+# Boot and load as demons-souls-archstone-in.seq does; written before the run, followed blind.
+wait 75
+press Cross          # the auto-save notice: OK
+wait 35
+press Start          # skip the intro movie
+wait 8
+snap title
+press Start          # the title's menu
+wait 3
+press Cross          # Load Game
+wait 4
+press Cross          # the server can't be reached: OK
+wait 4
+press Cross          # offline mode: OK
+wait 4
+snap profiles
+press Cross          # the first profile
+wait 45
+snap tutorial

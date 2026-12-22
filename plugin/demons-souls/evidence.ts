@@ -32,6 +32,9 @@ export const DES_EVIDENCE_GROUPS = [
     /* the weapons and ammunition in hand and the armour worn (PGD +0x1A8 to +0x1CC): the
      * equipment screen; only with `gear`, whose records tell what's carried */
     'worn',
+    /* the demons beaten: each one's event flag (addresses.ts, DEMON_FLAG), set by the game's own
+     * scripts at its death; the Nexus archstone lists a world's places as its demons fall */
+    'demons',
 ] as const;
 
 export type DesEvidenceGroup = (typeof DES_EVIDENCE_GROUPS)[number];
@@ -44,6 +47,7 @@ export const DES_TRACKED: ReadonlySet<DesEvidenceGroup> = new Set<DesEvidenceGro
     'equipment',
     'gear',
     'worn',
+    'demons',
 ]);
 
 /** Every group on: for decoder tests, and for the evidence runs that will lift them. */

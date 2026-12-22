@@ -1,0 +1,46 @@
+# Runs ccds1 and ccds3 (2026-12-22): which demons a save has beaten, against the Nexus archstone's list of a world's blocks.
+# The Apollo save moved to Stonefang Tunnel's start (ds-place.mjs, as ds16 and ds21b), boot and load as
+# demons-souls-archstone-in.seq does, then ds21b's way out and back to the Nexus archstone, which lists
+# the world's blocks the player may warp to (one more listed for each demon beaten in it). Back out with
+# Circle, no warp. Written before the run, followed blind; screens read after.
+wait 75
+press Cross          # the auto-save notice: OK
+wait 35
+press Start          # skip the intro movie
+wait 8
+snap title
+press Start          # the title's menu
+wait 3
+press Cross          # Load Game
+wait 4
+press Cross          # the server can't be reached: OK
+wait 4
+press Cross          # offline mode: OK
+wait 4
+snap profiles
+press Cross          # the first profile
+wait 30
+snap arrive
+press Cross          # touch the archstone
+wait 2
+press Cross          # yes, back to the Nexus
+wait 3
+press Cross          # a confirmation, if one is asked
+wait 55
+snap nexus
+key w 0.4            # a step towards the archstone ahead (ds21b)
+wait 2
+press Cross          # touch the Nexus archstone
+wait 3
+snap listed
+press Down           # the cursor to the second block, if listed
+wait 1
+shot listed-2
+press Down
+wait 1
+shot listed-3
+press Circle         # back out, no warp
+wait 2
+press Circle
+wait 3
+snap after

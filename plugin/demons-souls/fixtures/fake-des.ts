@@ -5,6 +5,7 @@ import {
     EMPTY_HAND,
     EQUIP,
     FLAGS_AREA,
+    FLAGS_BYTES,
     FLAGS_TOC,
     FLAGS_TOC_SLOT,
     INVENTORY_CAPACITY,
@@ -46,6 +47,10 @@ export interface FakeDes {
     weapons?: readonly [number, number, number, number, number, number];
     /** the armour slots' ids in ARMOUR_SLOTS' order (the bare ids by default) */
     armour?: readonly [number, number, number, number];
+    /** the event flags set (every other one clear) */
+    eventFlags?: readonly number[];
+    /** leaves the event flags unmapped */
+    noEventFlags?: boolean;
     /** overrides a chain's pointer: [address, value] */
     pointers?: ReadonlyArray<readonly [number, number]>;
 }
@@ -72,6 +77,8 @@ export function fakeDesGuest(f: FakeDes = {}): FakeGuest {
     setWord(mem, TOC + FLAGS_TOC_SLOT, FLAGS_SLOT_TARGET);
     setWord(mem, FLAGS_SLOT_TARGET, FLAGS);
     setWord(mem, FLAGS + FLAGS_AREA, f.area ?? 0x02010000);
+    if (!f.noEventFlags) for (let i = 0; i < FLAGS_BYTES; i++) mem.set(FLAGS + i, 0);
+    for (const n of f.eventFlags ?? []) mem.set(FLAGS + (n >> 3), (mem.get(FLAGS + (n >> 3)) ?? 0) | (1 << (n & 7)));
     setWord(mem, PGD_ROOT, PGD_HOLDER);
     setWord(mem, PGD_HOLDER + PGD_ROOT_OFFSET, PGD_AT);
     const [hp, hpMax] = f.hp ?? [480, 520];

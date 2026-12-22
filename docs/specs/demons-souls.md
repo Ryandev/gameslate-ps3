@@ -49,9 +49,9 @@ screen shipped as not tracked.
   drawn before its gate naming a demon or person it gates.
 - **DES-11** The Story So Far tells the opening (the fog, the Nexus) from the start, and each later
   part (the palace, Stonefang Tunnel, Tower of Latria, Shrine of Storms, Valley of Defilement) once
-  the first demon of its world is beaten. No read of a demon beaten is proved yet (README,
-  Untracked), so each later part waits for its Reveal: a "?" at "What's left, not what it is", left
-  out at "Only what I've found".
+  the first demon of its world is beaten (DES-14). Where no demon beaten is read (the title, or
+  the read left out), each later part waits for its Reveal: a "?" at "What's left, not what it
+  is", left out at "Only what I've found".
 - **DES-12** Characters names the Nexus's first residents from the start, and each person met
   later once the part they are first met in opens; Demons names each demon only once it is beaten;
   no entry shown names a person or demon not reached yet, at any step of a playthrough, whichever
@@ -60,3 +60,8 @@ screen shipped as not tracked.
 - **DES-13** How to Play is drawn from the start and names only the PS3 controls three sources
   agree on (the sticks, the face buttons, R1, R2, L1, L2, R3); the directional buttons, Start and
   Select are left out (README, Limitations).
+- **DES-14** The app knows which demons the save has beaten (the lead's brief of 2026-12-22: "a
+  demon beaten read"), each from the event flag the game's own scripts set at that demon's death,
+  read live from the game's memory, so the Ref manual opens each part, person and demon as the
+  player beats them. A flag no screen has shown with its demon (every demon past Phalanx) is
+  marked "(untested)" in the README's Caveats (DES-04).

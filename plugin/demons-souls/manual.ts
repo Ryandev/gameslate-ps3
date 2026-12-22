@@ -18,10 +18,9 @@ import {
  *
  * The opening, the Nexus and its first residents are told from the start. Every later part, the
  * people first met in it, and each demon wait on a demon beaten: the palace's part on its first
- * demon, each other world's part on that world's first. The source reads no demon beaten yet (no
- * address for one has a lead, README, Untracked), so these flags are never in the state: each such
- * entry reads unknown, a "?" with a Reveal at "What's left, not what it is" and left out at "Only
- * what I've found", and opens by itself once a run proves a read that sets its flag.
+ * demon, each other world's part on that world's first. The source reads each demon beaten from
+ * the event flag its death sets (addresses.ts, DEMON_FLAG); with that read off (the title, or the
+ * `demons` group left out) each such entry reads unknown, a "?" with a Reveal.
  */
 
 /** The demons the manual names, in the order of their worlds and parts. The palace's last demon
@@ -44,7 +43,7 @@ export const DES_BOSSES: readonly DesBoss[] = [
     'maiden-astraea',
 ];
 
-/** The flag a demon beaten would set: no read sets one yet (the comment above). */
+/** The flag a demon beaten sets in the state (source.ts reads it from the game's event flags). */
 export const beatenFlag = (boss: DesBoss) => `beaten-${boss}`;
 const beaten = (boss: DesBoss): Condition => ({ flag: beatenFlag(boss) });
 

@@ -16,6 +16,8 @@
  *   Lead: Soulbrandt's `des_seamless_game.cpp` and `des_dev.cpp`.
  */
 
+import type { DesBoss } from './manual-text.js';
+
 /** The pointer whose target holds the player's game data at +8 (Soulbrandt's `kPgdRoot`). */
 export const PGD_ROOT = 0x01b4f21c;
 export const PGD_ROOT_OFFSET = 0x8;
@@ -26,6 +28,40 @@ export const FLAGS_TOC = 0x019ad72c;
 export const FLAGS_TOC_SLOT = -0x8000;
 /** The current area's word in the event-flag manager. */
 export const FLAGS_AREA = 0x3ad0;
+
+/*
+ * The event flags, at the start of the same manager: flag n is bit (n & 7) of byte (n >> 3),
+ * 17,024 flags in FLAGS_BYTES (Soulbrandt's `des_seamless_game.cpp`, `kFlagCount` and
+ * `kFlagBytes`). Flags 0-3199 and 8192-12287 belong to the world in play and are swapped on a load
+ * into another world; the rest, the demons' among them, hold for the whole game.
+ */
+export const FLAGS_BYTES = 0x850;
+
+/*
+ * The flag each demon's death sets, named by the game's own scripts on the disc: each block's area
+ * script sets its demon's flag in the handler that clears the block, and the shared script's count
+ * of demons beaten (`GetBossFlagCount`) reads these and the palace's last demon's (read on the
+ * gaming PC, 2026-12-22; the ids only, no script text). The manual names fifteen (manual.ts leaves
+ * the palace's last demon out), so those are the ones read. What the runs showed of each: README,
+ * Verification (runs ccds1 to ccds3) and Caveats.
+ */
+export const DEMON_FLAG: Readonly<Record<DesBoss, number>> = {
+    phalanx: 4096,
+    'tower-knight': 4224,
+    penetrator: 4360,
+    'armor-spider': 6174,
+    flamelurker: 6272,
+    'dragon-god': 6400,
+    'fools-idol': 5123,
+    maneater: 5251,
+    'old-monk': 5380,
+    adjudicator: 4756,
+    'old-hero': 4895,
+    'storm-king': 4992,
+    leechmonger: 5650,
+    'dirty-colossus': 5770,
+    'maiden-astraea': 5888,
+};
 
 /** The area word outside a world: the title, its menus and the profile list. */
 export const AREA_NONE = 0xffffffff;

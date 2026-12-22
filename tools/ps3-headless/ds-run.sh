@@ -1,5 +1,7 @@
 #!/bin/bash
 # ds-run.sh <run tag> <save folder> <seq file> [keep]: one run: import the save into the headless profile, boot
+# (the save folder is the one holding PARAM.SFO, saves/apollo/BLES00932DEMONSS005, not its parent: gs-game
+# refuses the parent, which cost run ccds1 a start on 2026-12-22)
 # (ds-start.sh), follow the sequence, read the leads from every snapshot into its leads.txt, stop
 # the game. Without "keep" a snapshot's memory is deleted once its leads are read (each is ~700 MB).
 set -eu
