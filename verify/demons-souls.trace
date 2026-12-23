@@ -1,5 +1,7 @@
 # What ds-seq.sh's "trace" logs (ds-probe.mjs, ds-expr.mjs): a label and a guest-address expression a line.
 area   [[[0x019AD72C]-0x8000]]+0x3AD0:u32x1
+chrman 0x01B3D960:u32x1
+remman 0x01B3A50C:u32x1
 chr    [0x01B3D960]+0x1BC:u32x1
 xf     [[[[0x01B3D960]+0x1BC]+0x20]+0x10]:f32x8
 bars   [[0x01B3D960]+0x1BC]+0x3C4:s32x6

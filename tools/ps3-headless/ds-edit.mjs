@@ -18,17 +18,18 @@ const wanted = edits.map(e => {
     const cut = e.indexOf('=');
     const [name, value] = [e.slice(0, cut), Number(e.slice(cut + 1))];
     /* @0x420=1005: a word at a raw offset, for a record the fields don't name (an inventory slot's item id) */
-    const field = name.startsWith('@') ? { type: 's32', at: [Number(name.slice(1))] } : FIELDS[name];
+    const raw = /^@(0x[0-9a-f]+)$/i.exec(name);
+    const field = raw ? { type: 's32', at: [Number(raw[1])] } : FIELDS[name];
     if (!field) throw new Error(`no field ${name}: ${Object.keys(FIELDS).join(', ')}`);
     if (cut < 1 || e.slice(cut + 1).trim() === '' || !Number.isFinite(value)) throw new Error(`${e}: not a number`);
+    if (field.type !== 'f32' && !Number.isInteger(value)) throw new Error(`${e}: a whole number`);
     return { name, value, field };
 });
 
-fs.cpSync(src, out, { recursive: true, errorOnExist: true, force: false });
-let edited = 0;
+/* both files are edited in memory first: a refused edit leaves no copy that looks edited */
+const done = new Map();
 for (const file of ['USER.DAT', '1USER.DAT']) {
-    const at = path.join(out, file);
-    const b = fs.readFileSync(at);
+    const b = fs.readFileSync(path.join(src, file));
     if (b.readUInt16LE(NAME_AT) === 0) continue;
     const before = sha1(b);
     for (const { name, value, field } of wanted) {
@@ -40,9 +41,11 @@ for (const file of ['USER.DAT', '1USER.DAT']) {
             console.log(`${file}: ${name} at 0x${o.toString(16)} = ${value}`);
         }
     }
-    fs.writeFileSync(at, b);
-    edited++;
+    if (sha1(b) === before) throw new Error(`${file}: nothing changed`);
+    done.set(file, b);
     console.log(`${file}: ${before} -> ${sha1(b)}`);
 }
 /* both files unused: the copy would load as it was, and the run look edited */
-if (edited === 0) throw new Error(`${src}: no file holds a character`);
+if (done.size === 0) throw new Error(`${src}: no file holds a character`);
+fs.cpSync(src, out, { recursive: true, errorOnExist: true, force: false });
+for (const [file, b] of done) fs.writeFileSync(path.join(out, file), b);

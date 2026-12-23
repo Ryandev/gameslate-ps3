@@ -3,9 +3,10 @@
 //   snap <dir>                     every allocated guest page outside RSX memory, as <dir>/<guest hex>.bin
 //   peek <out> <guest hex> <len>   raw bytes of one guest range
 //   trace <out.jsonl> <spec> <hz>  every expression in <spec> ("<label> <expr>" a line, ds-expr.mjs), that many
-//                                  times a second, a JSON line each with the time; null for a chain not set
+//                                  times a second, a JSON line each with the time; "unset" where a pointer on the
+//                                  way is 0, "unmapped 0x..." where one names a page that isn't there
 //   dump <dir> <ms> <count> <guest hex>:<bytes>...  the ranges read again and again, <dir>/<n>-<guest hex>.bin and
-//                                  <dir>/times.txt: what differs between two moments too close for a snap
+//                                  <dir>/times.txt, then <dir>/done: what differs between two moments too close for a snap
 //   untrace                        ends the trace
 // The guest's writable view is found as the core finds it (ps3-memory.ts): the ELF header at a
 // 4 GiB step + 0x10000 in a shared mapping, the higher of the two views.
@@ -124,8 +125,11 @@ function dump(dir, ms, count, ranges) {
             /* the reads stop and say why: a dump with holes isn't evidence */
             fs.writeFileSync(`${dir}/error.txt`, String(e?.stack ?? e));
             clearInterval(timer);
+            return;
         }
-        if (++n >= Number(count)) clearInterval(timer);
+        if (++n < Number(count)) return;
+        clearInterval(timer);
+        fs.writeFileSync(`${dir}/done`, 'ok\n');
     }, Number(ms));
 }
 /* a chain not set, as against a mistake in the spec, which stops the trace */
@@ -150,9 +154,11 @@ function trace(outFile, specFile, hz) {
     }
     const { fd, base } = findGuest();
     const bytes = (addr, n) => {
-        if (addr < 0x10000 || addr + n > 0x100000000) throw new Unset('outside the guest');
+        if (addr < 0x10000) throw new Unset('unset');
+        const unmapped = `unmapped 0x${addr.toString(16)}`;
+        if (addr + n > 0x100000000) throw new Unset(unmapped);
         const b = readAt(fd, Number(base + BigInt(addr)), n);
-        if (!b || b.length < n) throw new Unset('unmapped');
+        if (!b || b.length < n) throw new Unset(unmapped);
         return b;
     };
     const out = fs.openSync(outFile, 'wx');
@@ -163,8 +169,8 @@ function trace(outFile, specFile, hz) {
                 row[label] = readExpr(expr, bytes).values;
             } catch (e) {
                 if (!(e instanceof Unset)) throw e;
-                /* a pointer on the way isn't set, or its page isn't mapped: the trace shows when */
-                row[label] = null;
+                /* the pack takes a 0 for a load and an unmapped page for a stale map: the trace says which */
+                row[label] = e.message;
             }
         }
         fs.writeSync(out, `${JSON.stringify(row)}\n`);

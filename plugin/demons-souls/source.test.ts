@@ -1,5 +1,5 @@
 import { GameStateSchema } from '@gameslate/sdk';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
     ARMOUR_SLOTS,
     CATEGORY,
@@ -42,6 +42,9 @@ import {
     tendencyLevel,
     wornFlag,
 } from './source.js';
+
+/* not a budget: these tests build a whole save, seconds each in a loaded check */
+vi.setConfig({ testTimeout: 60_000 });
 
 function decode(f: FakeDes = {}, tracked: ReadonlySet<DesEvidenceGroup> = DES_ALL_GROUPS) {
     const raw = readDesRaw(fakeDesMemory(fakeDesGuest(f)), tracked);
@@ -182,6 +185,8 @@ describe('DES-17: tendency', () => {
     it.each([
         [200, 2], [180, 2], [179, 1], [50, 1], [49, 0], [0, 0], [-49, 0], [-50, -1], [-179, -1], [-180, -2], [-200, -2],
     ])('a value of %s is level %s', (value, level) => expect(tendencyLevel(value)).toBe(level));
+    it('takes a value that is no number for a wrong read, never for Pure Black', () =>
+        expect(() => tendencyLevel(NaN)).toThrow(/no number/));
     it.each([
         [0x02000000, 2], [0x03010000, 1], [0x04000000, 0], [0x05000000, -1], [0x06000000, -2],
     ])('in area %s reads that world and no other', (area, level) =>

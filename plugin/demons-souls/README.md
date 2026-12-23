@@ -450,7 +450,7 @@ What ships with a known gap, in a line or two each. [Limitations](#limitations) 
   names (`.claude/rules/memory-offsets.md`, "ship untested with a caveat"): the scripts name each
   flag, the runs read Phalanx's against the opened worlds and the game's own count following the
   flags, and every demon past Phalanx is marked untested (Caveats). The label stays `shared_save`.
-- **Runs of 2026-12-23 (des01 to des11), the same profile**: the reads of `verify/demons-souls.trace`
+- **Runs of 2026-12-23 (des01 to des12), the same profile**: the reads of `verify/demons-souls.trace`
   logged ten times a second (`~/.cache/gameslate-dev/ds/traces/<run>.jsonl` on the PC) beside timed
   screenshots (`shots/<run>/`), every sequence written before its run and followed blind. The saves
   are the maintainer's own (`ae1c9f9e…`) and copies of the Apollo save edited with
@@ -486,12 +486,16 @@ What ships with a known gap, in a line or two each. [Limitations](#limitations) 
     memory read twice a second through both loads: the word at 0x01AD6DA4 was above 0 in each of the
     eight reads under NOW LOADING and 0 in each of the eight in play, a lead for the whole
     screen, not read by the pack: no run has watched it through play or a menu.
+  - **des12** (des11's save; `verify/demons-souls-warp.seq`, the reads 30 times a second, a pointer of 0 told apart from a
+    page not there): the same warp. For about half a second, the screenshot over it showing NOW LOADING, the cutscene
+    player's root was 0, and the character's word or its root was 0. No page was missing at any time in the run, so
+    the pack reads a load there and doesn't fail. The character's place came with the new area.
   - **des02**, **des03**, **des05** and **des10** are no evidence: they loaded a save placed for the 2026-12-15 runs
     (`66fbe62e…`), which the title offered no Load Game for. **des04** (an edit that didn't
     take, a talk with nobody there) and **des07** (stopped before it loaded) none either.
 - Shipped from these (2026-12-23): **MP** (des08's spice; ds3's and ds6's Status screens), **the eight stats
   and the soul level** (des08's level bought; ds3, ds6), **where the player stands and faces** (des01, des06,
-  des08, des11) and **cutscenes** (des01) and, in part, **loads** (des09, des11; Caveats).
+  des08, des11) and **cutscenes** (des01) and, in part, **loads** (des09, des11, des12; Caveats).
 - Unit tests: `source.test.ts` (the decoder on hand-made memory), `pack.test.ts`.
 
 ### Untracked

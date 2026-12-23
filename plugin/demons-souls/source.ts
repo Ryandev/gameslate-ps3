@@ -338,6 +338,7 @@ const TENDENCY_PURE = 180;
 const TENDENCY_NEUTRAL = 49;
 
 export function tendencyLevel(value: number): DesTendency {
+    if (!Number.isFinite(value)) throw new Error('a tendency that is no number');
     if (value >= TENDENCY_PURE) return 2;
     if (value > TENDENCY_NEUTRAL) return 1;
     if (value >= -TENDENCY_NEUTRAL) return 0;

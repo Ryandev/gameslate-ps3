@@ -10,16 +10,19 @@ function evalAddr(text, bytes) {
     for (const c of text.trim()) {
         if (c === '[') depth++;
         if (c === ']') depth--;
+        if (depth < 0) throw new Error(`a ] too many: ${text}`);
         if ((c === '+' || c === '-') && depth === 0 && cur) {
             terms.push(cur);
             cur = c;
         } else cur += c;
     }
     terms.push(cur);
+    if (depth !== 0) throw new Error(`a [ left open: ${text}`);
     let v = 0;
     for (const term of terms) {
         const sign = term[0] === '-' ? -1 : 1;
         const t = term.replace(/^[+-]/, '');
+        if (t === '' || t.startsWith('[') !== t.endsWith(']')) throw new Error(`not an address: ${text}`);
         const val = t.startsWith('[') ? bytes(evalAddr(t.slice(1, -1), bytes), 4).readUInt32BE(0) : Number(t);
         if (Number.isNaN(val)) throw new Error(`not an address: ${t}`);
         v += sign * val;
