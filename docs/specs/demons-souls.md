@@ -107,3 +107,7 @@ screen shipped as not tracked.
 - **DES-28** The Map shows the living enemies near the player where they stand, live, apart from the pins and with a switch of their
   own, under one plain word (the same brief: "their own category that can be switched off, never crowding out the treasure pins"). One struck down is gone from it,
   a demon beaten too. While a world loads, neither people nor enemies are said to be there or not.
+- **DES-29** Every map hands the app its ground with its heights, so the ground is shaded relative to the player (the core's MAP-65 to
+  MAP-92): their height a mid grey, higher lighter, lower darker. A level's heights hold its own ground and that of the levels below; the
+  ground above stays out of them and is an outline, so it never covers the player. A device that can't shade shows DES-20's
+  drawing. (the maintainer, 2026-12-23, of the same on Sonic Adventure's maps: "massively cleaner")

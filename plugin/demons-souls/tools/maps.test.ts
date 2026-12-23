@@ -1,8 +1,8 @@
-import { MapLayerSchema, floorplanToSvg, isValidAssetOutput, selectMapLayer, worldToMapPoint, type MapLayer } from '@gameslate/sdk';
+import { MapLayerSchema, decodeHeights, floorplanToSvg, isValidAssetOutput, selectMapLayer, worldToMapPoint, type MapLayer } from '@gameslate/sdk';
 import { describe, expect, it } from 'vitest';
 import { fakeBnd, fakeMsb, fakeNvm, slab, type FakeMesh } from '../fixtures/fake-disc.js';
 import { readFloor } from './files.js';
-import { ABOVE_SHADE, BELOW_SHADES, FLOOR_EDGE, FLOOR_SHADES, OTHER_EDGE, VIEW_H, VIEW_W, blockMap, frameOf, openSides, outline, treasurePin } from './maps.js';
+import { ABOVE_SHADE, BELOW_SHADES, FLOOR_EDGE, FLOOR_SHADES, HEIGHTS_REACH, OTHER_EDGE, SHADED_EDGE, VIEW_H, VIEW_W, blockMap, frameOf, openSides, outline, treasurePin } from './maps.js';
 
 const floorOf = (...meshes: FakeMesh[]) =>
     readFloor(fakeMsb(meshes.map((_, i) => ({ model: `n${i}` }))), fakeBnd(meshes.map((m, i) => [`n${i}.nvm`, fakeNvm(m)])));
@@ -86,7 +86,54 @@ describe('DES-20: a floor’s drawing', () => {
         for (const { id, drawing } of drawings) expect(isValidAssetOutput({ kind: 'floorplan', id, drawing })).toBe(true);
         for (const l of layers) expect(MapLayerSchema.safeParse(l).success).toBe(true);
         expect(layers.map(l => l.svg)).toEqual(drawings.map(d => `maps/${d.id}.svg`));
-        expect(floorplanToSvg(drawings[0]?.drawing ?? { width: 1, height: 1, layers: [] })).toContain('<path');
+        const [first] = drawings;
+        if (!first) throw new Error('no drawing');
+        expect(floorplanToSvg({ ...first.drawing, heights: undefined })).toContain('<path');
+    });
+});
+
+describe('DES-29: the ground handed over with its heights', () => {
+    /* a floor's triangles, each corner [x, z, height] back in the block's units */
+    const handedOver = (i: number, { drawings, layers } = map()) => {
+        const [heights, affine] = [drawings[i]?.drawing.heights, layers[i]?.affine];
+        if (!heights || !affine) throw new Error(`no heights for floor ${i}`);
+        const [sx, , tx, , sy, ty] = affine;
+        const { triangles, walls } = decodeHeights(heights.data);
+        const corners = Array.from({ length: triangles.length / 3 }, (_, k) => {
+            const [u = NaN, v = NaN, y = NaN] = triangles.subarray(k * 3, k * 3 + 3);
+            return [(u - tx) / sx, (v - ty) / sy, y].map(n => Math.round(n * 100) / 100).join();
+        });
+        return { corners: [...new Set(corners)].sort(), triangles: corners.length / 3, walls: walls.length, reach: heights.reach };
+    };
+    const cornersOf = (x0: number, z0: number, x1: number, z1: number, y: number) => [[x0, z0], [x1, z0], [x0, z1], [x1, z1]].map(([x, z]) => `${x},${z},${y}`);
+    const HALL_CORNERS = cornersOf(0, 0, 40, 40, 0);
+
+    it('holds a floor’s own ground where the map draws it, and no walls', () =>
+        expect(handedOver(0)).toEqual({ corners: HALL_CORNERS.sort(), triangles: 2, walls: 0, reach: HEIGHTS_REACH }));
+    it('holds the floors below too, and never the ground above', () => {
+        expect(handedOver(1).corners).toEqual([...HALL_CORNERS, ...cornersOf(0, 30, 40, 36, 12), ...cornersOf(50, 0, 60, 10, 12)].sort());
+        expect(handedOver(0).corners.some(c => c.endsWith(',12'))).toBe(false);
+    });
+    it('cuts a ramp between two floors where the upper one starts', () => {
+        const ramp = blockMap('x', 'x', floorOf(slab(0, 0, 40, 40, 0), slab(0, 0, 40, 10, 12), slab(40, 0, 60, 10, 0, 12)));
+        const cut = ramp.layers[0]?.yRange?.[1];
+        const top = (i: number) => Math.max(...handedOver(i, ramp).corners.map(c => Number(c.split(',')[2])));
+        expect([top(0), top(1)]).toEqual([cut, 12]);
+    });
+    it('leaves only outlines, drawn first, beside what the app shades instead: the ground above, then this', () => {
+        for (const [i, strokes] of [[0, [OTHER_EDGE, SHADED_EDGE]], [1, [SHADED_EDGE]]] as const) {
+            const layers = map().drawings[i]?.drawing.layers ?? [];
+            const kept = layers.filter(l => !l.ground);
+            expect(kept.map(l => l.stroke)).toEqual(strokes);
+            expect(kept.some(l => l.fill)).toBe(false);
+            expect(layers.slice(0, kept.length)).toEqual(kept);
+            expect(layers.length).toBeGreaterThan(kept.length);
+        }
+    });
+    it('outlines the ground above from its own edges', () => {
+        const [line] = map().drawings[0]?.drawing.layers ?? [];
+        /* the walk's four sides and the tower's */
+        expect(line?.paths.join('').match(/M/g)).toHaveLength(8);
     });
 });
 

@@ -143,6 +143,11 @@ names only the world, so a part has a number, in the game's order: "Boletarian P
 - **Drawing** (`tools/maps.ts`): a level's ground is grey, lighter where it is higher; the levels below are
   drawn under it, darker the further down; the ground above lies under both, in one light grey, so it never
   hides where the player walks. The level's own edges are bright, the others' quiet.
+- **Shaded by height:** the app shades the ground by its height relative to the player: theirs is always the same mid grey, higher ground is
+  lighter and lower ground darker, and the map shifts as they climb. The levels below show as part of it; the ground
+  above a level is only a thin outline. Where ground lies over ground on one level, the one nearest the player's height shows. The build
+  hands over the walkable floor's own triangles (`heightsOf` in `tools/maps.ts`); the grey stops changing 30 metres away. A device that can't shade
+  shows the drawing above instead. Maps built before this must be rebuilt from the cog.
 - **It shows the walkable floor, not the walls:** a table, a pillar or a wall is a gap in it, and the floor ends about half a
   metre short of a wall.
 - **Treasures:** a pin on each thing the disc places to be taken, on the level it lies on, labelled "Treasure" and no more: what
@@ -223,7 +228,7 @@ What ships with a known gap, in a line or two each. [Limitations](#limitations) 
   of the Tutorial, Boletarian Palace's part 1, Tower of Latria's part 3, Stonefang Tunnel's parts 1 and 3, the Valley of
   Defilement's part 1 and the Shrine of Storms' part 1.
   The other parts are built by the same code and only looked at as drawings.
-- **Some ground still hides other ground:** in the Valley of Defilement's part 1, scaffolds and huts over one
+- **Some ground still hides other ground on one level** (the player's own always shows, where the device can shade by height): in the Valley of Defilement's part 1, scaffolds and huts over one
   another, a good deal of it; much less in the Shrine of Storms' part 2 and Stonefang
   Tunnel's part 2.
 - **The Nexus's map** draws its hall and the galleries over it only.
@@ -622,6 +627,9 @@ What ships with a known gap, in a line or two each. [Limitations](#limitations) 
 - Shipped from these (2026-12-23): **MP** (des08's spice; ds3's and ds6's Status screens), **the eight stats
   and the soul level** (des08's level bought; ds3, ds6), **where the player stands and faces** (des01, des06,
   des08, des11) and **cutscenes** (des01) and, in part, **loads** (des09, des11, des12; Caveats).
+- **Shading by height (2026-12-23, no run made for it):** looked at in the app at phone and iPad size, on maps built from the disc: Boletarian Palace's part 1 and the
+  Nexus with positions, people and enemies recorded in desb02 and desb01; Stonefang Tunnel's and the Tower of Latria's part 1 from places on their
+  ground, since no run has stood there. The Valley of Defilement's part 2, the largest, ran at 60 frames a second on a laptop's own graphics.
 - Unit tests: `source.test.ts` (the decoder on hand-made memory), `pack.test.ts`, and `tools/*.test.ts` (the maps, on a hand-made disc: `fixtures/fake-disc.ts`).
 
 ### Untracked

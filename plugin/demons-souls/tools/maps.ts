@@ -1,4 +1,4 @@
-import type { Condition, FloorplanDrawing, FloorplanLayer, MapLandmark, MapLayer } from '@gameslate/sdk';
+import { encodeHeights, type Condition, type FloorplanDrawingOutput, type FloorplanLayer, type MapLandmark, type MapLayer } from '@gameslate/sdk';
 import { PIN_CATEGORIES } from '../pin-categories.js';
 import { bounds, cutFloors, groundAt, heightOf, partAt } from './floors.js';
 import type { Triangle, Vec3 } from './files.js';
@@ -10,8 +10,10 @@ import type { Triangle, Vec3 } from './files.js';
  * darker the lower, then the floor itself, lighter where it is higher. So a wall walk never hides the
  * hall it runs over, and the hall shows, dark, from the walk.
  *
- * The greys are fixed heights of this block, until the core shades by height relative to the player
- * (core #291): it takes each triangle with its heights, which is what `Triangle` keeps up to here.
+ * Beside it goes the ground itself, each triangle with its heights, and the app shades that by its
+ * height relative to the player instead (the core's MAP-65 to MAP-92): the drawing's own greys are what
+ * an app without that, or a device without WebGL2, shows. The ground above a floor stays out of its
+ * heights, so it can't cover the player: the app shows it as an outline.
  */
 
 export const VIEW_W = 1000;
@@ -32,6 +34,11 @@ export const FLOOR_EDGE = '#dfe8fa';
 export const OTHER_EDGE = '#59606f';
 const FLOOR_EDGE_WIDTH = 1.4;
 const OTHER_EDGE_WIDTH = 0.8;
+/** The shaded ground's outline, drawn under it: it keeps the darkest ground apart from the page. */
+export const SHADED_EDGE = '#6e7586';
+const SHADED_EDGE_WIDTH = 2;
+/** The height difference where the app's grey stops changing, in metres. */
+export const HEIGHTS_REACH = 30;
 /** A fill's own colour round it closes the hairline between two fills that touch. */
 const SEAM_WIDTH = 1;
 const HYSTERESIS_MS = 500;
@@ -189,8 +196,15 @@ function groupsFor(bands: readonly Triangle[][], shown: number): Group[] {
     return [...above, ...below, ...shades].filter(g => g.triangles.length > 0);
 }
 
+/** The ground as the app shades it: x and y in the drawing's units, heights in metres. The walkable floor
+ * has no walls to hand over. */
+export const heightsOf = (f: Frame, ground: readonly Triangle[]): NonNullable<FloorplanDrawingOutput['heights']> => ({
+    data: encodeHeights({ triangles: ground.map(({ at }) => at.flatMap(([x, y, z]) => [f.scale * x + f.tx, f.ty - f.scale * z, y])), walls: [] }),
+    reach: HEIGHTS_REACH,
+});
+
 export interface BlockMap {
-    readonly drawings: ReadonlyArray<{ id: string; drawing: FloorplanDrawing }>;
+    readonly drawings: ReadonlyArray<{ id: string; drawing: FloorplanDrawingOutput }>;
     readonly layers: MapLayer[];
     readonly unparted: number;
 }
@@ -246,19 +260,31 @@ export function blockMap(id: string, name: string, whole: readonly Triangle[], p
     const edges = [low - BEYOND, ...cuts, high + BEYOND];
     const ranges = cuts.concat(high).map((_, i): [number, number] => [edges[i] ?? low, edges[i + 1] ?? high]);
     const bands = ranges.map(([from, to]) => floor.filter(t => heightOf(t.at) >= from && heightOf(t.at) < to));
+    const edgesOf = (triangles: readonly Triangle[], stroke: string, strokeWidth: number): FloorplanLayer[] => {
+        const line = triangles.flatMap(t => sides.get(t) ?? []).map(([a, b]) => `M${text(onMap(f, a))}L${text(onMap(f, b))}`).join('');
+        return line ? [{ stroke, strokeWidth, lineCap: 'round', paths: [line] }] : [];
+    };
     const layersFor = ({ triangles, fill, edge, edgeWidth }: Group): FloorplanLayer[] => {
         const path = outline(f, triangles);
-        const line = triangles.flatMap(t => sides.get(t) ?? []).map(([a, b]) => `M${text(onMap(f, a))}L${text(onMap(f, b))}`).join('');
-        return [
-            { fill, fillRule: 'nonzero', paths: [path] },
-            { stroke: fill, strokeWidth: SEAM_WIDTH, paths: [path] },
-            ...(line ? [{ stroke: edge, strokeWidth: edgeWidth, lineCap: 'round' as const, paths: [line] }] : []),
-        ];
+        return [{ fill, fillRule: 'nonzero', paths: [path] }, { stroke: fill, strokeWidth: SEAM_WIDTH, paths: [path] }, ...edgesOf(triangles, edge, edgeWidth)];
+    };
+    const drawingOf = (shown: number): FloorplanDrawingOutput => {
+        const ground = bands.slice(0, shown + 1).flat();
+        return {
+            width: VIEW_W,
+            height: VIEW_H,
+            layers: [
+                ...edgesOf(bands.slice(shown + 1).flat(), OTHER_EDGE, OTHER_EDGE_WIDTH),
+                ...edgesOf(ground, SHADED_EDGE, SHADED_EDGE_WIDTH),
+                ...groupsFor(bands, shown).flatMap(layersFor).map((l): FloorplanLayer => ({ ...l, ground: true })),
+            ],
+            heights: heightsOf(f, ground),
+        };
     };
     const floorId = (i: number): string => `${id}.${i + 1}`;
     return {
         unparted,
-        drawings: bands.map((_, i) => ({ id: floorId(i), drawing: { width: VIEW_W, height: VIEW_H, layers: groupsFor(bands, i).flatMap(layersFor) } })),
+        drawings: bands.map((_, i) => ({ id: floorId(i), drawing: drawingOf(i) })),
         layers: ranges.map((yRange, i) => ({
             id: floorId(i),
             name: ranges.length > 1 ? `Level ${i + 1}` : name,
