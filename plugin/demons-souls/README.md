@@ -145,7 +145,7 @@ names only the world, so a part has a number, in the game's order: "Boletarian P
   hides where the player walks. The level's own edges are bright, the others' quiet.
 - **Shaded by height:** the app shades the ground by its height relative to the player: theirs is always the same mid grey, higher ground is
   lighter and lower ground darker, and the map shifts as they climb. The levels below show as part of it; the ground
-  above a level is only a thin outline. Where ground lies over ground on one level, the one nearest the player's height shows. The build
+  above a level is only a thin outline, seen where no ground is drawn under it. Where ground lies over ground on one level, the one nearest the player's height shows. The build
   hands over the walkable floor's own triangles (`heightsOf` in `tools/maps.ts`); the grey stops changing 30 metres away. A device that can't shade
   shows the drawing above instead. Maps built before this must be rebuilt from the cog.
 - **It shows the walkable floor, not the walls:** a table, a pillar or a wall is a gap in it, and the floor ends about half a
@@ -231,6 +231,9 @@ What ships with a known gap, in a line or two each. [Limitations](#limitations) 
 - **Some ground still hides other ground on one level** (the player's own always shows, where the device can shade by height): in the Valley of Defilement's part 1, scaffolds and huts over one
   another, a good deal of it; much less in the Shrine of Storms' part 2 and Stonefang
   Tunnel's part 2.
+- **Shaded by height, the ground nearest the player's height wins,** the levels below included: for a player at a level's lowest
+  ground, lower ground can show in place of that level's own higher ground over it (a fifth of a level at worst, in the Valley of
+  Defilement's part 1; next to none from the level's middle height). Where the player stands always shows.
 - **The Nexus's map** draws its hall and the galleries over it only.
 - **Treasure pins (untested but for two):** each is where the disc places it, and marked by the number of what it lies on; runs have stood at
   one in the Valley of Defilement and one in the Tower of Latria and seen the game set each one's flag. A pin doesn't say when the way to it is shut. A treasure the disc places on nothing (some in the Tower of Latria), or parks on a
@@ -628,8 +631,8 @@ What ships with a known gap, in a line or two each. [Limitations](#limitations) 
   and the soul level** (des08's level bought; ds3, ds6), **where the player stands and faces** (des01, des06,
   des08, des11) and **cutscenes** (des01) and, in part, **loads** (des09, des11, des12; Caveats).
 - **Shading by height (2026-12-23, no run made for it):** looked at in the app at phone and iPad size, on maps built from the disc: Boletarian Palace's part 1 and the
-  Nexus with positions, people and enemies recorded in desb02 and desb01; Stonefang Tunnel's and the Tower of Latria's part 1 from places on their
-  ground, since no run has stood there. The Valley of Defilement's part 2, the largest, ran at 60 frames a second on a laptop's own graphics.
+  Nexus with positions, people and enemies recorded in desb02 and desb01; Stonefang Tunnel's and the Tower of Latria's part 1 from places picked on their
+  ground, not recorded ones. The Valley of Defilement's part 2, the largest, ran at 60 frames a second on a laptop's own graphics.
 - Unit tests: `source.test.ts` (the decoder on hand-made memory), `pack.test.ts`, and `tools/*.test.ts` (the maps, on a hand-made disc: `fixtures/fake-disc.ts`).
 
 ### Untracked

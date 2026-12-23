@@ -2,7 +2,7 @@ import { MapLayerSchema, decodeHeights, floorplanToSvg, isValidAssetOutput, sele
 import { describe, expect, it } from 'vitest';
 import { fakeBnd, fakeMsb, fakeNvm, slab, type FakeMesh } from '../fixtures/fake-disc.js';
 import { readFloor } from './files.js';
-import { ABOVE_SHADE, BELOW_SHADES, FLOOR_EDGE, FLOOR_SHADES, HEIGHTS_REACH, OTHER_EDGE, SHADED_EDGE, VIEW_H, VIEW_W, blockMap, frameOf, openSides, outline, treasurePin } from './maps.js';
+import { ABOVE_SHADE, BELOW_SHADES, FLOOR_EDGE, FLOOR_SHADES, OTHER_EDGE, SHADED_EDGE, VIEW_H, VIEW_W, blockMap, frameOf, openSides, outline, treasurePin } from './maps.js';
 
 const floorOf = (...meshes: FakeMesh[]) =>
     readFloor(fakeMsb(meshes.map((_, i) => ({ model: `n${i}` }))), fakeBnd(meshes.map((m, i) => [`n${i}.nvm`, fakeNvm(m)])));
@@ -109,8 +109,9 @@ describe('DES-29: the ground handed over with its heights', () => {
     const HALL_CORNERS = cornersOf(0, 0, 40, 40, 0);
 
     it('holds a floor’s own ground where the map draws it, and no walls', () =>
-        expect(handedOver(0)).toEqual({ corners: HALL_CORNERS.sort(), triangles: 2, walls: 0, reach: HEIGHTS_REACH }));
+        expect(handedOver(0)).toEqual({ corners: HALL_CORNERS.sort(), triangles: 2, walls: 0, reach: 30 }));
     it('holds the floors below too, and never the ground above', () => {
+        expect(handedOver(1).triangles).toBe(6);
         expect(handedOver(1).corners).toEqual([...HALL_CORNERS, ...cornersOf(0, 30, 40, 36, 12), ...cornersOf(50, 0, 60, 10, 12)].sort());
         expect(handedOver(0).corners.some(c => c.endsWith(',12'))).toBe(false);
     });
@@ -120,20 +121,20 @@ describe('DES-29: the ground handed over with its heights', () => {
         const top = (i: number) => Math.max(...handedOver(i, ramp).corners.map(c => Number(c.split(',')[2])));
         expect([top(0), top(1)]).toEqual([cut, 12]);
     });
-    it('leaves only outlines, drawn first, beside what the app shades instead: the ground above, then this', () => {
-        for (const [i, strokes] of [[0, [OTHER_EDGE, SHADED_EDGE]], [1, [SHADED_EDGE]]] as const) {
+    it('leaves only outlines, under what the app shades instead: the ground above, then this and the floors below', () => {
+        for (const [i, strokes] of [[0, [[OTHER_EDGE, 0.8], [SHADED_EDGE, 2]]], [1, [[SHADED_EDGE, 2]]]] as const) {
             const layers = map().drawings[i]?.drawing.layers ?? [];
             const kept = layers.filter(l => !l.ground);
-            expect(kept.map(l => l.stroke)).toEqual(strokes);
+            expect(kept.map(l => [l.stroke, l.strokeWidth])).toEqual(strokes);
             expect(kept.some(l => l.fill)).toBe(false);
             expect(layers.slice(0, kept.length)).toEqual(kept);
             expect(layers.length).toBeGreaterThan(kept.length);
         }
     });
-    it('outlines the ground above from its own edges', () => {
-        const [line] = map().drawings[0]?.drawing.layers ?? [];
-        /* the walk's four sides and the tower's */
-        expect(line?.paths.join('').match(/M/g)).toHaveLength(8);
+    it('outlines every floor above, and every floor below with its own', () => {
+        const { drawings } = blockMap('x', 'x', floorOf(slab(0, 0, 40, 40, 0), slab(0, 0, 40, 10, 12), slab(0, 0, 40, 5, 24)));
+        const sides = drawings.map(({ drawing }) => [OTHER_EDGE, SHADED_EDGE].map(c => drawing.layers.filter(l => !l.ground && l.stroke === c).flatMap(l => l.paths).join('').match(/M/g)?.length ?? 0));
+        expect(sides).toEqual([[8, 4], [4, 8], [0, 12]]);
     });
 });
 

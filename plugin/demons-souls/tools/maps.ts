@@ -13,7 +13,7 @@ import type { Triangle, Vec3 } from './files.js';
  * Beside it goes the ground itself, each triangle with its heights, and the app shades that by its
  * height relative to the player instead (the core's MAP-65 to MAP-92): the drawing's own greys are what
  * an app without that, or a device without WebGL2, shows. The ground above a floor stays out of its
- * heights, so it can't cover the player: the app shows it as an outline.
+ * heights, so it can't cover the player: the app shows its outline, where nothing drawn lies under it.
  */
 
 export const VIEW_W = 1000;

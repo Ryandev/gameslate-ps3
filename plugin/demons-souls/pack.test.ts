@@ -57,7 +57,8 @@ describe('the README', () => {
         expect(item(/^\*\*Most people/)).toMatch(/\(untested\)/);
         expect(item(/^\*\*At the seam of two parts/)).toMatch(/don't show/);
         expect(item(/^\*\*Enemies' dots/)).toMatch(/dragons/);
-        expect(items).toHaveLength(15);
+        expect(item(/^\*\*Shaded by height/)).toMatch(/lower ground can show/);
+        expect(items).toHaveLength(16);
     });
 });
 
