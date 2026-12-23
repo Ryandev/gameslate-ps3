@@ -2,6 +2,9 @@ import { GameStateSchema } from '@gameslate/sdk';
 import { describe, expect, it, vi } from 'vitest';
 import {
     ARMOUR_SLOTS,
+    BLOCK_AREA,
+    BLOCK_TOC,
+    BLOCK_TOC_SLOT,
     CATEGORY,
     CHARACTER_PATH,
     CHARACTER_ROOT,
@@ -115,7 +118,7 @@ describe('DES-15: cutscenes and loads', () => {
         const memory = changing(CUTSCENE_ROOT, mem => word(mem, FAKE_DES.FLAGS + FLAGS_AREA, 0x04000000));
         const raw = readDesRaw(memory);
         if (!raw) throw new Error('no read');
-        expect(desState(raw, 1)).toMatchObject({ phase: 'loading', position: null, locationId: 'boletarian-palace' });
+        expect(desState(raw, 1)).toMatchObject({ phase: 'loading', position: null, locationId: 'boletarian-palace-2' });
     });
     it('throws when the character chain leads nowhere twice', () =>
         expect(() => decode({ pointers: [[FAKE_DES.CHARACTER_AT + CHARACTER_PATH[1], 1]] })).toThrow(
@@ -139,8 +142,12 @@ describe('DES-15: cutscenes and loads', () => {
         ['the slots', FAKE_DES.CUTSCENE_AT + CUTSCENE_SLOTS[0]],
         ['the tendencies', FAKE_DES.PGD_HOLDER + TENDENCY_OFFSET],
         ['the tendency block', FAKE_DES.TENDENCY_AT + TENDENCY.character],
+        ["the block's table", BLOCK_TOC],
+        ["the block's slot", FAKE_DES.BLOCK_TABLE + BLOCK_TOC_SLOT],
+        ["the block's holder", FAKE_DES.BLOCK_SLOT],
+        ['the block', FAKE_DES.BLOCK_HOLDER + BLOCK_AREA],
     ])('takes %s not mapped yet for a stale map, never a load or a value missing', (_, at) => {
-        const guest = fakeDesGuest();
+        const guest = fakeDesGuest({ area: 0x02000000, block: 0x02020000 });
         const now = new Map([...guest].filter(([a]) => a < at || a >= at + 4));
         const memory = fakeDesMemory(now, guest);
         const raw = readDesRaw(memory, DES_ALL_GROUPS);
@@ -148,6 +155,7 @@ describe('DES-15: cutscenes and loads', () => {
         expect(memory.refreshes).toBe(1);
         expect(desState(raw, 1, DES_ALL_GROUPS)).toMatchObject({
             phase: 'in_stage',
+            locationId: 'boletarian-palace-3',
             position: { x: 3 },
             counters: { characterTendency: 0 },
         });
@@ -212,29 +220,79 @@ describe('DES-17: tendency', () => {
 describe('DES-02: place', () => {
     it.each([
         [0x01000000, 'the-nexus'],
-        [0x08000000, 'tutorial'],
-        [0x02000000, 'boletarian-palace'],
-        [0x02010000, 'boletarian-palace'],
-        [0x02020000, 'boletarian-palace'],
-        [0x02030000, 'boletarian-palace'],
-        [0x03010000, 'shrine-of-storms'],
-        [0x03020000, 'shrine-of-storms'],
-        [0x03030000, 'shrine-of-storms'],
-        [0x04000000, 'tower-of-latria'],
-        [0x04010000, 'tower-of-latria'],
-        [0x05000000, 'valley-of-defilement'],
-        [0x05010000, 'valley-of-defilement'],
-        [0x05020000, 'valley-of-defilement'],
-        [0x06000000, 'stonefang-tunnel'],
-        [0x06010000, 'stonefang-tunnel'],
-        /* blocks whose placed save didn't load (README, Limitations), a world the game never names,
-         * and words that are no area */
-        [0x04020000, 'elsewhere'],
-        [0x06020000, 'elsewhere'],
+        [0x08000000, 'tutorial-1'],
+        [0x08010000, 'tutorial-2'],
+        [0x08020000, 'tutorial-3'],
+        [0x02000000, 'boletarian-palace-1'],
+        [0x02010000, 'boletarian-palace-2'],
+        [0x02020000, 'boletarian-palace-3'],
+        [0x02030000, 'boletarian-palace-4'],
+        /* this world's blocks count from 1 on the disc, the others' from 0 */
+        [0x03010000, 'shrine-of-storms-1'],
+        [0x03020000, 'shrine-of-storms-2'],
+        [0x03030000, 'shrine-of-storms-3'],
+        [0x04000000, 'tower-of-latria-1'],
+        [0x04010000, 'tower-of-latria-2'],
+        [0x04020000, 'tower-of-latria-3'],
+        [0x05000000, 'valley-of-defilement-1'],
+        [0x05010000, 'valley-of-defilement-2'],
+        [0x05020000, 'valley-of-defilement-3'],
+        [0x06000000, 'stonefang-tunnel-1'],
+        [0x06010000, 'stonefang-tunnel-2'],
+        [0x06020000, 'stonefang-tunnel-3'],
+        /* blocks the disc doesn't have, a world the game never names, and words that are no area */
+        [0x03000000, 'elsewhere'],
+        [0x02040000, 'elsewhere'],
         [0x07000000, 'elsewhere'],
         [0x01000001, 'elsewhere'],
         [0x00000000, 'elsewhere'],
     ])('area %s is %s', (area, id) => expect(decode({ area }).locationId).toBe(id));
+
+    it('is the block the player walked on into, not the one the world was loaded at', () =>
+        expect(decode({ area: 0x04020000, block: 0x04010000 }).locationId).toBe('tower-of-latria-2'));
+    it.each([
+        ['none yet', 0xffffffff],
+        ['of another world, a load on its way', 0x01000000],
+    ])('is the area loaded while the block is %s', (_, block) =>
+        expect(decode({ area: 0x04020000, block }).locationId).toBe('tower-of-latria-3'));
+    it.each([
+        ['the table', BLOCK_TOC],
+        ['the slot', FAKE_DES.BLOCK_TABLE + BLOCK_TOC_SLOT],
+        ['the holder', FAKE_DES.BLOCK_SLOT],
+    ])('is the area loaded while %s is not set yet', (_, at) =>
+        expect(decode({ block: 0x02020000, pointers: [[at, 0]] }).locationId).toBe('boletarian-palace-2'));
+    it('stays the block last read through a load, until the area loaded changes', () => {
+        let guest = fakeDesGuest({ area: 0x04020000, block: 0x04010000 });
+        const none = fakeDesMemory(guest);
+        const session = desSource.createSession({ ...none, read: (at, length) => fakeDesMemory(guest).read(at, length) });
+        const place = () => session?.poll()?.locationId;
+        expect(place()).toBe('tower-of-latria-2');
+        guest = fakeDesGuest({ area: 0x04020000, block: 0xffffffff, loading: true });
+        expect([place(), place()]).toEqual(['tower-of-latria-2', 'tower-of-latria-2']);
+        guest = fakeDesGuest({ area: 0xffffffff });
+        expect(place()).toBe('menus');
+        /* another save, loaded at the same area: not the last one's block */
+        guest = fakeDesGuest({ area: 0x04020000, block: 0xffffffff });
+        expect(place()).toBe('tower-of-latria-3');
+        guest = fakeDesGuest({ area: 0x04020000, block: 0x04010000 });
+        expect(place()).toBe('tower-of-latria-2');
+        /* the game started again */
+        guest = fakeDesGuest({ pointers: [[FLAGS_TOC, 0]] });
+        expect(place()).toBeUndefined();
+        guest = fakeDesGuest({ area: 0x04020000, block: 0xffffffff });
+        expect(place()).toBe('tower-of-latria-3');
+        guest = fakeDesGuest({ area: 0x04020000, block: 0x04010000 });
+        expect(place()).toBe('tower-of-latria-2');
+        guest = fakeDesGuest({ area: 0x04000000, block: 0xffffffff });
+        expect(place()).toBe('tower-of-latria-1');
+        guest = fakeDesGuest({ area: 0x04020000, block: 0xffffffff });
+        expect(place()).toBe('tower-of-latria-3');
+    });
+    it('refuses a block whose page stays missing', () => {
+        const guest = fakeDesGuest();
+        for (let i = 0; i < 4; i++) guest.delete(FAKE_DES.BLOCK_HOLDER + BLOCK_AREA + i);
+        expect(() => readDesRaw(fakeDesMemory(guest))).toThrow(/block word/);
+    });
 });
 
 describe('counters', () => {
@@ -287,7 +345,7 @@ describe('counters', () => {
     ])('DES-05: shows %o as the game holds it, with the rest of the state', (f, expected) => {
         const state = decode(f);
         expect(state).not.toBeNull();
-        expect(state).toMatchObject({ phase: 'in_stage', locationId: 'boletarian-palace' });
+        expect(state).toMatchObject({ phase: 'in_stage', locationId: 'boletarian-palace-2' });
         expect(state.counters).toMatchObject(expected);
     });
 

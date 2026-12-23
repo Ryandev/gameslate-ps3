@@ -1,0 +1,100 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { isValidAssetOutput, type AssetOutput, type InputFile } from '@gameslate/sdk';
+import { describe, expect, it } from 'vitest';
+import { fakeBlock, inputFile, slab, type FakeMesh } from '../fixtures/fake-disc.js';
+import { DES_BLOCKS, type DesBlock } from '../places.js';
+import { blockFile, desExtractor, drawnFloor } from './assets.js';
+import { readFloor, type Triangle } from './files.js';
+import { bounds, cutFloors } from './floors.js';
+
+const FLOOR = slab(0, 0, 20, 20, 0);
+const disc = (): InputFile[] => DES_BLOCKS.flatMap(b => fakeBlock(blockFile(b.area), [FLOOR]));
+const locationOf = (outputs: readonly AssetOutput[]) => outputs.flatMap(o => (o.kind === 'location' ? [o] : []));
+
+describe('DES-18: maps built from the player’s disc', () => {
+    it('names a block’s files by its area word', () => expect(blockFile(0x02010000)).toBe('m02_01_00_00'));
+    it('lists a map a block, each saying its place', () => {
+        const { assets, notes } = desExtractor().listAssets(disc(), 'folder');
+        expect(notes).toEqual([]);
+        expect(assets.map(a => a.locations)).toEqual(DES_BLOCKS.map(b => [b.id]));
+        expect(assets).toHaveLength(20);
+    });
+    it('builds each: its floors, and the location that names them', () => {
+        const extractor = desExtractor();
+        const inputs = disc();
+        for (const { id, locations } of extractor.listAssets(inputs, 'folder').assets) {
+            const outputs = extractor.buildAsset(id, inputs);
+            expect(outputs.every(isValidAssetOutput)).toBe(true);
+            const [location] = locationOf(outputs);
+            expect([location?.id]).toEqual(locations);
+            const drawn = outputs.flatMap(o => (o.kind === 'floorplan' ? [[o.drawing.width, o.drawing.height]] : []));
+            expect(new Set(drawn.map(String))).toEqual(new Set([String(location?.location.map?.viewBox)]));
+            expect(location?.location.map?.layers.map(l => l.id)).toEqual(outputs.flatMap(o => (o.kind === 'floorplan' ? [o.id] : [])));
+        }
+    });
+    it('gives a world of several blocks its levels', () => {
+        const [location] = locationOf(desExtractor().buildAsset('map.boletarian-palace-2', disc()));
+        expect(location?.location).toMatchObject({ name: 'Boletarian Palace, part 2', levels: ['Boletarian Palace', 'Part 2'] });
+    });
+    it('takes file names in capitals', () => {
+        const inputs = fakeBlock('m01_00_00_00', [FLOOR]).map(f => ({ ...f, name: f.name.toUpperCase() }));
+        expect(desExtractor().listAssets(inputs, 'folder').assets.map(a => a.id)).toEqual(['map.the-nexus']);
+    });
+    it('says which blocks a folder lacks, one file or both', () => {
+        const inputs = disc().filter(f => f.name !== 'm02_01_00_00/m02_01_00_00.nvmbnd');
+        const { assets, notes } = desExtractor().listAssets(inputs, 'folder');
+        expect(assets).toHaveLength(19);
+        expect(notes).toEqual(['Boletarian Palace, part 2: its files are missing, so no map']);
+        expect(() => desExtractor().buildAsset('map.boletarian-palace-2', inputs)).toThrow(/no m02_01_00_00/);
+    });
+    it('says what folder it needs when none of the files are there', () =>
+        expect(desExtractor().listAssets([], 'folder')).toEqual({ assets: [], notes: [expect.stringMatching(/PS3_GAME\/USRDIR\/map/)] }));
+    it('refuses a map it doesn’t know', () => expect(() => desExtractor().buildAsset('map.nowhere', disc())).toThrow(/no asset/));
+    it('DES-22: draws and frames the Nexus’s hall and what is over it alone, and every other part whole', () => {
+        const drop: FakeMesh = { vertices: [[0, -400, 0], [1, 0, 0], [1, -400, 1]], triangles: [[0, 1, 2]] };
+        const lowest = (block: DesBlock) => {
+            const inputs = fakeBlock(blockFile(block.area), [slab(-150, -150, 150, 150, -400), drop, FLOOR]);
+            const [location] = locationOf(desExtractor().buildAsset(`map.${block.id}`, inputs));
+            const layer = location?.location.map?.layers[0];
+            return { from: layer?.yRange?.[0], scale: layer?.affine[0] ?? 0 };
+        };
+        const all = DES_BLOCKS.map(b => ({ id: b.id, ...lowest(b) }));
+        const [nexus, ...others] = [...all.filter(b => b.id === 'the-nexus'), ...all.filter(b => b.id !== 'the-nexus')];
+        expect(nexus?.from).toBe(-100);
+        expect(others.map(b => b.from)).toEqual(others.map(() => -500));
+        /* its size gives nothing away either */
+        for (const { scale } of others) expect(nexus?.scale).toBeGreaterThan(scale * 5);
+    }, 60_000);
+});
+
+/*
+ * On the player's own disc (its PS3_GAME/USRDIR/map folder, or a copy, in DES_MAP): the readers' layout
+ * facts, which a hand-made disc only repeats, and what the README says of the floors.
+ */
+const DES_MAP = process.env.DES_MAP;
+describe.runIf(DES_MAP)('DES-18, DES-19: the maps of the disc', () => {
+    const fromDisc = (block: DesBlock): InputFile[] =>
+        ['mapstudio/%.msb', '%/%.nvmbnd'].map(p => p.replaceAll('%', blockFile(block.area))).map(name => inputFile(name, fs.readFileSync(path.join(DES_MAP ?? '', name))));
+    const floorOf = (block: DesBlock) => {
+        const [msb, nvm] = fromDisc(block);
+        if (!msb || !nvm) throw new Error('no files');
+        return readFloor(msb.read(0, msb.size), nvm.read(0, nvm.size));
+    };
+    it('builds all twenty, each output one the core takes', () => {
+        for (const b of DES_BLOCKS) expect(desExtractor().buildAsset(`map.${b.id}`, fromDisc(b)).every(isValidAssetOutput), b.id).toBe(true);
+    }, 300_000);
+    it('has ground over ground on a level only in the parts the README names', () => {
+        const some = DES_BLOCKS.filter(b => cutFloors(drawnFloor(b, floorOf(b))).unparted > 0.025);
+        expect(some.map(b => b.name).sort()).toEqual(['Shrine of Storms, part 2', 'Stonefang Tunnel, part 2', 'Valley of Defilement, part 1']);
+    }, 300_000);
+    it('draws only some of the Nexus, and all of its hall’s pieces from their lowest ground up', () => {
+        const nexus = DES_BLOCKS.find(b => b.id === 'the-nexus');
+        if (!nexus) throw new Error('no Nexus');
+        const whole = floorOf(nexus);
+        const drawn = drawnFloor(nexus, whole);
+        const lowest = (floor: readonly Triangle[]) => bounds(floor.flatMap(t => t.at.map(p => p[1])))[0];
+        expect(drawn.length).toBeGreaterThan(0);
+        expect(lowest(drawn)).toBeGreaterThan(lowest(whole) + 100);
+    }, 60_000);
+});

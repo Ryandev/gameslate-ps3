@@ -7,11 +7,12 @@ screen shipped as not tracked.
 - **DES-01** The app says whether the game is at its title (its menus and the profile list
   included) or in play (the maintainer, 2026-12-14). The in-game menu reads as play: no run has
   found what tells it apart (README, Limitations); a cutscene and a load are DES-15's.
-- **DES-02** The app names where the player is: the Nexus, the Tutorial, or the world the HUD
-  names (Boletarian Palace, Stonefang Tunnel, Tower of Latria, Shrine of Storms, Valley of
-  Defilement) for each of its areas a run has confirmed, and an area not tracked yet for a word no
-  run has confirmed (the maintainer asked for the world and its area, 2026-12-14; the game's HUD
-  names only the world, so that is what the app names).
+- **DES-02** The app names where the player is: the Nexus, or which part of the Tutorial or of the
+  world the HUD names (Boletarian Palace, Stonefang Tunnel, Tower of Latria, Shrine of Storms, Valley
+  of Defilement), "Boletarian Palace, part 2", for each part a run has confirmed under that
+  name, and an area not tracked yet for a word no run has confirmed. The part is the one the player stands in,
+  also after they walk on into it (the maintainer asked for the world and its
+  area, 2026-12-14; the HUD names only the world, so a part has a number, in the game's order).
 - **DES-03** A value no run has confirmed on the game's screen shows as not tracked, never as 0
   or missing (the maintainer, 2026-12-14).
 - **DES-04** What ships with a known gap says so in a short Caveats section of the game's README,
@@ -75,3 +76,13 @@ screen shipped as not tracked.
   Black to Pure White; it shows them once a run has shown the game changing one (the same brief), and
   until then the README says it doesn't. It names no
   world the player isn't in, and shows no world's tendency in the Nexus or the Tutorial.
+- **DES-18** The app builds a map of each of the twenty parts on the player's PC from their own disc's files, when
+  they press the cog's build; nothing of the disc is in the repo or the plugin (the lead's brief of 2026-12-23:
+  "maps for all 20 blocks, built on the player's PC from their own disc through the cog"). A file missing or
+  not laid out as expected is said, never drawn as an empty map.
+- **DES-19** Ground over other ground is split into floors with a button each, so a walk over a hall never hides it (the
+  maintainer, 2026-12-23: "can we have floors?"); the README names the parts where some still overlaps.
+- **DES-20** A floor's ground is grey, lighter where it is higher; the floors below it are still drawn, darker, and
+  those above lie under it (the maintainer: "keep lower floors visible, but maybe darker/softer").
+- **DES-21** The Map shows the player where they stand, on the floor they stand on, facing as they face (the same brief).
+- **DES-22** The Nexus's map, and its frame, hold only its hall and the galleries over it (the brief's spoiler rule).

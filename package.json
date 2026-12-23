@@ -1,6 +1,6 @@
 {
   "name": "gameslate-ps3",
-  "version": "0.2.9",
+  "version": "0.2.10",
   "private": true,
   "type": "module",
   "license": "MIT",
@@ -20,7 +20,7 @@
     "postinstall": "git config core.hooksPath .githooks"
   },
   "dependencies": {
-    "@gameslate/sdk": "^0.13.1"
+    "@gameslate/sdk": "^0.26.0"
   },
   "devDependencies": {
     "@eslint/js": "^9",

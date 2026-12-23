@@ -53,7 +53,7 @@ it(
         /* only what evidence.ts tracks: the tendencies stay out */
         expect(state).toMatchObject({
             phase: 'in_stage',
-            locationId: 'valley-of-defilement',
+            locationId: 'valley-of-defilement-2',
             position: { x: 6, y: 50, z: -20 },
         });
         expect(state?.position?.headingDeg).toBeCloseTo(270, 3);

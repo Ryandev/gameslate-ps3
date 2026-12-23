@@ -1,0 +1,80 @@
+{
+  "schemaVersion": 1,
+  "gameId": "demons-souls",
+  "requiresStateSchema": 2,
+  "title": "Demon's Souls",
+  "capabilities": [
+    "location",
+    "stats",
+    "map_2d"
+  ],
+  "items": {},
+  "locations": {
+    "menus": {
+      "name": "Menus"
+    },
+    "the-nexus": {
+      "name": "The Nexus"
+    },
+    "tutorial-1": {
+      "name": "Tutorial, part 1"
+    },
+    "tutorial-2": {
+      "name": "Tutorial, part 2"
+    },
+    "tutorial-3": {
+      "name": "Tutorial, part 3"
+    },
+    "boletarian-palace-1": {
+      "name": "Boletarian Palace, part 1"
+    },
+    "boletarian-palace-2": {
+      "name": "Boletarian Palace, part 2"
+    },
+    "boletarian-palace-3": {
+      "name": "Boletarian Palace, part 3"
+    },
+    "boletarian-palace-4": {
+      "name": "Boletarian Palace, part 4"
+    },
+    "shrine-of-storms-1": {
+      "name": "Shrine of Storms, part 1"
+    },
+    "shrine-of-storms-2": {
+      "name": "Shrine of Storms, part 2"
+    },
+    "shrine-of-storms-3": {
+      "name": "Shrine of Storms, part 3"
+    },
+    "tower-of-latria-1": {
+      "name": "Tower of Latria, part 1"
+    },
+    "tower-of-latria-2": {
+      "name": "Tower of Latria, part 2"
+    },
+    "tower-of-latria-3": {
+      "name": "Tower of Latria, part 3"
+    },
+    "valley-of-defilement-1": {
+      "name": "Valley of Defilement, part 1"
+    },
+    "valley-of-defilement-2": {
+      "name": "Valley of Defilement, part 2"
+    },
+    "valley-of-defilement-3": {
+      "name": "Valley of Defilement, part 3"
+    },
+    "stonefang-tunnel-1": {
+      "name": "Stonefang Tunnel, part 1"
+    },
+    "stonefang-tunnel-2": {
+      "name": "Stonefang Tunnel, part 2"
+    },
+    "stonefang-tunnel-3": {
+      "name": "Stonefang Tunnel, part 3"
+    },
+    "elsewhere": {
+      "name": "an area not tracked yet"
+    }
+  }
+}

@@ -6,18 +6,18 @@ builds:
     label: European disc, version 01.00, no update installed
     verification: shared_save
 map:
-  status: open
-  assetSource: none
-  geometry: none
-  layers: none
+  status: partial
+  assetSource: local_files
+  geometry: vector_surfaces
+  layers: multi_floor
   controls:
-    panZoom: false
+    panZoom: true
     rotate2d: false
     tilt3d: false
   player:
-    position: false
-    heading: false
-    roomOrFloor: false
+    position: true
+    heading: true
+    roomOrFloor: true
   actors:
     enemies: none
     npcs: none
@@ -28,7 +28,7 @@ map:
     objectives: false
     pointsOfInterest: false
     autoHideCollected: false
-    customNotes: false
+    customNotes: true
     wayfinding: false
 panels:
   vitals: [hp, hpMax, souls, soulLevel, mp, mpMax, stamina, staminaMax]
@@ -68,12 +68,15 @@ addresses are leads from them, each confirmed on the game's own screen (Verifica
 - The player's game data, `[[0x01B4F21C] + 8]`: Soulbrandt's European region table
   (`port/regions/BLES00932.inc`, `kPgdRoot`); its fields lie in the save file's order, 0x44
   earlier (jij3x/DemonSave-PS3's `layout.rs`, MIT).
-- The current area, 0x3AD0 into the event-flag manager reached from the word at 0x019AD72C:
+- The area loaded, 0x3AD0 into the event-flag manager reached from the word at 0x019AD72C:
   Soulbrandt's `des_seamless_game.cpp`. Its top byte is the world and the next the world's block,
   as the save file keeps them (DemonSave-PS3's `layout.rs`). Only the words a run read while the
   HUD named the place name one (Verification). The area runs moved a save with that layout and
   DemonSave-PS3's `warps.json` (its positions from Wulf2k/DeS-SaveEdit, no licence): read on the PC
   only, never committed.
+- The part of a world the player stands in, 0x2A8 into the object reached from the word at 0x019AD9EC (the same file's
+  `kSmArea`), an area word too: it changes as the player walks from one part into the next, where the area
+  loaded stays (des13, des14). While it's unset, or of another world (a load), the part last read stands, or the area loaded.
 - What the player carries, in the same game data: the equipment's item ids in the save's order
   0xE4 earlier (`layout.rs`'s `EQUIP`, the two rings at +0x1D4 and +0x1D8), and the inventory as
   an object of its own (its count at +0x1FC, its room at +0x200, a pointer to its records at
@@ -108,13 +111,30 @@ addresses are leads from them, each confirmed on the game's own screen (Verifica
 
 Soulbrandt is MIT (its own code only) and DemonSave-PS3 MIT: addresses, a save layout and
 DemonSave-PS3's item ids with their names are used (`items.ts`, `gear.ts`, named in
-`THIRD_PARTY_NOTICES.md`); no code is ported. There is no asset code: no icons or map are built from the disc.
+`THIRD_PARTY_NOTICES.md`); no code is ported.
+
+**The maps** come from the player's own disc, an unpacked game folder (`PS3_GAME/USRDIR/map`), by the cog's
+build: for each part the walkable floor the game's own characters find their way by (`<part>/<part>.nvmbnd`,
+a mesh a piece) and the file that places the pieces (`mapstudio/<part>.msb`). `tools/files.ts` is
+our own reader of the three layouts (BND3, NVM, MSB); the layout facts are from SoulsFormats' and
+soulstruct's descriptions of them (GPL-3.0 and no licence shown: facts only, no code), checked on all twenty
+parts. The build of all twenty took 45 seconds on the dev machine under load (`gameslate extract-assets`, several parts at once). No icons are built.
 
 ## Map
 
-No map yet (`status: open`): the pack names the Nexus, the Tutorial and the five worlds (the
-world the HUD names, top right, for each block a run loaded; the HUD never names the block),
-nothing draws them. The player's position and facing are read live, for the map to come.
+A map for each of the twenty parts of the Nexus, the Tutorial and the five worlds, drawn from above, north as the
+game's own axes have it (z up the page), the player's arrow on it where they stand and as they face. The HUD
+names only the world, so a part has a number, in the game's order: "Boletarian Palace, part 2".
+
+- **Floors** (`tools/floors.ts`): the ground is cut into levels at the heights where that lifts most ground off other ground, six at
+  most. The app picks the
+  level the player's height is in; the buttons show the others. A ramp or stair changes level part of the way up.
+- **Drawing** (`tools/maps.ts`): a level's ground is grey, lighter where it is higher; the levels below are
+  drawn under it, darker the further down; the ground above lies under both, in one light grey, so it never
+  hides where the player walks. The level's own edges are bright, the others' quiet.
+- **It shows the walkable floor, not the walls:** a table, a pillar or a wall is a gap in it, and the floor ends about half a
+  metre short of a wall.
+- No pins yet: treasures, archstones, enemies and people aren't drawn.
 
 ## Vitals, Inventory, Missions & Reference
 
@@ -131,8 +151,8 @@ nothing at the title. Stamina goes below 0 when an action is started on a little
 that debt as the game holds it (the HUD draws it as an empty bar). Every value is shown as the game holds it, past what play allows too (a
 hacked save's HP over its maximum, stats past 99; decided 2026-12-17). Whether a cutscene plays is read too. The place is the Nexus, the Tutorial or the world the HUD names
 (Boletarian Palace, Shrine of Storms, Tower of Latria, Valley of Defilement, Stonefang Tunnel),
-Menus at the title, its menus and the profile list, and "an area not tracked yet" in a block no
-run loaded (Limitations). The AI is told the place, the souls, HP, what's in hand, the armour and the rings worn.
+with the number of the part the player stands in (Map),
+and Menus at the title, its menus and the profile list. The AI is told the place, the souls, HP, what's in hand, the armour and the rings worn.
 
 Ref is a manual, as the game's printed one would be (`manual.ts`, its text in `manual-text.ts`):
 Backstory (the Old One and the fog), The Story So Far (the opening from the start; the palace and
@@ -160,7 +180,8 @@ original, not the 2020 remake. People are told without their fates, and no part 
 | Weapons in hand, ammunition readied, armour worn | Inventory, the In Hand and Armour Worn grids; the AI | read live |
 | Soul level, stats, MP | the top row, the Vitals strip, the Character and Stats counters | read live |
 | Cutscene, or a world loading | the AI | read live; a load only in part (Caveats) |
-| Where the player stands and faces | nowhere yet: for the map to come | read live |
+| Where the player stands and faces | the Map's arrow | read live |
+| Maps of the twenty parts, with levels | Map, once built from the disc (cog) | checked against the screen in seven of them; the rest untested there (Caveats) |
 | The manual: Backstory, The Story So Far, Characters, How to Play, Demons | Ref | written; past the opening, each part, the people met in it and every demon open on a demon beaten, read live (untested past Phalanx) |
 
 ## Caveats
@@ -171,8 +192,14 @@ What ships with a known gap, in a line or two each. [Limitations](#limitations) 
   character in the world, about half a second of a warp; the rest of the
   screen, and the load of a save, read as play (or as a cutscene, when one follows).
 - **The in-game menu** reads as play: the app can't tell it apart yet.
-- **Two areas read as "an area not tracked yet":** the Old Monk's (Tower of Latria) and the Dragon
-  God's (Stonefang Tunnel), which no run has loaded.
+- **Most maps (untested against the screen):** short walks were held against the game's screen in the Nexus, the three
+  of the Tutorial, Boletarian Palace's part 1, Tower of Latria's part 3 and Stonefang Tunnel's part 3; none in the Shrine of
+  Storms or the Valley of Defilement.
+  The other parts are built by the same code and only looked at as drawings.
+- **Some ground still hides other ground:** in the Valley of Defilement's part 1, scaffolds and huts over one
+  another, a good deal of it; much less in the Shrine of Storms' part 2 and Stonefang
+  Tunnel's part 2.
+- **The Nexus's map** draws its hall and the galleries over it only.
 - **Most item names (untested):** the item names come from a save editor's tables; the runs'
   screens showed only the Verification's few against their ids (for weapons: the Long Sword+3,
   Mail Breaker, Kite Shield, Broadsword, Short Spear and Soldier's Shield).
@@ -188,11 +215,12 @@ What ships with a known gap, in a line or two each. [Limitations](#limitations) 
 
 ## Limitations
 
-- **Not shown:** a map (the player's position is read, but nothing draws it yet); the demons' souls carried (no run found their
+- **Not shown:** pins on the map, and its walls, doors, lifts and ladders; the marks the game keeps on some of the floor
+  (its doors, say): ground it closes off is drawn as floor; the demons' souls carried (no run found their
   tab); spells; what's in storage; world and character tendency and missions.
   How to Play leaves out the directional buttons, Start and Select (no three sources named them
-  alike) and online play (the PS3's servers are gone). Demons leaves out the
-  palace's last demon and the one beneath the Nexus, whose names give the ending away.
+  alike) and online play (the PS3's servers are gone). Demons leaves out two
+  whose names would give too much away.
 - **Can be wrong:** a demon beaten past Phalanx: its flag is the one the game's scripts set at its
   death and count among the demons beaten, but no run has loaded a save that beat it (no shared
   save past Phalanx could be fetched; Verification, ccds1 to ccds3).
@@ -201,12 +229,12 @@ What ships with a known gap, in a line or two each. [Limitations](#limitations) 
   carried that the pack can't name is left out of the grids. Which hand holds what is read but
   neither drawn nor told to the AI: In Hand lists the hands' items in the pack's order, not the
   screen's. A loading screen reads as play but for a part
-  of it (Caveats), and so does the in-game menu; the place is set as soon as a save starts loading. A block no run
-  loaded reads as "an area not tracked yet", as would a wrong area word: Tower of Latria's third
-  block (`0x04020000`, the Old Monk's) and Stonefang Tunnel's third (`0x06020000`, the Dragon
-  God's), where the save placed there never loaded (Untracked). HP's maximum is the one in effect; the runs never showed soul form, where
+  of it (Caveats), and so does the in-game menu; the place is set as soon as a save starts loading. Where the player is on ground a map doesn't draw, the arrow is still on
+  it, at its lowest level or beside the drawing. An area word
+  no part has reads as "an area not tracked yet". The disc's edition isn't checked when the maps are built: another
+  region's files would be drawn as they are. HP's maximum is the one in effect; the runs never showed soul form, where
   it differs from the body's.
-- **Not supported:** the US, Japanese and Asian discs, a game with an update installed, the
+- **Not supported:** maps from a disc kept as one file (an `.iso` or `.pkg`): the build reads an unpacked folder; the US, Japanese and Asian discs, a game with an update installed, the
   PS5 remake.
 
 ## Verification
@@ -493,10 +521,26 @@ What ships with a known gap, in a line or two each. [Limitations](#limitations) 
   - **des02**, **des03**, **des05** and **des10** are no evidence: they loaded a save placed for the 2026-12-15 runs
     (`66fbe62e…`), which the title offered no Load Game for. **des04** (an edit that didn't
     take, a talk with nobody there) and **des07** (stopped before it loaded) none either.
+- **The maps (2026-12-23), des13 to des16:** the Apollo save (`89ab311b…` and `716e90ad…` before) with only its world and part
+  changed (`tools/ps3-headless/ds-edit.mjs`), loaded and walked ahead, left, back and right
+  (`verify/demons-souls-walks.seq`), the place read ten times a second and a screenshot after each walk. The track was then laid on the
+  map built from the disc: the height read is the drawn floor's, mostly to a tenth or so of a metre (half a metre on some steps and beside Stonefang's altar; in the
+  Nexus's shallow sunken floor, which the walkable floor passes straight over, three quarters), the way faced is the way walked, and what
+  the screen shows round the player is what the map draws there.
+  - **des13** (`ed70ae58…`, `53f1a26a…`), Tower of Latria's part 3: a hall, and a stair rising to the left as the passage bends. The HUD says Tower of
+    Latria under `0x04020000`. Walking on into part 2 with no load, the block word changed at the seam and the area word didn't.
+  - **des14** (`3bff8fe6…`, `2d63ff20…`), Stonefang Tunnel's part 3: a carved altar in the middle of the way is the gap in
+    the floor. The HUD says Stonefang Tunnel under `0x06020000`. The same change at the seam with part 2.
+  - **des15** (`eb3bb1ad…`, `b8271930…`), the Tutorial's part 2: a straight corridor to a doorway narrower than it. The HUD says Tutorial under `0x08010000`.
+  - **des16** (`95902316…`, `3ba98f63…`), the Tutorial's part 3: a rock passage widening to steps, recesses on its right. The HUD says Tutorial under `0x08020000`.
+  - The Tutorial's part 1 on des01's walk (a walled lane, a shut door at its end), Boletarian Palace's part 1 on des11's (the
+    octagon's west edge) and the Nexus on des06's and des08's hold too.
+  - The app itself (the core's daemon and web app, a copy, on the dev machine) found the disc's folder where the manifest names it, built all twenty, and drew
+    the arrow on the level of the place it was given.
 - Shipped from these (2026-12-23): **MP** (des08's spice; ds3's and ds6's Status screens), **the eight stats
   and the soul level** (des08's level bought; ds3, ds6), **where the player stands and faces** (des01, des06,
   des08, des11) and **cutscenes** (des01) and, in part, **loads** (des09, des11, des12; Caveats).
-- Unit tests: `source.test.ts` (the decoder on hand-made memory), `pack.test.ts`.
+- Unit tests: `source.test.ts` (the decoder on hand-made memory), `pack.test.ts`, and `tools/*.test.ts` (the maps, on a hand-made disc: `fixtures/fake-disc.ts`).
 
 ### Untracked
 
@@ -509,4 +553,3 @@ of them a change the game made itself (`.claude/rules/memory-offsets.md`, PS3).
 |---|---|---|---|
 | `tendency` | `characterTendency`, `worldTendency` | Matched the World Tendency page for values set by an edit (des08); never changed by the game | A run where the game changes one: a death in body form in a world, then the page in the Nexus |
 | (not a group) | the demons' souls carried | The records hold the Apollo save's two, 99 of each (an edited count; ds23 to ds31), but none of the inventory's seven tabs lists them (the first two scrolled to their ends in ds28 and ds29; the other five in ds26, ds30 and ds31); the own save has none | A save holding a demons' soul the game got itself, its inventory read |
-| (the place) | Tower of Latria's and Stonefang Tunnel's third blocks (`0x04020000`, `0x06020000`), read as `elsewhere` | The save placed there didn't load: the title went to Create Profile (a42, a62), or the game started the Tutorial (b62) | A save shared from that block, or a run from the world's earlier block through its boss |

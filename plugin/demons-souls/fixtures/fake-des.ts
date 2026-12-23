@@ -2,6 +2,9 @@ import { Bytes } from '@gameslate/sdk';
 import type { GameMemory } from '@gameslate/sdk/plugin';
 import {
     ARMOUR_SLOTS,
+    BLOCK_AREA,
+    BLOCK_TOC,
+    BLOCK_TOC_SLOT,
     CHARACTER_PATH,
     CHARACTER_ROOT,
     CUTSCENE_BYTES,
@@ -72,10 +75,13 @@ export interface FakeDes {
     /** the character's tendency, then the seven areas' in use (their own copies lie at the
      * other end of the scale) */
     tendency?: readonly [number, readonly number[]];
+    /** the block the player stands in (the area loaded by default) */
+    block?: number;
     /** overrides a chain's pointer: [address, value] */
     pointers?: ReadonlyArray<readonly [number, number]>;
 }
 
+const DEFAULT_AREA = 0x02010000;
 const TOC = 0x01900000;
 const FLAGS_SLOT_TARGET = 0x01a00000;
 const FLAGS = 0x30100000;
@@ -88,6 +94,9 @@ const CHARACTER_AT = 0x30701000;
 const MOVEMENT_AT = 0x30702000;
 const TRANSFORM_AT = 0x30703000;
 const CUTSCENE_AT = 0x30800000;
+const BLOCK_TABLE = 0x01910000;
+const BLOCK_SLOT = 0x01a10000;
+const BLOCK_HOLDER = 0x30900000;
 const CUTSCENE_PLAYING = 0x30801000;
 
 /** guest address → byte, only where a test wrote */
@@ -125,6 +134,10 @@ function setWorld(mem: FakeGuest, f: FakeDes) {
     setFloat(mem, TRANSFORM_AT + TRANSFORM.y, y);
     setFloat(mem, TRANSFORM_AT + TRANSFORM.z, z);
     setFloat(mem, TRANSFORM_AT + TRANSFORM.yaw, yaw);
+    setWord(mem, BLOCK_TOC, BLOCK_TABLE);
+    setWord(mem, BLOCK_TABLE + BLOCK_TOC_SLOT, BLOCK_SLOT);
+    setWord(mem, BLOCK_SLOT, BLOCK_HOLDER);
+    setWord(mem, BLOCK_HOLDER + BLOCK_AREA, f.block ?? f.area ?? DEFAULT_AREA);
     setWord(mem, CUTSCENE_ROOT, f.loading ? 0 : CUTSCENE_AT);
     /* the words between the slots are never 0, so a test sees which the decoder reads */
     for (let i = 0; i < CUTSCENE_BYTES; i += 4) setWord(mem, CUTSCENE_AT + i, 1);
@@ -136,7 +149,7 @@ export function fakeDesGuest(f: FakeDes = {}): FakeGuest {
     setWord(mem, FLAGS_TOC, TOC);
     setWord(mem, TOC + FLAGS_TOC_SLOT, FLAGS_SLOT_TARGET);
     setWord(mem, FLAGS_SLOT_TARGET, FLAGS);
-    setWord(mem, FLAGS + FLAGS_AREA, f.area ?? 0x02010000);
+    setWord(mem, FLAGS + FLAGS_AREA, f.area ?? DEFAULT_AREA);
     if (!f.noEventFlags) for (let i = 0; i < FLAGS_BYTES; i++) mem.set(FLAGS + i, 0);
     for (const n of f.eventFlags ?? []) mem.set(FLAGS + (n >> 3), (mem.get(FLAGS + (n >> 3)) ?? 0) | (1 << (n & 7)));
     setWord(mem, PGD_ROOT, PGD_HOLDER);
@@ -189,7 +202,7 @@ export function fakeDesGuest(f: FakeDes = {}): FakeGuest {
 }
 
 /** The addresses a test can point a chain at. */
-export const FAKE_DES = { TOC, FLAGS_SLOT_TARGET, FLAGS, PGD_HOLDER, PGD_AT, RECORDS_AT, TENDENCY_AT, CHARACTER_MANAGER, CHARACTER_AT, MOVEMENT_AT, TRANSFORM_AT, CUTSCENE_AT } as const;
+export const FAKE_DES = { TOC, FLAGS_SLOT_TARGET, FLAGS, PGD_HOLDER, PGD_AT, RECORDS_AT, TENDENCY_AT, CHARACTER_MANAGER, CHARACTER_AT, MOVEMENT_AT, TRANSFORM_AT, CUTSCENE_AT, BLOCK_TABLE, BLOCK_SLOT, BLOCK_HOLDER } as const;
 
 /**
  * GameMemory over a fake guest: a read touching a byte no test wrote reads as unmapped (null),

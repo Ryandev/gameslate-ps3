@@ -23,8 +23,8 @@ import {
  * `demons` group left out) each such entry reads unknown, a "?" with a Reveal.
  */
 
-/** The demons the manual names, in the order of their worlds and parts. The palace's last demon
- * (1-4) and the one beneath the Nexus are left out on purpose: their names give the ending away. */
+/** The demons the manual names, in the order of their worlds and parts. Two are left out
+ * on purpose: their names would give too much away. */
 export const DES_BOSSES: readonly DesBoss[] = [
     'phalanx',
     'tower-knight',

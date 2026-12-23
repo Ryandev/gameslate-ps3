@@ -1,0 +1,149 @@
+import type { InputFile } from '@gameslate/sdk';
+import type { Vec3 } from '../tools/files.js';
+
+/*
+ * A hand-made disc in the layouts tools/files.ts reads: every shape, name and place here is a test's
+ * own, none the game's.
+ */
+
+export interface FakeMesh {
+    readonly vertices: readonly Vec3[];
+    readonly triangles: ReadonlyArray<readonly [number, number, number]>;
+}
+
+export interface FakePart {
+    readonly model: string;
+    /** 8, a walkable mesh, by default */
+    readonly type?: number;
+    readonly position?: Vec3;
+    readonly rotation?: Vec3;
+    readonly scale?: Vec3;
+    /** the model's place in the list, where it isn't the model's own */
+    readonly modelAt?: number;
+}
+
+/** A level rectangle from (x0, z0) to (x1, z1); `y1` is the height at its far x. */
+export const slab = (x0: number, z0: number, x1: number, z1: number, y: number, y1 = y): FakeMesh => ({
+    vertices: [
+        [x0, y, z0],
+        [x1, y1, z0],
+        [x1, y1, z1],
+        [x0, y, z1],
+    ],
+    triangles: [
+        [0, 1, 2],
+        [0, 2, 3],
+    ],
+});
+
+const ascii = (text: string): number[] => [...text].map(c => c.charCodeAt(0));
+
+/* big-endian bytes, written at any place */
+class Writer {
+    private bytes: number[] = [];
+    get length(): number {
+        return this.bytes.length;
+    }
+    put(at: number, values: readonly number[]): void {
+        while (this.bytes.length < at + values.length) this.bytes.push(0);
+        values.forEach((v, i) => (this.bytes[at + i] = v));
+    }
+    word(at: number, value: number, float = false): void {
+        const view = new DataView(new ArrayBuffer(4));
+        if (float) view.setFloat32(0, value);
+        else view.setUint32(0, value >>> 0);
+        this.put(at, [0, 1, 2, 3].map(i => view.getUint8(i)));
+    }
+    /** text and its NUL at the end, and where it went */
+    text(value: string): number {
+        const at = this.length;
+        this.put(at, [...ascii(value), 0]);
+        return at;
+    }
+    align(): number {
+        while (this.length % 4) this.put(this.length, [0]);
+        return this.length;
+    }
+    done(): Uint8Array {
+        return Uint8Array.from(this.bytes);
+    }
+}
+
+export function fakeNvm({ vertices, triangles }: FakeMesh): Uint8Array {
+    const w = new Writer();
+    const vertexAt = 0x20;
+    const triangleAt = vertexAt + 12 * vertices.length;
+    [1, vertices.length, vertexAt, triangles.length, triangleAt].forEach((v, i) => w.word(4 * i, v));
+    vertices.forEach((v, i) => v.forEach((n, k) => w.word(vertexAt + 12 * i + 4 * k, n, true)));
+    triangles.forEach((t, i) => {
+        /* the corners, then three neighbours and the flags, which nothing reads */
+        [...t, 0xffffffff, 0xffffffff, 0xffffffff, 0xffffffff].forEach((n, k) => w.word(triangleAt + 28 * i + 4 * k, n));
+    });
+    return w.done();
+}
+
+export function fakeBnd(files: ReadonlyArray<readonly [string, Uint8Array]>): Uint8Array {
+    const w = new Writer();
+    w.put(0, ascii('BND3'));
+    w.word(0x10, files.length);
+    w.put(0x20, Array.from({ length: files.length * 0x18 }, () => 0));
+    files.forEach(([name, data], i) => {
+        const entry = 0x20 + 0x18 * i;
+        w.word(entry + 4, data.length);
+        w.word(entry + 16, w.text(name));
+        const at = w.align();
+        w.put(at, [...data]);
+        w.word(entry + 8, at);
+    });
+    return w.done();
+}
+
+export const MSB_SECTIONS = ['MODEL_PARAM_ST', 'EVENT_PARAM_ST', 'PARTS_PARAM_ST'] as const;
+
+export function fakeMsb(parts: readonly FakePart[], [modelSection, eventSection, partSection]: readonly [string, string, string] = MSB_SECTIONS): Uint8Array {
+    const w = new Writer();
+    const models = [...new Set(parts.map(p => p.model))];
+    const section = (name: string, count: number, last: boolean, entry: (i: number, at: number) => void): void => {
+        const at = w.align();
+        w.put(at, Array.from({ length: 12 + 4 * (count + 1) }, () => 0));
+        w.word(at + 4, w.text(name));
+        w.word(at + 8, count + 1);
+        for (let i = 0; i < count; i++) {
+            const e = w.align();
+            w.word(at + 12 + 4 * i, e);
+            entry(i, e);
+        }
+        w.word(at + 12 + 4 * count, last ? 0 : w.align());
+    };
+    section(modelSection, models.length, false, (i, e) => {
+        w.word(e, 0x10);
+        w.put(e + 0x10, [...ascii(models[i] ?? ''), 0]);
+    });
+    section(eventSection, 0, false, () => {});
+    section(partSection, parts.length, true, (i, e) => {
+        const part = parts[i];
+        if (!part) return;
+        w.word(e + 4, part.type ?? 8);
+        w.word(e + 0xc, part.modelAt ?? models.indexOf(part.model));
+        const vectors = [part.position ?? [0, 0, 0], part.rotation ?? [0, 0, 0], part.scale ?? [1, 1, 1]];
+        vectors.flat().forEach((v, k) => w.word(e + 0x14 + 4 * k, v, true));
+        w.word(e, 0x40);
+        w.put(e + 0x40, [...ascii(`part${i}`), 0]);
+    });
+    return w.done();
+}
+
+export const inputFile = (name: string, data: Uint8Array): InputFile => ({
+    name,
+    size: data.length,
+    read: (offset, length) => data.slice(offset, offset + length),
+});
+
+/** A block's two files, one part a mesh. */
+export function fakeBlock(block: string, meshes: readonly FakeMesh[], parts?: readonly FakePart[]): InputFile[] {
+    const name = (i: number): string => `n${i}`;
+    return [
+        inputFile(`mapstudio/${block}.msb`, fakeMsb(parts ?? meshes.map((_, i) => ({ model: name(i) })))),
+        inputFile(`${block}/${block}.nvmbnd`, fakeBnd(meshes.map((m, i) => [`N:\\map\\${name(i).toUpperCase()}.nvm`, fakeNvm(m)]))),
+    ];
+}

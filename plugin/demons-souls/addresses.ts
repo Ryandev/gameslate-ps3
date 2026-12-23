@@ -98,6 +98,15 @@ export const CUTSCENE_ROOT = 0x01b3a50c;
 export const CUTSCENE_SLOTS = [0x28, 0x40, 0x58, 0x70] as const;
 export const CUTSCENE_BYTES = 0x74;
 
+/*
+ * The block the player stands in, an area word like FLAGS_AREA's, which keeps the block the world was loaded
+ * at when the player walks on into the next one (run des13). AREA_NONE while the game loads. Reached as FLAGS_AREA is: a
+ * pointer to the table of contents, a slot back from it, the object (Soulbrandt's `des_seamless_game.cpp`, `kSmArea`).
+ */
+export const BLOCK_TOC = 0x019ad9ec;
+export const BLOCK_TOC_SLOT = -0x7f08;
+export const BLOCK_AREA = 0x2a8;
+
 /** The area word outside a world: the title, its menus and the profile list. */
 export const AREA_NONE = 0xffffffff;
 

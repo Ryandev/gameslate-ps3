@@ -2,6 +2,9 @@ import type { Bytes, GameState } from '@gameslate/sdk';
 import type { GameMemory, GamePlugin } from '@gameslate/sdk/plugin';
 import {
     AREA_NONE,
+    BLOCK_AREA,
+    BLOCK_TOC,
+    BLOCK_TOC_SLOT,
     ARMOUR_SLOTS,
     BARE_ARMOUR,
     CATEGORY,
@@ -96,6 +99,8 @@ export type DesRaw =
     | {
           readonly kind: 'play';
           readonly area: number;
+          /** the block the player stands in, null while the game has none (a load) */
+          readonly block: number | null;
           readonly eventFlags: Bytes;
           readonly pgd: Bytes;
           readonly carried: DesCarried;
@@ -129,7 +134,19 @@ function pointerAt(memory: GameMemory, at: number, what: string, miss: Miss): nu
     return word;
 }
 
-/* the chains' roots sit in the executable's data, which reads as nothing until it's loaded */
+const worldOf = (area: number): number => area >>> 24;
+
+/* the area word of the block the player stands in; null where the game has none yet, or while it's one of
+ * another world than the one loaded, a load's */
+function readBlock(memory: GameMemory, area: number, miss: Miss): number | null {
+    const toc = pointerAt(memory, BLOCK_TOC, "the block's table pointer", miss);
+    const slot = toc === null ? null : pointerAt(memory, toc + BLOCK_TOC_SLOT, "the block's slot", miss);
+    const holder = slot === null ? null : pointerAt(memory, slot, "the block's holder", miss);
+    const block = holder === null ? null : wordAt(memory, holder + BLOCK_AREA, 'the block word', miss);
+    return block !== null && worldOf(block) === worldOf(area) ? block : null;
+}
+
+/* The chains' roots sit in the executable's data, which reads as nothing until it's loaded */
 function readFlagManager(memory: GameMemory, miss: Miss): number | null {
     const toc = pointerAt(memory, FLAGS_TOC, 'the flag table pointer', missSoft);
     if (toc === null) return null;
@@ -290,10 +307,11 @@ export function readDesRaw(memory: GameMemory, tracked: ReadonlySet<DesEvidenceG
         const tendency = tracked.has('tendency') ? readTendency(memory, root, miss) : null;
         const stand = readStand(memory, miss);
         const cutscene = readCutscene(memory, miss);
+        const block = readBlock(memory, area, miss);
         /* the area changed under the reads: a load, whose character may already be the next world's */
         const moved = wordAt(memory, manager + FLAGS_AREA, 'the area word', miss) !== area;
         const world = moved ? { stand: null, cutscene: null } : { stand, cutscene };
-        return { kind: 'play', area, eventFlags, pgd, carried, tendency, ...world };
+        return { kind: 'play', area, block, eventFlags, pgd, carried, tendency, ...world };
     };
     /* a page not mapped yet must not pass for a pointer the game cleared (a load) */
     let missed = false;
@@ -356,7 +374,7 @@ function tendencyCounters(tendency: Bytes, area: number): Record<string, number>
     const out: Record<string, number> = {
         characterTendency: tendencyLevel(tendency.readFloatBE(TENDENCY.character)),
     };
-    const world = area >>> 24;
+    const world = worldOf(area);
     if (world >= WORLD_AREAS.first && world <= WORLD_AREAS.last)
         out['worldTendency'] = tendencyLevel(tendency.readFloatBE(TENDENCY.worlds + (world - 1) * TENDENCY_STRIDE));
     return out;
@@ -604,7 +622,7 @@ export function desState(
     return {
         phase: playPhase(raw, tracked),
         provenance,
-        locationId: areaToPlace(raw.area).id,
+        locationId: areaToPlace(raw.block ?? raw.area).id,
         position: tracked.has('position') && raw.stand && !loading ? standPosition(raw.stand) : null,
         ...(Object.keys(c).length > 0 ? { counters: c } : {}),
         ...(inventory ? { inventory } : {}),
@@ -617,14 +635,24 @@ export function desState(
 export const desSource: GamePlugin = {
     gameId: DES_GAME_ID,
     stateSchemaVersion: 2,
-    capabilities: ['location', 'stats'],
+    capabilities: ['location', 'stats', 'map_2d'],
     supportedBuildIds: new Map([[DES_EU_BUILD, { region: "Demon's Souls (Europe, BLES00932, 01.00)" }]]),
     executableHints: [],
-    createSession: memory => ({
-        poll: () => {
-            const raw = readDesRaw(memory);
-            return raw ? desState(raw, Date.now()) : null;
-        },
-        close: () => undefined,
-    }),
+    createSession: memory => {
+        /* a load clears the block, the area word staying: the block last read stands until the next */
+        let last: { area: number; block: number } | null = null;
+        return {
+            poll: () => {
+                const raw = readDesRaw(memory);
+                if (raw?.kind !== 'play') {
+                    last = null;
+                    return raw ? desState(raw, Date.now()) : null;
+                }
+                const block = raw.block ?? (last?.area === raw.area ? last.block : null);
+                last = block === null ? null : { area: raw.area, block };
+                return desState({ ...raw, block }, Date.now());
+            },
+            close: () => undefined,
+        };
+    },
 };

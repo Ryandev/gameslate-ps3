@@ -1,0 +1,149 @@
+import { MapLayerSchema, floorplanToSvg, isValidAssetOutput, selectMapLayer, worldToMapPoint, type MapLayer } from '@gameslate/sdk';
+import { describe, expect, it } from 'vitest';
+import { fakeBnd, fakeMsb, fakeNvm, slab, type FakeMesh } from '../fixtures/fake-disc.js';
+import { readFloor } from './files.js';
+import { ABOVE_SHADE, BELOW_SHADES, FLOOR_EDGE, FLOOR_SHADES, OTHER_EDGE, VIEW_H, VIEW_W, blockMap, frameOf, openSides, outline } from './maps.js';
+
+const floorOf = (...meshes: FakeMesh[]) =>
+    readFloor(fakeMsb(meshes.map((_, i) => ({ model: `n${i}` }))), fakeBnd(meshes.map((m, i) => [`n${i}.nvm`, fakeNvm(m)])));
+
+/* a hall, a walk over one side of it, a yard at the hall's height beside it, and a tower at the walk's */
+const HALL = slab(0, 0, 40, 40, 0);
+const WALK = slab(0, 30, 40, 36, 12);
+const TOWER = slab(50, 0, 60, 10, 12);
+const map = () => blockMap('test-place', 'Test Place', floorOf(HALL, WALK, TOWER));
+const fills = (i: number) => (map().drawings[i]?.drawing.layers ?? []).flatMap(l => (l.fill ? [l.fill] : []));
+const at = (x: number, y: number, z: number) => ({ x, y, z, headingDeg: 0 });
+
+describe('DES-20: a floor’s drawing', () => {
+    it('has a floor for the hall and one for the walk, by height', () => {
+        const { layers } = map();
+        expect(layers.map(l => l.name)).toEqual(['Level 1', 'Level 2']);
+        const config = { viewBox: [VIEW_W, VIEW_H] as [number, number], hysteresisMs: 0, layers };
+        expect(selectMapLayer(config, at(5, 0, 33), null, 0).layerId).toBe('test-place.1');
+        expect(selectMapLayer(config, at(5, 12, 33), null, 0).layerId).toBe('test-place.2');
+        /* a fall under the lowest ground is still the lowest floor */
+        expect(selectMapLayer(config, at(5, -40, 33), null, 0).layerId).toBe('test-place.1');
+    });
+    it('is named for the place where the block is one floor', () =>
+        expect(blockMap('x', 'Test Place', floorOf(HALL)).layers.map(l => l.name)).toEqual(['Test Place']));
+    it('draws the ground above first, so it never hides the floor', () => {
+        const all = fills(0);
+        expect(all[0]).toBe(ABOVE_SHADE);
+        expect(all.slice(1).every(f => FLOOR_SHADES.some(s => s === f))).toBe(true);
+        expect(all.length).toBeGreaterThan(1);
+    });
+    it('draws the floor below under this one, darker', () => {
+        const all = fills(1);
+        expect(all[0]).toBe(BELOW_SHADES[0]);
+        expect(all.slice(1).every(f => FLOOR_SHADES.some(s => s === f))).toBe(true);
+        expect(all.length).toBeGreaterThan(1);
+    });
+    it('draws every floor below, darker the lower, over those above', () => {
+        const three = blockMap('x', 'x', floorOf(slab(0, 0, 40, 40, 0), slab(0, 0, 40, 10, 12), slab(0, 0, 40, 5, 24)));
+        const others = three.drawings.map(d => d.drawing.layers.flatMap(l => (l.fill && !FLOOR_SHADES.some(s => s === l.fill) ? [l.fill] : [])));
+        expect(others).toEqual([[ABOVE_SHADE, ABOVE_SHADE], [ABOVE_SHADE, BELOW_SHADES[0]], [BELOW_SHADES[1], BELOW_SHADES[0]]]);
+    });
+    it('DES-19: parts a ramp between two floors, each drawing its own share', () => {
+        const { drawings, layers } = blockMap('x', 'x', floorOf(slab(0, 0, 40, 40, 0), slab(0, 0, 40, 10, 12), slab(40, 0, 60, 10, 0, 12)));
+        const cutAt = 40 + (20 * (layers[0]?.yRange?.[1] ?? NaN)) / 12;
+        /* how far east each floor's own ground reaches, and where it starts on the ramp */
+        const own = drawings.map(({ drawing }, i) => {
+            const [s, , tx] = layers[i]?.affine ?? [1, 0, 0];
+            const paths = drawing.layers.filter(l => FLOOR_SHADES.some(shade => shade === l.fill)).flatMap(l => l.paths);
+            return paths.flatMap(p => [...p.matchAll(/[ML]([\d.]+),/g)].map(m => (Number(m[1]) - tx) / s)).filter(x => x > 41);
+        });
+        expect(layers).toHaveLength(2);
+        expect(Math.max(...(own[0] ?? []))).toBeCloseTo(cutAt, 1);
+        expect(Math.min(...(own[1] ?? []))).toBeCloseTo(cutAt, 1);
+        expect(Math.max(...(own[1] ?? []))).toBeCloseTo(60, 1);
+    });
+    it('has a line for each open side', () => {
+        const lines = blockMap('x', 'x', floorOf(slab(0, 0, 10, 10, 0))).drawings[0]?.drawing.layers.filter(l => l.stroke === FLOOR_EDGE).flatMap(l => l.paths).join('');
+        expect(lines?.match(/M/g)).toHaveLength(4);
+    });
+    it('is lighter where it is higher', () => {
+        const ramp = blockMap('x', 'x', floorOf(slab(0, 0, 10, 10, 0), slab(20, 0, 30, 10, 10)));
+        const layers = ramp.drawings[0]?.drawing.layers.filter(l => l.fill) ?? [];
+        expect(layers.map(l => l.fill)).toEqual([FLOOR_SHADES[0], FLOOR_SHADES[FLOOR_SHADES.length - 1]]);
+        /* the lower slab is the one on the left */
+        const left = (path: string | undefined) => Number(/^M([\d.]+),/.exec(path ?? '')?.[1]);
+        expect(left(layers[0]?.paths[0])).toBeLessThan(left(layers[1]?.paths[0]));
+    });
+    it('greys go one way: below, the floor, above', () => {
+        const light = (hex: string) => parseInt(hex.slice(1, 3), 16);
+        const all = [...[...BELOW_SHADES].reverse(), ...FLOOR_SHADES, ABOVE_SHADE].map(light);
+        expect(all).toEqual([...all].sort((a, b) => a - b));
+        expect(new Set(all).size).toBe(all.length);
+    });
+    it('edges this floor brightly and the others quietly', () => {
+        const strokes = (map().drawings[1]?.drawing.layers ?? []).map(l => l.stroke);
+        expect(strokes).toContain(FLOOR_EDGE);
+        expect(strokes).toContain(OTHER_EDGE);
+    });
+    it('is what the core takes', () => {
+        const { drawings, layers } = map();
+        for (const { id, drawing } of drawings) expect(isValidAssetOutput({ kind: 'floorplan', id, drawing })).toBe(true);
+        for (const l of layers) expect(MapLayerSchema.safeParse(l).success).toBe(true);
+        expect(layers.map(l => l.svg)).toEqual(drawings.map(d => `maps/${d.id}.svg`));
+        expect(floorplanToSvg(drawings[0]?.drawing ?? { width: 1, height: 1, layers: [] })).toContain('<path');
+    });
+});
+
+describe('DES-21: the player on the map', () => {
+    const layer = (): MapLayer => {
+        const [l] = blockMap('x', 'x', floorOf(slab(-10, 100, 30, 120, 0))).layers;
+        if (!l) throw new Error('no layer');
+        return l;
+    };
+    it('has x to the right and z up the page, the block centred', () => {
+        const [a, b] = [worldToMapPoint(layer(), at(-10, 0, 100)), worldToMapPoint(layer(), at(30, 0, 120))];
+        expect(b.u).toBeGreaterThan(a.u);
+        expect(b.v).toBeLessThan(a.v);
+        expect((a.u + b.u) / 2).toBeCloseTo(VIEW_W / 2, 1);
+        expect((a.v + b.v) / 2).toBeCloseTo(VIEW_H / 2, 1);
+        /* one scale both ways */
+        expect((b.u - a.u) / 40).toBeCloseTo((a.v - b.v) / 20, 4);
+    });
+    it('has three marks of its frame, each where the page has it', () =>
+        expect((layer().landmarks ?? []).map(({ world: [x, y, z] }) => worldToMapPoint(layer(), at(x, y, z))).map(({ u, v }) => [Math.round(u), Math.round(v)])).toEqual([[250, 250], [750, 250], [500, 700]]));
+    it('puts the player where the drawing has that ground', () => {
+        const floor = floorOf(slab(-10, 100, 30, 120, 0));
+        const f = frameOf(floor);
+        const p = worldToMapPoint(layer(), at(-10, 0, 100));
+        expect(outline(f, floor)).toContain(`${Math.round(p.u * 10) / 10},${Math.round(p.v * 10) / 10}`);
+    });
+    it('turns the arrow as a compass does', () =>
+        expect([0, 90, 270].map(headingDeg => worldToMapPoint(layer(), { x: 0, y: 0, z: 0, headingDeg }).screenHeadingDeg)).toEqual([0, 90, 270]));
+});
+
+describe('the outline and the edges', () => {
+    const F = { scale: 1, tx: 0, ty: 100 };
+    const corners = (path: string) => path.split('M').slice(1).map(l => l.replace('Z', '').split('L').length);
+    it('leaves out the side two triangles share', () => expect(corners(outline(F, floorOf(slab(0, 0, 10, 10, 0))))).toEqual([4]));
+    it('keeps a hole as a way round of its own', () => {
+/* three by three, the middle one missing */
+        const cells = [0, 1, 2].flatMap(i => [0, 1, 2].flatMap(k => (i === 1 && k === 1 ? [] : [slab(i * 10, k * 10, i * 10 + 10, k * 10 + 10, 0)])));
+        const ring = floorOf(...cells);
+        expect(corners(outline(F, ring)).sort((a, b) => a - b)).toEqual([4, 12]);
+    });
+    it('is nothing for upright triangles', () => expect(outline(F, floorOf({ vertices: [[0, 0, 0], [1, 0, 0], [1, 9, 0]], triangles: [[0, 1, 2]] }))).toBe(''));
+
+    const sides = (...m: FakeMesh[]) => [...openSides(floorOf(...m)).values()].flat();
+    const open = (...m: FakeMesh[]) => sides(...m).length;
+    it('finds a slab’s four sides', () => expect(open(slab(0, 0, 10, 10, 0))).toBe(4));
+    it('draws no line where two pieces meet corner to corner', () =>
+        expect(open(slab(0, 0, 10, 10, 0), slab(10, 0, 20, 10, 0))).toBe(6));
+    it.each([
+        ['in the middle', 19, 21],
+        ['off the middle', 5, 7],
+    ])('opens a room’s side only where a corridor meets it %s', (_, z0, z1) => {
+        const lines = sides(slab(0, 0, 10, 40, 0), slab(10, z0, 20, z1, 0));
+        const wall = lines.filter(([a, b]) => a[0] === 10 && b[0] === 10).map(([a, b]) => [a[2], b[2]].sort((p, q) => p - q));
+        expect(wall.sort(([a = 0], [b = 0]) => a - b)).toEqual([[0, z0], [z1, 40]]);
+    });
+    it('draws one at a drop beside a ramp that rises to its height further on', () =>
+        expect(sides(slab(0, 0, 10, 10, 5), slab(10, 0, 50, 10, 0, 30)).some(([a, b]) => a[0] === 10 && b[0] === 10 && a[1] === 5)).toBe(true));
+    it('draws none at a step between pieces', () => expect(open(slab(0, 0, 10, 10, 0), slab(10, 0, 20, 10, 0.5))).toBe(6));
+    it('draws one at a drop between pieces', () => expect(open(slab(0, 0, 10, 10, 0), slab(10, 0, 20, 10, 5))).toBe(8));
+});

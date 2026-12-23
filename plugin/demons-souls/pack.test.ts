@@ -1,7 +1,9 @@
 import fs from 'node:fs';
+import path from 'node:path';
 import { checkCatalogue, evaluate, layoutCounterIds, type GameState } from '@gameslate/sdk';
 import { CATEGORY, INVENTORY_RECORDS, NO_ITEM } from './addresses.js';
 import { describe, expect, it } from 'vitest';
+import { z } from 'zod';
 import { desPack } from './pack.js';
 import { DES_PLACES } from './places.js';
 import { FAKE_DES, fakeDesGuest, fakeDesMemory } from './fixtures/fake-des.js';
@@ -41,12 +43,14 @@ describe('the README', () => {
         };
         expect(item(/^\*\*Loading screens/)).toMatch(/read as play/);
         expect(item(/^\*\*The in-game menu/)).toMatch(/reads as play/);
-        expect(item(/^\*\*Two areas/)).toMatch(/not tracked yet/);
+        expect(item(/^\*\*Most maps/)).toMatch(/\(untested/);
+        expect(item(/^\*\*Some ground still hides/)).toMatch(/Valley of Defilement/);
+        expect(item(/^\*\*The Nexus's map/)).toMatch(/only/);
         expect(item(/^\*\*HP's maximum in soul form/)).toMatch(/\(untested\)/);
         expect(item(/^\*\*Items left in storage/)).toMatch(/not carried/);
         expect(item(/^\*\*Most item names/)).toMatch(/\(untested\)/);
         expect(item(/^\*\*Demons beaten/)).toMatch(/\(untested\)/);
-        expect(items).toHaveLength(7);
+        expect(items).toHaveLength(9);
     });
 });
 
@@ -76,15 +80,15 @@ describe('describeState', () => {
         ...(counters ? { counters } : {}),
     });
     it('names the area, then what the state holds', () =>
-        expect(desPack.describeState?.(state('tutorial', { soulLevel: 12, souls: 830, hp: 300, hpMax: 410 }))).toEqual([
-            'In Tutorial',
+        expect(desPack.describeState?.(state('tutorial-1', { soulLevel: 12, souls: 830, hp: 300, hpMax: 410 }))).toEqual([
+            'In Tutorial, part 1',
             'Soul level 12',
             '830 souls',
             '300/410 HP',
         ]));
     it('names the Nexus once', () => expect(desPack.describeState?.(state('the-nexus'))).toEqual(['In The Nexus']));
     it('DES-02: names a world as the HUD writes it, once for the AI', () =>
-        expect(desPack.describeState?.(state('shrine-of-storms'))).toEqual(['In Shrine of Storms']));
+        expect(desPack.describeState?.(state('shrine-of-storms-2'))).toEqual(['In Shrine of Storms, part 2']));
     it('says when the area is one the pack cannot name yet', () =>
         expect(desPack.describeState?.(state('elsewhere'))).toEqual(['In an area not tracked yet']));
     it('says the title outside a world', () =>
@@ -93,7 +97,7 @@ describe('describeState', () => {
         ['cutscene', 'A cutscene is playing'],
         ['loading', 'Another area is loading'],
     ] as const)('DES-15: says when the phase is %s', (phase, line) =>
-        expect(desPack.describeState?.(state('tutorial', undefined, phase))).toEqual(['In Tutorial', line]));
+        expect(desPack.describeState?.(state('tutorial-1', undefined, phase))).toEqual(['In Tutorial, part 1', line]));
     it('DES-07: names the rings worn, from the state the source decodes', () => {
         const raw = readDesRaw(fakeDesMemory(fakeDesGuest({ area: 0x01000000, rings: [113, 100] })));
         if (!raw) throw new Error('no read');
@@ -137,18 +141,25 @@ describe('the item grids', () => {
 });
 
 describe('places', () => {
-    it('lists Menus, the Nexus, the Tutorial, the five worlds and Elsewhere, each once', () =>
+    it('lists Menus, the Nexus, each block of the Tutorial and the five worlds, and Elsewhere, each once', () =>
         expect([...DES_PLACES.keys()]).toEqual([
             'menus',
             'the-nexus',
-            'tutorial',
-            'boletarian-palace',
-            'shrine-of-storms',
-            'tower-of-latria',
-            'valley-of-defilement',
-            'stonefang-tunnel',
+            ...['tutorial-1', 'tutorial-2', 'tutorial-3'],
+            ...['boletarian-palace-1', 'boletarian-palace-2', 'boletarian-palace-3', 'boletarian-palace-4'],
+            ...['shrine-of-storms-1', 'shrine-of-storms-2', 'shrine-of-storms-3'],
+            ...['tower-of-latria-1', 'tower-of-latria-2', 'tower-of-latria-3'],
+            ...['valley-of-defilement-1', 'valley-of-defilement-2', 'valley-of-defilement-3'],
+            ...['stonefang-tunnel-1', 'stonefang-tunnel-2', 'stonefang-tunnel-3'],
             'elsewhere',
         ]));
+});
+
+/* the app draws a place's map only where the registry has the place */
+it('DES-21: the registry lists every place a state can name, by its name', () => {
+    const file = path.resolve(__dirname, '../registry/games/demons-souls/manifest.json');
+    const { locations } = z.object({ locations: z.record(z.object({ name: z.string() })) }).parse(JSON.parse(fs.readFileSync(file, 'utf8')));
+    expect(Object.entries(locations).map(([id, { name }]) => ({ id, name }))).toEqual([...DES_PLACES.values()].map(({ id, name }) => ({ id, name })));
 });
 
 describe('DES-08, DES-09: the gear grids', () => {
@@ -229,7 +240,7 @@ describe('DES-08, DES-09: the gear grids', () => {
 
     it('tells the AI what is in hand and the armour worn, by name', () =>
         expect(desPack.describeState?.(ownState())).toEqual([
-            'In Tutorial',
+            'In Tutorial, part 1',
             'Soul level 15',
             '4321 souls',
             '480/520 HP',
@@ -243,16 +254,16 @@ describe('DES-08, DES-09: the gear grids', () => {
             desPack.describeState?.(
                 ownState({ weapons: [100300, 100300, 100300, 100300, NO_ITEM, NO_ITEM], armour: [101700, 201700, 301500, 401500] }),
             ),
-        ).toEqual(['In Tutorial', 'Soul level 15', '4321 souls', '480/520 HP', 'Nothing in hand', 'No armour', 'Wearing no ring']));
+        ).toEqual(['In Tutorial, part 1', 'Soul level 15', '4321 souls', '480/520 HP', 'Nothing in hand', 'No armour', 'Wearing no ring']));
 
     it('names to the AI a worn weapon or armour the catalogue lacks by its id', () =>
         expect(
             desPack.describeState?.(ownState({ weapons: [21101, 100300, 100300, 100300, NO_ITEM, NO_ITEM], armour: [190000, 201700, 301500, 401500] })),
-        ).toEqual(['In Tutorial', 'Soul level 15', '4321 souls', '480/520 HP', 'In hand: weapon #21101', 'Armour: armour #190000', 'Wearing no ring']));
+        ).toEqual(['In Tutorial, part 1', 'Soul level 15', '4321 souls', '480/520 HP', 'In hand: weapon #21101', 'Armour: armour #190000', 'Wearing no ring']));
 
     it('says nothing of the hands or armour while the gear is not read', () =>
         expect(desPack.describeState?.(ownState({ pointers: [[FAKE_DES.PGD_AT + INVENTORY_RECORDS, 0]] }))).toEqual([
-            'In Tutorial',
+            'In Tutorial, part 1',
             'Soul level 15',
             '4321 souls',
             '480/520 HP',
