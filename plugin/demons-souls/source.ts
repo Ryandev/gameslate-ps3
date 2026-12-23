@@ -37,12 +37,13 @@ import {
     TRANSFORM_BYTES,
     WEAPON_SLOTS,
 } from './addresses.js';
+import { actorsOf, followCharacters, peopleNear, type DesCharacter, type DesStand } from './characters.js';
 import { DES_TRACKED, type DesEvidenceGroup } from './evidence.js';
 import { DES_AMMO, DES_ARMOUR, DES_CONSUMABLES, DES_MATERIALS, DES_WEAPONS, type DesGear } from './gear.js';
 import { DES_KEYS, DES_RINGS, type DesItem } from './items.js';
 import { treasureFlags } from './treasures.js';
 import { DES_BOSSES, beatenFlag } from './manual.js';
-import { DES_MENUS, areaToPlace } from './places.js';
+import { DES_MENUS, areaToPlace, worldOf } from './places.js';
 import { ARMOUR_WORN, HANDS, RINGS_WORN, wornState, type DesWorn } from './worn.js';
 
 export const DES_GAME_ID = 'demons-souls';
@@ -78,18 +79,10 @@ export interface DesCarried extends DesWorn {
     readonly records: readonly DesRecord[] | null;
 }
 
-/** Where the player's character stands (y is up) and its turn about the vertical, in radians. */
-export interface DesStand {
-    readonly x: number;
-    readonly y: number;
-    readonly z: number;
-    readonly yaw: number;
-}
-
 /** At the title (the area word AREA_NONE: no world loaded), or in a world: its area word, the
  * event flags (FLAGS_BYTES), the player's game data block (PGD_BYTES from its start), what they
  * carry, the tendencies (TENDENCY_BYTES; null while both groups are off or they aren't set up), where they
- * stand and whether a cutscene plays. The last two are null while a world loads: the game drops the
+ * stand, who else is there and whether a cutscene plays. The last three are null while a world loads: the game drops the
  * character and the cutscene player, the area word still naming the world it leaves (run des09). */
 export type DesRaw =
     | { readonly kind: 'title' }
@@ -103,6 +96,8 @@ export type DesRaw =
           readonly carried: DesCarried;
           readonly tendency: Bytes | null;
           readonly stand: DesStand | null;
+          /** everyone else in play; null while their group is off */
+          readonly characters: readonly DesCharacter[] | null;
           readonly cutscene: boolean | null;
       };
 
@@ -130,8 +125,6 @@ function pointerAt(memory: GameMemory, at: number, what: string, miss: Miss): nu
         throw new Error(`demons-souls: ${what} at ${hex(at)} is ${hex(word)}, outside the guest`);
     return word;
 }
-
-const worldOf = (area: number): number => area >>> 24;
 
 /* the area word of the block the player stands in; null where the game has none yet, or while it's one of
  * another world than the one loaded, a load's */
@@ -211,6 +204,23 @@ function readStand(memory: GameMemory, miss: Miss): DesStand | null {
                 if (attempt < STAND_TRIES) continue;
                 if (read.word === null) return miss('the character', read.at);
                 throw new Error(`demons-souls: the character at ${hex(read.at)} is ${hex(read.word)}, outside the guest`);
+        }
+    }
+}
+
+/* the same second try as the player's own: a load may free one while the list is read */
+function readCharacters(memory: GameMemory, miss: Miss): DesCharacter[] | null {
+    for (let attempt = 1; ; attempt++) {
+        const read = followCharacters(memory);
+        switch (read.kind) {
+            case 'read':
+                return read.characters;
+            case 'gone':
+                return null;
+            case 'torn':
+                if (attempt < STAND_TRIES) continue;
+                if (read.word === null) return miss("the world's characters", read.at);
+                throw new Error(`demons-souls: the world's characters at ${hex(read.at)}: ${hex(read.word)} can't be right`);
         }
     }
 }
@@ -303,11 +313,13 @@ export function readDesRaw(memory: GameMemory, tracked: ReadonlySet<DesEvidenceG
         const { pgd, carried, root } = data;
         const tendency = tracked.has('world-tendency') || tracked.has('character-tendency') ? readTendency(memory, root, miss) : null;
         const stand = readStand(memory, miss);
+        /* with no character of the player's a world is loading, and its list may be half made */
+        const characters = stand !== null && tracked.has('characters') ? readCharacters(memory, miss) : null;
         const cutscene = readCutscene(memory, miss);
         const block = readBlock(memory, area, miss);
         /* the area changed under the reads: a load, whose character may already be the next world's */
         const moved = wordAt(memory, manager + FLAGS_AREA, 'the area word', miss) !== area;
-        const world = moved ? { stand: null, cutscene: null } : { stand, cutscene };
+        const world = moved ? { stand: null, characters: null, cutscene: null } : { stand, characters, cutscene };
         return { kind: 'play', area, block, eventFlags, pgd, carried, tendency, ...world };
     };
     /* a page not mapped yet must not pass for a pointer the game cleared (a load) */
@@ -390,10 +402,11 @@ function tendencyCounters(tendency: Bytes, tracked: ReadonlySet<DesEvidenceGroup
  * and x to the right, clockwise from the top */
 const HALF_TURN = 180;
 const FULL_TURN = 360;
-function standPosition({ x, y, z, yaw }: DesStand): NonNullable<GameState['position']> {
+function bearingOf(yaw: number): number {
     const bearing = ((yaw * HALF_TURN) / Math.PI + HALF_TURN) % FULL_TURN;
-    return { x, y, z, headingDeg: (bearing + FULL_TURN) % FULL_TURN };
+    return (bearing + FULL_TURN) % FULL_TURN;
 }
+const standPosition = ({ x, y, z, yaw }: DesStand): NonNullable<GameState['position']> => ({ x, y, z, headingDeg: bearingOf(yaw) });
 
 function counters(p: Bytes, tracked: ReadonlySet<DesEvidenceGroup>): Record<string, number> {
     const out: Record<string, number> = {};
@@ -543,11 +556,20 @@ function playPhase(raw: Extract<DesRaw, { kind: 'play' }>, tracked: ReadonlySet<
     return raw.cutscene ? 'cutscene' : 'in_stage';
 }
 
-/** The state for one read: the groups `tracked` leaves out aren't in it (unknown, not 0). */
+const NOBODY: ReadonlySet<string> = new Set();
+
+/** The people met at this read, by their id. */
+export function peopleMet(raw: DesRaw): string[] {
+    return raw.kind === 'play' && raw.stand && raw.characters && raw.cutscene !== null ? peopleNear(worldOf(raw.area), raw.characters, raw.stand) : [];
+}
+
+/** The state for one read: the groups `tracked` leaves out aren't in it (unknown, not 0). `met` is who the
+ * player has met so far, the only people it names. */
 export function desState(
     raw: DesRaw,
     asOf: number,
     tracked: ReadonlySet<DesEvidenceGroup> = DES_TRACKED,
+    met: ReadonlySet<string> = NOBODY,
 ): GameState {
     const provenance = { source: 'ram' as const, asOf };
     if (raw.kind === 'title') {
@@ -577,6 +599,8 @@ export function desState(
         provenance,
         locationId: areaToPlace(raw.block ?? raw.area).id,
         position: tracked.has('position') && raw.stand && !loading ? standPosition(raw.stand) : null,
+        /* whose part this is isn't known without the block */
+        ...(raw.stand && raw.characters && raw.block !== null && !loading ? actorsOf(raw.block, raw.characters, raw.stand, met, bearingOf) : {}),
         ...(Object.keys(c).length > 0 ? { counters: c } : {}),
         /* swapped on a load: not read while the next world's may not be there yet */
         ...(tracked.has('treasures') && !loading ? { flagSets: treasureFlags(raw.area, raw.eventFlags) } : {}),
@@ -596,16 +620,21 @@ export const desSource: GamePlugin = {
     createSession: memory => {
         /* a load clears the block, the area word staying: the block last read stands until the next */
         let last: { area: number; block: number } | null = null;
+        /* who the player has come near since the save was loaded: the game keeps no list of it that a run has shown */
+        const met = new Set<string>();
         return {
             poll: () => {
                 const raw = readDesRaw(memory);
                 if (raw?.kind !== 'play') {
                     last = null;
+                    /* the title may load another save, and so may the game started again */
+                    met.clear();
                     return raw ? desState(raw, Date.now()) : null;
                 }
                 const block = raw.block ?? (last?.area === raw.area ? last.block : null);
                 last = block === null ? null : { area: raw.area, block };
-                return desState({ ...raw, block }, Date.now());
+                for (const id of peopleMet(raw)) met.add(id);
+                return desState({ ...raw, block }, Date.now(), DES_TRACKED, met);
             },
             close: () => undefined,
         };

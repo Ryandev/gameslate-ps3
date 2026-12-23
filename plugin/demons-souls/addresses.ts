@@ -91,6 +91,27 @@ export const TRANSFORM = { yaw: 0x04, x: 0x10, y: 0x14, z: 0x18 } as const;
 export const TRANSFORM_BYTES = 0x1c;
 
 /*
+ * Everyone else in the world loaded: the manager CHARACTER_ROOT points at has a list of them, every part's of
+ * the world, in the order the map files place them, the player and any other players left out (Soulbrandt's
+ * `des_dev.cpp`; runs desb01 to desb05 matched it to the map files and to the screen).
+ */
+export const CHARACTER_LIST = 0x0c;
+export const CHARACTER_COUNT = 0x14;
+/** Past any world's by far: a count above it means the list is wrong. */
+export const CHARACTERS_MOST = 2000;
+/** In a character: whether it's in play (IN_PLAY) or only listed, as those of ground not loaded, the dead of an
+ * earlier visit and people who aren't there are; its movement, whose transform is the player's shape; its side
+ * (TEAM); the part whose map file places it, counted from 0; its entity id in the map files; its health now and at most. */
+export const CHARACTER = { inPlay: 0x08, movement: CHARACTER_PATH[1], part: 0x54, team: 0x6c, entity: 0x320, hp: 0x3c4, hpMax: 0x3c8 } as const;
+export const CHARACTER_BYTES = CHARACTER.hpMax + 4;
+export const MOVEMENT_TRANSFORM = CHARACTER_PATH[2];
+export const IN_PLAY = 2;
+/** The health of a thing placed as an enemy: what fires a trap's bolts (run desb04). No creature a run has listed has so little. */
+export const THING_HP = 1;
+/** The side that attacks the player: hollows, soldiers, demons, black phantoms. */
+export const TEAM_ENEMY = 6;
+
+/*
  * The cutscene player (Soulbrandt's `kRemoMan`, in its European table): four slots, each a pointer to the
  * cutscene it plays, 0 for none.
  */

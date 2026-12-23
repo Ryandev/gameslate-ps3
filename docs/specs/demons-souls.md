@@ -101,3 +101,9 @@ screen shipped as not tracked.
   the map, nor told to the AI, until that demon is beaten (the lead's brief of 2026-12-23: "so no pin gives away a boss").
 - **DES-26** The Inventory shows each value once: the soul level and the souls head the page, and Character has HP, MP
   and stamina (the lead's brief of 2026-12-23: "once is enough"). The eight stats show their numbers whenever a save is loaded.
+- **DES-27** The Map shows the people of the world where they stand, live: merchants, the Maiden in Black, those freed (the
+  lead's brief of 2026-12-23: "shown only once met or reached, gone when dead if the game records it"). Met is come near, once,
+  since the save was loaded; nobody not met is named, on the Map or to the AI, nor shown as an enemy. (The Ref page's people follow DES-12.)
+- **DES-28** The Map shows the living enemies near the player where they stand, live, apart from the pins and with a switch of their
+  own, under one plain word (the same brief: "their own category that can be switched off, never crowding out the treasure pins"). One struck down is gone from it,
+  a demon beaten too. While a world loads, neither people nor enemies are said to be there or not.

@@ -1,0 +1,25 @@
+# The people and enemies of Stonefang Tunnel's part 1 near its start, against the characters in memory (a save placed there by ds-edit.mjs).
+wait 90              # the save list is read about 75 s in: a press during it left the title with no save (des02, des03)
+press Cross          # the auto-save notice: OK
+wait 35
+press Start          # skip the intro movie
+wait 10
+press Start          # the title's menu
+wait 8
+shot title-menu
+press Cross          # Load Game
+wait 4
+press Cross          # the server can't be reached: OK
+wait 4
+press Cross          # offline mode: OK
+wait 6
+trace demons-souls.trace 10
+press Cross          # the first profile, its save edited to start in the part (ds-edit.mjs)
+wait 14
+snap start
+key s 4
+snap back
+key w 6
+snap ahead
+key w 4
+snap further

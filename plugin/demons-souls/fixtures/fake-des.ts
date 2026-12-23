@@ -2,6 +2,12 @@ import { Bytes } from '@gameslate/sdk';
 import type { GameMemory } from '@gameslate/sdk/plugin';
 import {
     ARMOUR_SLOTS,
+    CHARACTER,
+    CHARACTER_BYTES,
+    CHARACTER_COUNT,
+    CHARACTER_LIST,
+    IN_PLAY,
+    TEAM_ENEMY,
     BLOCK_AREA,
     BLOCK_TOC,
     BLOCK_TOC_SLOT,
@@ -34,6 +40,18 @@ import {
     TRANSFORM_BYTES,
     WEAPON_SLOTS,
 } from '../addresses.js';
+
+/** Someone in the world: an enemy in play, alive, at the player's default place, but for what a test sets. */
+export interface FakeCharacter {
+    readonly entity?: number;
+    /** the part that places it; the one the player is in by default */
+    readonly part?: number;
+    readonly team?: number;
+    readonly hp?: number;
+    readonly hpMax?: number;
+    readonly inPlay?: number;
+    readonly stand?: readonly [number, number, number, number];
+}
 
 /*
  * Hand-made Demon's Souls memory for tests: the guest's words the pack reads, at the addresses
@@ -68,6 +86,8 @@ export interface FakeDes {
     noEventFlags?: boolean;
     /** where the character stands: x, y (up), z, and its turn in radians */
     stand?: readonly [number, number, number, number];
+    /** everyone else in the world's list, in order */
+    characters?: readonly FakeCharacter[];
     /** which of the four cutscene slots plays one */
     cutsceneSlot?: number;
     /** a world loading: no character and no cutscene player */
@@ -93,6 +113,12 @@ const CHARACTER_MANAGER = 0x30700000;
 const CHARACTER_AT = 0x30701000;
 const MOVEMENT_AT = 0x30702000;
 const TRANSFORM_AT = 0x30703000;
+const CHARACTER_LIST_AT = 0x30a00000;
+/* each of them: the character, its movement and its transform, a stride apart */
+const OTHERS_AT = 0x30b00000;
+const OTHERS_STRIDE = 0x1000;
+const OTHERS_MOVEMENT = 0x800;
+const OTHERS_TRANSFORM = 0xc00;
 const CUTSCENE_AT = 0x30800000;
 const BLOCK_TABLE = 0x01910000;
 const BLOCK_SLOT = 0x01a10000;
@@ -114,6 +140,37 @@ function setFloat(mem: FakeGuest, at: number, value: number) {
     setWord(mem, at, b.getUint32(0));
 }
 
+function setStand(mem: FakeGuest, at: number, [x, y, z, yaw]: readonly [number, number, number, number]) {
+    for (let i = 0; i < TRANSFORM_BYTES; i += 4) setWord(mem, at + i, 0);
+    setFloat(mem, at + TRANSFORM.x, x);
+    setFloat(mem, at + TRANSFORM.y, y);
+    setFloat(mem, at + TRANSFORM.z, z);
+    setFloat(mem, at + TRANSFORM.yaw, yaw);
+}
+
+function setCharacters(mem: FakeGuest, characters: readonly FakeCharacter[], area: number) {
+    for (let i = 0; i < CHARACTER_COUNT + 4; i += 4) setWord(mem, CHARACTER_MANAGER + i, 0);
+    setWord(mem, CHARACTER_MANAGER + CHARACTER_LIST, characters.length > 0 ? CHARACTER_LIST_AT : 0);
+    setWord(mem, CHARACTER_MANAGER + CHARACTER_COUNT, characters.length);
+    characters.forEach((c, i) => {
+        const at = OTHERS_AT + i * OTHERS_STRIDE;
+        setWord(mem, CHARACTER_LIST_AT + i * 4, at);
+        /* the words between are never 0, so a test sees which the decoder reads */
+        for (let w = 0; w < CHARACTER_BYTES; w += 4) setWord(mem, at + w, 7);
+        setWord(mem, at + CHARACTER.inPlay, c.inPlay ?? IN_PLAY);
+        setWord(mem, at + CHARACTER.movement, at + OTHERS_MOVEMENT);
+        setWord(mem, at + CHARACTER.part, c.part ?? (area >>> 16) & 0xff);
+        setWord(mem, at + CHARACTER.team, c.team ?? TEAM_ENEMY);
+        setWord(mem, at + CHARACTER.entity, c.entity ?? -1);
+        setWord(mem, at + CHARACTER.hp, c.hp ?? 74);
+        setWord(mem, at + CHARACTER.hpMax, c.hpMax ?? 74);
+        setWord(mem, at + OTHERS_MOVEMENT + CHARACTER_PATH[2], at + OTHERS_TRANSFORM);
+        setStand(mem, at + OTHERS_TRANSFORM, c.stand ?? DEFAULT_STAND);
+    });
+}
+
+const DEFAULT_STAND = [3, 40, -7, 0] as const;
+
 /* the character, the cutscene player and the tendencies */
 function setWorld(mem: FakeGuest, f: FakeDes) {
     setWord(mem, PGD_HOLDER + TENDENCY_OFFSET, TENDENCY_AT);
@@ -128,12 +185,8 @@ function setWorld(mem: FakeGuest, f: FakeDes) {
     const chain = [CHARACTER_MANAGER, CHARACTER_AT, MOVEMENT_AT, TRANSFORM_AT];
     setWord(mem, CHARACTER_ROOT, f.loading ? 0 : CHARACTER_MANAGER);
     CHARACTER_PATH.forEach((offset, i) => setWord(mem, (chain[i] ?? 0) + offset, chain[i + 1] ?? 0));
-    for (let i = 0; i < TRANSFORM_BYTES; i += 4) setWord(mem, TRANSFORM_AT + i, 0);
-    const [x, y, z, yaw] = f.stand ?? [3, 40, -7, 0];
-    setFloat(mem, TRANSFORM_AT + TRANSFORM.x, x);
-    setFloat(mem, TRANSFORM_AT + TRANSFORM.y, y);
-    setFloat(mem, TRANSFORM_AT + TRANSFORM.z, z);
-    setFloat(mem, TRANSFORM_AT + TRANSFORM.yaw, yaw);
+    setStand(mem, TRANSFORM_AT, f.stand ?? DEFAULT_STAND);
+    setCharacters(mem, f.characters ?? [], f.block ?? f.area ?? DEFAULT_AREA);
     setWord(mem, BLOCK_TOC, BLOCK_TABLE);
     setWord(mem, BLOCK_TABLE + BLOCK_TOC_SLOT, BLOCK_SLOT);
     setWord(mem, BLOCK_SLOT, BLOCK_HOLDER);
@@ -202,7 +255,7 @@ export function fakeDesGuest(f: FakeDes = {}): FakeGuest {
 }
 
 /** The addresses a test can point a chain at. */
-export const FAKE_DES = { TOC, FLAGS_SLOT_TARGET, FLAGS, PGD_HOLDER, PGD_AT, RECORDS_AT, TENDENCY_AT, CHARACTER_MANAGER, CHARACTER_AT, MOVEMENT_AT, TRANSFORM_AT, CUTSCENE_AT, BLOCK_TABLE, BLOCK_SLOT, BLOCK_HOLDER } as const;
+export const FAKE_DES = { CHARACTER_LIST_AT, OTHERS_AT, OTHERS_STRIDE, OTHERS_MOVEMENT, OTHERS_TRANSFORM, TOC, FLAGS_SLOT_TARGET, FLAGS, PGD_HOLDER, PGD_AT, RECORDS_AT, TENDENCY_AT, CHARACTER_MANAGER, CHARACTER_AT, MOVEMENT_AT, TRANSFORM_AT, CUTSCENE_AT, BLOCK_TABLE, BLOCK_SLOT, BLOCK_HOLDER } as const;
 
 /**
  * GameMemory over a fake guest: a read touching a byte no test wrote reads as unmapped (null),

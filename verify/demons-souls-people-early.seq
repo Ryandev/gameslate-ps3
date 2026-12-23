@@ -1,0 +1,30 @@
+# Who stands in the Nexus early in the game, against the characters in memory. A save from the Tutorial moved to the Nexus (ds-edit.mjs).
+wait 90              # the save list is read about 75 s in: a press during it left the title with no save (des02, des03)
+press Cross          # the auto-save notice: OK
+wait 35
+press Start          # skip the intro movie
+wait 10
+press Start          # the title's menu
+wait 8
+shot title-menu
+press Cross          # Load Game
+wait 4
+press Cross          # the server can't be reached: OK
+wait 4
+press Cross          # offline mode: OK
+wait 6
+trace demons-souls.trace 10
+press Cross          # the first profile, its save edited to start in the Nexus (ds-edit.mjs)
+wait 14
+snap arrival         # the scene of the first arrival
+press Start          # skip it
+wait 10
+snap start
+key s 3.6            # from the statue down to the lower hall
+key a 1              # towards the stairs' foot on that side
+snap hall
+key s 2.4            # and on past it
+snap far
+press Cross          # talk, if someone is near
+wait 3
+shot talk

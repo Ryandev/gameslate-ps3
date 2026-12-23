@@ -69,3 +69,7 @@ export const DES_PLACES: ReadonlyMap<string, DesPlace> = new Map(
 export function areaToPlace(area: number): DesPlace {
     return byArea.get(area) ?? DES_ELSEWHERE;
 }
+
+/** An area word's world, and its part of the world, from 0. */
+export const worldOf = (area: number): number => area >>> 24;
+export const partOf = (area: number): number => (area >>> 16) & 0xff;

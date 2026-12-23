@@ -19,8 +19,8 @@ map:
     heading: true
     roomOrFloor: true
   actors:
-    enemies: none
-    npcs: none
+    enemies: dots
+    npcs: dots
     rivalsOrPlayers: none
   pins:
     exits: false
@@ -107,6 +107,13 @@ addresses are leads from them, each confirmed on the game's own screen (Verifica
 - Where the player stands: `[[[[0x01B3D960] + 0x1BC] + 0x20] + 0x10]`, the turn about the vertical in
   radians at +4 and x, y (up) and z at +0x10 (Soulbrandt's `kChrMan` in its European table, and its
   notes on the character's movement).
+- The people and enemies: the manager at `[0x01B3D960]` lists the world's characters, every part's in the order of their `.msb`
+  files, the player left out: the list's address at +0x0C, its length at +0x14 (Soulbrandt's `des_dev.cpp`). In a character: +0x08 is 2
+  while it's in play, +0x20 its movement (then as the player's), +0x54 the part whose file places it (from 0), +0x6C its side (6 attacks the player, 8 is a friend, 9 one made
+  angry, by the scripts' word: no run has turned one), +0x320 its entity id in the `.msb`, +0x3C4 its health now and +0x3C8 at most. Only the list, the movement and the health now
+  are Soulbrandt's leads; the rest was found by laying the list beside the map files (Verification, desb01 to desb06). Which id is who
+  (`people.ts`) is the map files' own, and the names of the rows they point at in `npcparam.param`; `characters.test.ts` checks the
+  ids, not the names, with `DES_MAP` set.
 - A cutscene: the four slots at +0x28, +0x40, +0x58 and +0x70 into `[0x01B3A50C]` (Soulbrandt's
   `kRemoMan`, European table).
 - Tendency (the character's is Untracked): the object at `[[0x01B4F21C] + 0x24]` (Soulbrandt's `des_respec.cpp`, `kQwc`). The
@@ -142,7 +149,12 @@ names only the world, so a part has a number, in the game's order: "Boletarian P
   one holds isn't said. One the player has taken is marked "Collected", read live, in the world the player is in.
 - **Archstones:** a pin on the one the player arrives at, in the first parts of Boletarian Palace, the Shrine of Storms, the
   Valley of Defilement and Stonefang Tunnel (the disc places none in the Tower of Latria's), and one where a demon fell, on the map only once that demon is beaten.
-  The Nexus's, the Tutorial's and the one in Boletarian Palace's last part have none. Enemies and people have no pins yet.
+  The Nexus's, the Tutorial's and the one in Boletarian Palace's last part have none.
+- **People:** everyone the game has in play by name (merchants, the Maiden in Black, those the player freed), a dot where each stands,
+  live. Someone shows once the player has come within eight metres of them, on their floor, and from then on, in the Nexus too when they
+  move there; the dead and the gone aren't in play, so they go. Nobody else is named, on the Map or to the AI. Only the part the player is in shows its people and enemies. "NPCs" in the Map's options hides them.
+- **Enemies:** a dot for each living one within forty metres, live, with the way it faces, and "Enemy" for a name. "Enemies" in the
+  Map's options hides them. Treasure pins are drawn over them.
 
 ## Vitals, Inventory, Missions & Reference
 
@@ -194,6 +206,8 @@ original, not the 2020 remake. People are told without their fates, and no part 
 | World Tendency, a line for each world | Inventory, World Tendency; the AI | read live |
 | Archstones, a demon's once it's beaten | the Map's Archstones pins | placed from the disc; the demon's flag read live; untested but for Phalanx's (Caveats) |
 | Treasures, and those taken | the Map's Treasures pins | read live; untested but for two (Caveats) |
+| People met, where they stand | the Map, a dot each ("NPCs" in its options); the AI | read live; four seen (Caveats) |
+| Enemies near, where they stand and face | the Map, a dot each ("Enemies" in its options); the AI, how to call them only | read live |
 | Maps of the twenty parts, with levels | Map, once built from the disc (cog) | checked against the screen in nine of them; the rest untested there (Caveats) |
 | The manual: Backstory, The Story So Far, Characters, How to Play, Demons | Ref | written; past the opening, each part, the people met in it and every demon open on a demon beaten, read live (untested past Phalanx) |
 
@@ -218,6 +232,12 @@ What ships with a known gap, in a line or two each. [Limitations](#limitations) 
   dummy out of the world, or marks as not to be had, has no pin.
 - **Archstone pins (untested but for one):** a run has stood at the one Phalanx leaves; the others are placed from the disc and shown by the
   game's own scripts' word (checked by `scripts.test.ts` with `DES_SCRIPTS` set).
+- **People met are forgotten when the game or GameSlate restarts:** the game keeps no list of them that a run has found, so each shows
+  again once the player comes near.
+- **Most people (untested):** runs saw the Maiden in Black, Stockpile Thomas, Blacksmith Boldwin and the Crestfallen Warrior where the game's list has them; the others' names are the disc's own tables' word, and no run has freed someone and seen them move.
+- **At the seam of two parts,** the next part's people and enemies don't show until the player is in it, nor does someone met count a
+  wall between: near is near.
+- **Enemies' dots:** dragons and a few others of no side aren't shown, nor is what an enemy is.
 - **A treasure too heavy to carry** is marked collected once its remains are examined, though the game leaves it on the ground: that is
   when the game sets its flag.
 - **Most item names (untested):** the item names come from a save editor's tables; the runs'
@@ -233,7 +253,7 @@ What ships with a known gap, in a line or two each. [Limitations](#limitations) 
 
 ## Limitations
 
-- **Not shown:** enemies and people on the map, and its walls, doors, lifts and ladders; the marks the game keeps on some of the floor
+- **Not shown:** the map's walls, doors, lifts and ladders; the marks the game keeps on some of the floor
   (its doors, say): ground it closes off is drawn as floor; the demons' souls carried (no run found their
   tab); spells; what's in storage; the character's own tendency and missions.
   How to Play leaves out the directional buttons, Start and Select (no three sources named them
@@ -575,6 +595,19 @@ What ships with a known gap, in a line or two each. [Limitations](#limitations) 
   Palace's part 2 straight back into part 1, to the archstone Phalanx left. It stands on the screen, and the game offers to touch it, where the pin is.
 - **des28 (2026-12-23)** (the own save, unedited, in the Tutorial; `verify/demons-souls-tendency-page.seq`): the World Tendency page names all five worlds before any is
   open, their stones plain, and every value reads 0. (**des25**, the recipe before it, is no evidence: its presses only skipped the save's opening scene.)
+- **desb01 (2026-12-23)** (the Apollo save, `89ab311b…` and `716e90ad…`; `verify/demons-souls-people.seq`): the Nexus. The list has its 18 characters in the order of
+  its `.msb`, each with its entity id. Eight are in play, and those a finished save has lost aren't. The Maiden had left where the file places her: she was read
+  a metre from the player as the screen showed her there, with the offer to talk. (The hooded figure under the arch is a statue.)
+- **desb02 (2026-12-23)** (Apollo, `8e5158dd…` and `66fbe62e…` after an edit of the world and part; `verify/demons-souls-enemies.seq`): the palace's part 1. 334 listed, the
+  four parts' one after another, 54 in play. Three hollows were read coming to the player and stood beside them on the screen; each fell with its health read 0.
+- **desb03, desb05 (2026-12-23)** (the own save, `eb5720b0…` after an edit of the world and part; `verify/demons-souls-people-early.seq`): the Nexus on the first
+  arrival. Thomas by his bags, Boldwin at the anvil behind and the Crestfallen Warrior on the steps sat on the screen in the order and at the distances
+  read. Neither the Maiden nor anyone the player frees was in play or on the screen. (desb03's presses only skipped the opening scene.)
+- **desb04 (2026-12-23)** (Apollo, `689af811…` and `2a7e8371…` after an edit of the world and part; `verify/demons-souls-people-tunnel.seq`): Stonefang's part 1. Two "enemies" of
+  one health at most stand in the air over the smithy: the part's script fires fire from them, so nothing of one health at most is shown. The Filthy Man and Ed are in play; the player got near neither.
+- **desb06 (2026-12-23)** (the Apollo save, unedited; `verify/demons-souls-people-struck.seq`): one blow landed on the Crestfallen Warrior. His line that he won't take
+  it was on the screen, his health was read lower and his place a step nearer; Boldwin sat at his anvil beside the player, where he was read. It took too little to turn
+  him: his side stayed a friend's, and the World Tendency page as it was. A run after it (desb07) landed none.
 - **des21 (2026-12-23)** (the Apollo save, `6cfa7c3f…` and `81dc23b3…` after an edit setting every tendency to 0, the Nexial Binding as the quick item and the
   place, the Valley of Defilement in body form; `verify/demons-souls-death.seq`): a death, then the warp to the Nexus.
   - HP's maximum fell as the player came back in soul form, and the Status screen shows the maximum read, there and in the Nexus.
@@ -595,5 +628,5 @@ of them a change the game made itself (`.claude/rules/memory-offsets.md`, PS3).
 
 | Group | Fields left out | Why | What would lift it |
 |---|---|---|---|
-| `character-tendency` | `characterTendency` | Matched the World Tendency page for a value set by an edit (des08); never changed by the game | A run where the game changes it, then the page |
+| `character-tendency` | `characterTendency` | Matched the World Tendency page for a value set by an edit (des08); never changed by the game (desb06 and desb07 tried a fight in the Nexus; too few blows landed) | A run where the game changes it, then the page |
 | (not a group) | the demons' souls carried | The records hold the Apollo save's two, 99 of each (an edited count; ds23 to ds31), but none of the inventory's seven tabs lists them (the first two scrolled to their ends in ds28 and ds29; the other five in ds26, ds30 and ds31); the own save has none | A save holding a demons' soul the game got itself, its inventory read |

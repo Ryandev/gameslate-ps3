@@ -53,7 +53,11 @@ describe('the README', () => {
         expect(item(/^\*\*Treasure pins/)).toMatch(/\(untested/);
         expect(item(/^\*\*A treasure too heavy/)).toMatch(/marked collected/);
         expect(item(/^\*\*Archstone pins/)).toMatch(/\(untested/);
-        expect(items).toHaveLength(11);
+        expect(item(/^\*\*People met are forgotten/)).toMatch(/restarts/);
+        expect(item(/^\*\*Most people/)).toMatch(/\(untested\)/);
+        expect(item(/^\*\*At the seam of two parts/)).toMatch(/don't show/);
+        expect(item(/^\*\*Enemies' dots/)).toMatch(/dragons/);
+        expect(items).toHaveLength(15);
     });
 });
 

@@ -1,0 +1,24 @@
+# The people in the Nexus: the characters of the world in memory against who stands there. A save in the Nexus (Apollo).
+wait 90              # the save list is read about 75 s in: a press during it left the title with no save (des02, des03)
+press Cross          # the auto-save notice: OK
+wait 35
+press Start          # skip the intro movie
+wait 10
+press Start          # the title's menu
+wait 8
+shot title-menu
+press Cross          # Load Game
+wait 4
+press Cross          # the server can't be reached: OK
+wait 4
+press Cross          # offline mode: OK
+wait 6
+trace demons-souls.trace 10
+press Cross          # the first profile
+wait 14
+snap start
+key s 3.95           # from the statue down to the lower hall
+shot hall
+key d 0.45           # to the Maiden in Black
+shot maiden
+snap hall
