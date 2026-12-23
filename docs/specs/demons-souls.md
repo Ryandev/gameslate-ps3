@@ -23,11 +23,12 @@ screen shipped as not tracked.
   save's souls, HP over its maximum or below 0, stamina past its debt, stats past 99 and the soul
   level they sum to. No range check on them blanks the state (the maintainer's decision of
   2026-12-17, `.claude/rules/fail-loud.md`, "The game's own value").
-- **DES-06** The Inventory shows the rings and key items the player carries, as
-  the inventory screen's tabs list them; an item carried that the pack doesn't name is left out,
+- **DES-06** The Inventory shows the rings and key items the player carries, and no other, as
+  the inventory screen's tabs list them (the lead's brief of 2026-12-23: "it must never list what the player doesn't
+  have"); an item carried that the pack doesn't name is left out,
   never shown as another (the brief of 2026-12-21: "equipment and inventory the player holds").
 - **DES-07** The Inventory and the AI name the rings worn, as the equipment screen and the Status
-  screen's "Rings" show them; a worn ring the pack can't name is named to the AI by its id, never
+  screen's "Rings" show them; a worn ring the pack can't name is shown, and named to the AI, by its id, never
   dropped
   (the brief of 2026-12-21; `.claude/rules/fail-loud.md`, "The game's own value").
 - **DES-08** The Inventory shows the weapons, shields, catalysts and talismans, the ammunition, the
@@ -38,9 +39,10 @@ screen shipped as not tracked.
   doesn't name is left out, never shown as another (the brief of 2026-12-21: "name the weapons,
   shields and catalysts, the armour and the consumables").
 - **DES-09** The Inventory (In Hand, Armour Worn) and the AI name what's in the four hands, the
-  ammunition readied and the armour worn, as the equipment screen names them (what's held, not
-  which hand holds it: README, Limitations); an empty hand or
-  armour slot is nothing worn, and a worn item the pack can't name is named to the AI by its id,
+  ammunition readied and the armour worn, each under its slot, as the equipment screen names them: a weapon
+  once, with its level. An empty hand or
+  armour slot is nothing worn and has no card, and a state that doesn't say what's worn draws none either, never every
+  weapon there is (the maintainer's picture of 2026-12-23). A worn item the pack can't name is shown, and named to the AI, by its id,
   never dropped (the brief of 2026-12-21; `.claude/rules/fail-loud.md`, "The game's own value").
 - **DES-10** The Ref page reads like the game's manual (the maintainer, 2026-12-21: "think of [the
   Ref page] a little like the manuals that used to come with some games"): Backstory, The Story So
@@ -74,8 +76,9 @@ screen shipped as not tracked.
   units, for the map's arrow (the same brief: "the player's place and facing"); none while a world loads.
 - **DES-17** The app shows each world's tendency, from Pure Black to Pure White, as the game's own World Tendency page has it
   (the lead's brief of 2026-12-23: "a counter or a status line per world"), wherever the player is, and a change made in a
-  world only once the page has it. The palace's alone until its first demon is beaten, which opens the other four:
-  no line names a world the player can't go to yet. Nothing at the title. The character's own is read but
+  world only once the page has it. All five from the start, for the Inventory and the AI: the game's page names them
+  all from the Tutorial on (run des28), so it gives nothing away (decided by the lead, 2026-12-23; until 0.2.12 the palace's
+  alone until Phalanx was beaten). Nothing at the title. The character's own is read but
   not shown until a run has shown the game changing it.
 - **DES-18** The app builds a map of each of the twenty parts on the player's PC from their own disc's files, when
   they press the cog's build; nothing of the disc is in the repo or the plugin (the lead's brief of 2026-12-23:
@@ -96,3 +99,5 @@ screen shipped as not tracked.
 
 - **DES-25** The maps pin the worlds' archstones: the one the player arrives at, where the disc places one, and the one a beaten demon leaves, which is not on
   the map, nor told to the AI, until that demon is beaten (the lead's brief of 2026-12-23: "so no pin gives away a boss").
+- **DES-26** The Inventory shows each value once: the soul level and the souls head the page, and Character has HP, MP
+  and stamina (the lead's brief of 2026-12-23: "once is enough"). The eight stats show their numbers whenever a save is loaded.

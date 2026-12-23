@@ -152,13 +152,13 @@ its maximum (the Status screen's "Stamina" and the HUD's green bar) and the soul
 HUD's count); what's carried, as the inventory screen's tabs list it: the consumables, the
 upgrade materials and the ammunition with how many of each, the key items, the weapons
 (shields, catalysts and talismans among them, each with its upgrade path and level, "Long
-Sword+3"), the armour and the rings; and what's worn, as the equipment screen shows it: the four
-hands and the ammunition readied (In Hand), the armour (Armour Worn) and the two rings (Rings
-Worn, and the Status screen's "Rings"). The gear grids draw only what's carried or worn, and
-nothing at the title. Stamina goes below 0 when an action is started on a little of it, and the app shows
+Sword+3"), the armour and the rings; and what's worn, a card a slot as the equipment screen has them: the four
+hands and the ammunition readied (In Hand: "Long Sword+3", Right Hand 1), the armour (Armour Worn) and the two rings (Rings
+Worn, and the Status screen's "Rings"); an empty slot has no card. Every grid draws only what's carried, and
+nothing at the title: no item the player hasn't got is named. Stamina goes below 0 when an action is started on a little of it, and the app shows
 that debt as the game holds it (the HUD draws it as an empty bar). Every value is shown as the game holds it, past what play allows too (a
 hacked save's HP over its maximum, stats past 99; decided 2026-12-17). World Tendency lists each world from Pure Black to
-Pure White, as the game's page of that name has it (but Boletarian Palace alone until Phalanx is beaten, which opens the others; the game's page names all five from the start): a change made in a world shows on both only back in the Nexus. The page
+Pure White, as the game's page of that name has it, all five from the start as there: a change made in a world shows on both only back in the Nexus. The page
 shades each archstone and names no level; the five words are for the bands the game's own table sets its events by. Whether a cutscene plays is read too. The place is the Nexus, the Tutorial or the world the HUD names
 (Boletarian Palace, Shrine of Storms, Tower of Latria, Valley of Defilement, Stonefang Tunnel),
 with the number of the part the player stands in (Map),
@@ -180,15 +180,15 @@ original, not the 2020 remake. People are told without their fates, and no part 
 | Title or play | the status strip | read live |
 | Where the player is | the location, all tabs | read live |
 | HP | the Vitals strip, the Character counters | read live |
-| Souls | the top row, the Character counters | read live |
+| Souls | the top row | read live |
 | Stamina | the Character counters | read live |
-| Rings carried | Inventory, the Rings grid | read live |
-| Key items carried | Inventory, the Key Items grid | read live |
-| Rings worn | Inventory, the Rings Worn grid (only the rings worn are drawn) | read live |
+| Rings carried | Inventory, the Rings grid (only the rings carried are drawn) | read live |
+| Key items carried | Inventory, the Key Items grid (only those carried) | read live |
+| Rings worn | Inventory, the Rings Worn cards; the AI | read live |
 | Consumables, upgrade materials, ammunition carried, and how many | Inventory, the Consumables, Upgrade Materials and Ammunition grids (×N on each) | read live |
 | Weapons and armour carried | Inventory, the Weapons and Armour grids | read live |
-| Weapons in hand, ammunition readied, armour worn | Inventory, the In Hand and Armour Worn grids; the AI | read live |
-| Soul level, stats, MP | the top row, the Vitals strip, the Character and Stats counters | read live |
+| Weapons in hand, ammunition readied, armour worn | Inventory, the In Hand and Armour Worn cards, by the slot; the AI | read live |
+| Soul level, stats, MP | the top row (the soul level), the Vitals strip and the Character counters (MP), the Stats counters | read live |
 | Cutscene, or a world loading | the AI | read live; a load only in part (Caveats) |
 | Where the player stands and faces | the Map's arrow | read live |
 | World Tendency, a line for each world | Inventory, World Tendency; the AI | read live |
@@ -203,7 +203,7 @@ What ships with a known gap, in a line or two each. [Limitations](#limitations) 
 
 - **Loading screens read as loading only in part:** the app says loading while the game has no
   character in the world, about half a second of a warp; the rest of the
-  screen, and the load of a save, read as play (or as a cutscene, when one follows).
+  screen, and the load of a save, read as play (or as a cutscene, when one follows). Until the game has set up the inventory, it shows as empty.
 - **The in-game menu** reads as play: the app can't tell it apart yet.
 - **Most maps (untested against the screen):** short walks were held against the game's screen in the Nexus, the three
   of the Tutorial, Boletarian Palace's part 1, Tower of Latria's part 3, Stonefang Tunnel's part 3, the Valley of
@@ -223,8 +223,8 @@ What ships with a known gap, in a line or two each. [Limitations](#limitations) 
 - **Most item names (untested):** the item names come from a save editor's tables; the runs'
   screens showed only the Verification's few against their ids (for weapons: the Long Sword+3,
   Mail Breaker, Kite Shield, Broadsword, Short Spear and Soldier's Shield).
-- **Items left in storage** (with Stockpile Thomas in the Nexus) show as not carried: the
-  grids read what the player carries, not what's stored.
+- **Items left in storage** (with Stockpile Thomas in the Nexus) aren't shown: the grids
+  read what the player carries, not what's stored.
 - **Demons beaten (untested):** the Ref manual opens each part, person and demon on the flag the
   game's own scripts set at that demon's death, but a run has shown only Phalanx's beside the
   game's own screen; every other demon's flag is the scripts' word alone (checked against them by
@@ -242,11 +242,9 @@ What ships with a known gap, in a line or two each. [Limitations](#limitations) 
 - **Can be wrong:** a demon beaten past Phalanx: its flag is the one the game's scripts set at its
   death and count among the demons beaten, but no run has loaded a save that beat it (no shared
   save past Phalanx could be fetched; Verification, ccds1 to ccds3).
-- **Can be wrong:** a worn ring, weapon or armour the pack can't name is named to the AI by its
-  id, but the Inventory's worn grids have no slot for it, so it looks like nothing there; an item
-  carried that the pack can't name is left out of the grids. Which hand holds what is read but
-  neither drawn nor told to the AI: In Hand lists the hands' items in the pack's order, not the
-  screen's. A loading screen reads as play but for a part
+- **Can be wrong:** a worn ring, weapon or armour the pack can't name shows as its number, to the AI too; an item
+  carried that the pack can't name is left out of the grids. In Hand doesn't say which of a hand's two is
+  the one in use. A loading screen reads as play but for a part
   of it (Caveats), and so does the in-game menu; the place is set as soon as a save starts loading. Where the player is on ground a map doesn't draw, the arrow is still on
   it, at its lowest level or beside the drawing. An area word
   no part has reads as "an area not tracked yet". The disc's edition isn't checked when the maps are built: another

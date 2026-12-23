@@ -1,13 +1,14 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { checkCatalogue, createEvaluationContext, evaluate, getCounterView, layoutCounterIds, namesMatcher, unseenNames, type GameState } from '@gameslate/sdk';
-import { CATEGORY, DEMON_FLAG, INVENTORY_RECORDS, NO_ITEM } from './addresses.js';
+import { CATEGORY, INVENTORY_RECORDS, NO_ITEM } from './addresses.js';
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import { desPack } from './pack.js';
+import { DES_AMMO, DES_ARMOUR, DES_WEAPONS, type DesGear } from './gear.js';
 import { DES_PLACES } from './places.js';
 import { FAKE_DES, fakeDesGuest, fakeDesMemory } from './fixtures/fake-des.js';
-import { desState, readDesRaw } from './source.js';
+import { DES_STATS, desState, readDesRaw } from './source.js';
 
 describe("the Demon's Souls pack", () => {
     /* not a budget: the sdk's check parses some 1,800 items and 3,500 slots, 0.4 s here and several
@@ -21,7 +22,7 @@ describe("the Demon's Souls pack", () => {
         const listed = desPack.catalogue.inventoryLayouts.flatMap(l =>
             l.kind === 'counters' ? layoutCounterIds(l, state) : [],
         );
-        expect(listed).toEqual(expect.arrayContaining(['soulLevel', 'mp', 'stamina', 'vitality', 'luck']));
+        expect(listed).toEqual(expect.arrayContaining(['mp', 'stamina', 'vitality', 'luck']));
         expect(state.counters?.['soulLevel']).toBeUndefined();
     });
 });
@@ -46,7 +47,7 @@ describe('the README', () => {
         expect(item(/^\*\*Most maps/)).toMatch(/\(untested/);
         expect(item(/^\*\*Some ground still hides/)).toMatch(/Valley of Defilement/);
         expect(item(/^\*\*The Nexus's map/)).toMatch(/only/);
-        expect(item(/^\*\*Items left in storage/)).toMatch(/not carried/);
+        expect(item(/^\*\*Items left in storage/)).toMatch(/aren't shown/);
         expect(item(/^\*\*Most item names/)).toMatch(/\(untested\)/);
         expect(item(/^\*\*Demons beaten/)).toMatch(/\(untested\)/);
         expect(item(/^\*\*Treasure pins/)).toMatch(/\(untested/);
@@ -105,7 +106,7 @@ describe('describeState', () => {
         if (!raw) throw new Error('no read');
         expect(desPack.describeState?.(desState(raw, 1, new Set(['equipment'])))).toEqual([
             'In The Nexus',
-            'Wearing Ring of Great Strength and Cling Ring',
+            'Wearing Cling Ring and Ring of Great Strength',
         ]);
     });
     it('says no ring is worn when both slots are empty', () => {
@@ -118,7 +119,7 @@ describe('describeState', () => {
     });
     it('DES-07: names a worn ring the catalogue lacks by its id', () =>
         expect(
-            desPack.describeState?.(state('the-nexus', undefined, 'in_stage', { 'worn-cling-ring': false, 'worn-unnamed-ring-122': true })),
+            desPack.describeState?.(state('the-nexus', { 'worn-ring1': 122 }, 'in_stage', { 'rings-worn-read': true })),
         ).toEqual(['In The Nexus', 'Wearing ring #122']));
     it('says nothing of rings while they are not read', () =>
         expect(desPack.describeState?.(state('the-nexus'))).toEqual(['In The Nexus']));
@@ -126,13 +127,6 @@ describe('describeState', () => {
 });
 
 describe('the item grids', () => {
-    it('draws a ring under Rings Worn only while its worn flag is set', () => {
-        const worn = desPack.catalogue.inventoryLayouts.find(l => l.id === 'rings-worn');
-        expect(worn?.kind).toBe('slotGrid');
-        if (worn?.kind !== 'slotGrid') return;
-        expect(worn.slots).toContainEqual({ id: 'cling-ring', when: { flag: 'worn-cling-ring' } });
-        expect(worn.slots).toHaveLength(26);
-    });
     it('gives every item one category and one id', () => {
         const ids = desPack.catalogue.items.map(i => i.id);
         expect(new Set(ids).size).toBe(ids.length);
@@ -206,15 +200,88 @@ describe('DES-08, DES-09: the gear grids', () => {
             .map(s => (typeof s === 'string' ? s : 'id' in s ? s.id : s.chain[0]));
     const label = (id: string) => desPack.catalogue.items.find(i => i.id === id)?.label;
 
-    it('draws under In Hand and Armour Worn only what the hands and the armour slots hold', () => {
-        const state = ownState();
-        expect(drawn('in-hand', state).map(label)).toEqual(['Broadsword', 'Short Spear', "Soldier's Shield", 'Bolt']);
-        expect(drawn('armour-worn', state).map(label)).toEqual([
-            'Plate Helmet',
-            'Coat of Plate',
-            'Plate Gauntlets',
-            'Plate Leggings',
+    /* a layout of counters as its cards: the value's words over the label */
+    const cards = (id: string, state: GameState) => {
+        const layout = desPack.catalogue.inventoryLayouts.find(l => l.id === id);
+        if (layout?.kind !== 'counters') throw new Error(`no cards ${id}`);
+        return layoutCounterIds(layout, state).map(c => {
+            const counter = desPack.catalogue.counters.find(k => k.id === c);
+            return `${counter?.label}: ${counter && getCounterView(counter, state)?.text}`;
+        });
+    };
+    const WORN = ['in-hand', 'armour-worn', 'rings-worn'];
+    const GRIDS = desPack.catalogue.inventoryLayouts.flatMap(l => (l.kind === 'slotGrid' ? [l.id] : []));
+
+    it('draws under In Hand, Armour Worn and Rings Worn what each slot holds, a weapon once with its level, and no empty slot', () => {
+        const state = ownState({ weapons: [150800, 20203, 100300, 70000, NO_ITEM, 170000], armour: [100600, 200600, 301500, 400600], rings: [113, NO_ITEM] });
+        expect(cards('in-hand', state)).toEqual(["Left Hand 1: Soldier's Shield", 'Right Hand 1: Long Sword+3', 'Right Hand 2: Short Spear', 'Bolts: Bolt']);
+        expect(cards('armour-worn', state)).toEqual(['Helmet: Plate Helmet', 'Chest: Coat of Plate', 'Leggings: Plate Leggings']);
+        expect(cards('rings-worn', state)).toEqual(['Ring 1: Cling Ring']);
+    });
+
+    it('DES-07, DES-09: draws every slot under its own label, and an item the pack can\'t name by its id', () => {
+        const state = ownState({ weapons: [150800, 20203, 150200, 70000, 160000, 170000], armour: [100600, 200600, 300600, 400600], rings: [113, 999] });
+        const named = (list: readonly DesGear[], id: number) => {
+            const name = list.find(([n]) => n === id)?.[1];
+            if (!name) throw new Error(`no name for ${id}`);
+            return name;
+        };
+        expect(cards('in-hand', state)).toEqual([
+            "Left Hand 1: Soldier's Shield",
+            'Right Hand 1: Long Sword+3',
+            `Left Hand 2: ${named(DES_WEAPONS, 150200)}`,
+            'Right Hand 2: Short Spear',
+            `Arrows: ${named(DES_AMMO, 160000)}`,
+            'Bolts: Bolt',
         ]);
+        expect(cards('armour-worn', state)).toEqual([
+            'Helmet: Plate Helmet',
+            'Chest: Coat of Plate',
+            `Gauntlets: ${named(DES_ARMOUR, 300600)}`,
+            'Leggings: Plate Leggings',
+        ]);
+        expect(cards('rings-worn', state)).toEqual(['Ring 1: Cling Ring', 'Ring 2: 999']);
+        expect(cards('in-hand', ownState({ weapons: [21101, 100300, 100300, 100300, NO_ITEM, NO_ITEM] }))).toEqual(['Left Hand 1: 21101']);
+    });
+
+    /* the worn cards only: the app draws a grid's slot whose condition it can't tell, so the grids rest on every
+     * state listing the inventory (the next test) */
+    it('draws nothing worn where the state lacks it: unread, not every weapon there is', () => {
+        const bare: GameState = { phase: 'in_stage', provenance: { source: 'ram', asOf: 1 }, locationId: 'the-nexus', position: null, objectives: {}, flags: {} };
+        for (const id of WORN) expect(cards(id, bare), id).toEqual([]);
+    });
+
+    it.each<[string, Parameters<typeof fakeDesGuest>[0]]>([
+        ['at the title', { area: 0xffffffff }],
+        ['before the inventory is set up', { pointers: [[FAKE_DES.PGD_AT + INVENTORY_RECORDS, 0]] }],
+        ['while a world loads', { loading: true }],
+        ['with an empty inventory and nothing worn', { weapons: [100300, 100300, 100300, 100300, NO_ITEM, NO_ITEM], armour: [101700, 201700, 301500, 401500], records: [] }],
+    ])('names nothing the player does not have %s', (when, f) => {
+        const state = ownState(f);
+        const loading = when === 'while a world loads';
+        expect(GRIDS).toEqual(['consumables', 'materials', 'keys', 'weapons', 'ammo', 'armour', 'rings']);
+        const names = [...GRIDS.flatMap(id => drawn(id, state)), ...WORN.flatMap(id => cards(id, state))];
+        /* a load keeps what the player has */
+        expect(names).toHaveLength(loading ? 10 + 8 : 0);
+    });
+
+    it('DES-06: draws only the rings and key items carried', () => {
+        const state = ownState({ records: [[CATEGORY.ring, 113, 1], [CATEGORY.goods, 99, 1]] });
+        expect(drawn('rings', state).map(label)).toEqual(['Cling Ring']);
+        expect(drawn('keys', state).map(label)).toEqual(['Augite of Souls']);
+    });
+
+    it('DES-26: shows no counter twice: the soul level and the souls head the page', () => {
+        const top = (desPack.catalogue.counterRow ?? []).flatMap(c => (c.kind === 'count' ? [c.counter] : []));
+        const all = [...top, ...desPack.catalogue.inventoryLayouts.flatMap(l => (l.kind === 'counters' ? l.counters : []))];
+        expect(top).toEqual(['soulLevel', 'souls']);
+        expect(all.filter((id, i) => all.indexOf(id) !== i)).toEqual([]);
+    });
+
+    it('DES-26: gives each of the eight stats its number, as a real read does', () => {
+        const state = ownState({ stats: [15, 11, 13, 14, 12, 9, 10, 16] });
+        expect(cards('stats', state)).toEqual(['Vitality: 15', 'Intelligence: 11', 'Endurance: 13', 'Strength: 14', 'Dexterity: 12', 'Magic: 9', 'Faith: 10', 'Luck: 16']);
+        expect(cards('stats', state)).toHaveLength(DES_STATS.length);
     });
 
     it('draws under Weapons, Ammunition, Armour and Consumables what is carried, worn or not', () => {
@@ -232,15 +299,7 @@ describe('DES-08, DES-09: the gear grids', () => {
         expect(ownState().counters?.[grass?.count ?? '']).toBe(9);
     });
 
-    it('draws no gear at the title, rather than every slot not tracked', () => {
-        const raw = readDesRaw(fakeDesMemory(fakeDesGuest({ area: 0xffffffff })));
-        if (!raw) throw new Error('no read');
-        const state = desState(raw, 1);
-        for (const id of ['in-hand', 'armour-worn', 'weapons', 'ammo', 'armour', 'consumables', 'materials'])
-            expect(drawn(id, state), id).toEqual([]);
-    });
-
-    const TENDENCY_LINE = 'World Tendency: Boletarian Palace Neutral';
+    const TENDENCY_LINE = 'World Tendency: Boletarian Palace Neutral, Stonefang Tunnel Neutral, Tower of Latria Neutral, Shrine of Storms Neutral, Valley of Defilement Neutral';
     it('tells the AI what is in hand and the armour worn, by name', () =>
         expect(desPack.describeState?.(ownState())).toEqual([
             'In Tutorial, part 1',
@@ -248,7 +307,7 @@ describe('DES-08, DES-09: the gear grids', () => {
             '4321 souls',
             '480/520 HP',
             TENDENCY_LINE,
-            "In hand: Broadsword, Short Spear, Soldier's Shield, Bolt",
+            "In hand: Soldier's Shield (Left Hand 1), Broadsword (Right Hand 1), Short Spear (Right Hand 2), Bolt (Bolts)",
             'Armour: Plate Helmet, Coat of Plate, Plate Gauntlets, Plate Leggings',
             'Wearing no ring',
         ]));
@@ -263,20 +322,19 @@ describe('DES-08, DES-09: the gear grids', () => {
     it('names to the AI a worn weapon or armour the catalogue lacks by its id', () =>
         expect(
             desPack.describeState?.(ownState({ weapons: [21101, 100300, 100300, 100300, NO_ITEM, NO_ITEM], armour: [190000, 201700, 301500, 401500] })),
-        ).toEqual(['In Tutorial, part 1', 'Soul level 15', '4321 souls', '480/520 HP', TENDENCY_LINE, 'In hand: weapon #21101', 'Armour: armour #190000', 'Wearing no ring']));
+        ).toEqual(['In Tutorial, part 1', 'Soul level 15', '4321 souls', '480/520 HP', TENDENCY_LINE, 'In hand: weapon #21101 (Left Hand 1)', 'Armour: armour #190000', 'Wearing no ring']));
 
-    it('says nothing of the hands or armour while the gear is not read', () =>
+    it('says nothing of the hands, the armour or the rings while the gear is not read', () =>
         expect(desPack.describeState?.(ownState({ pointers: [[FAKE_DES.PGD_AT + INVENTORY_RECORDS, 0]] }))).toEqual([
             'In Tutorial, part 1',
             'Soul level 15',
             '4321 souls',
             '480/520 HP',
             TENDENCY_LINE,
-            'Wearing no ring',
         ]));
 
     it('DES-17: shows each world’s tendency in words, and none at the title', () => {
-        const raw = readDesRaw(fakeDesMemory(fakeDesGuest({ eventFlags: [DEMON_FLAG.phalanx], tendency: [0, [0, 200, 120, 0, -120, -200, 0]] })));
+        const raw = readDesRaw(fakeDesMemory(fakeDesGuest({ tendency: [0, [0, 200, 120, 0, -120, -200, 0]] })));
         if (!raw) throw new Error('no read');
         const shown = (state: GameState) => {
             const layout = desPack.catalogue.inventoryLayouts.find(l => l.id === 'world-tendency');
@@ -293,7 +351,7 @@ describe('DES-08, DES-09: the gear grids', () => {
     });
 
     it.each(['found', 'left'] as const)('DES-17: a world’s line isn’t held back as a name not yet seen at level "%s", nor the AI’s', level => {
-        const raw = readDesRaw(fakeDesMemory(fakeDesGuest({ eventFlags: [DEMON_FLAG.phalanx] })));
+        const raw = readDesRaw(fakeDesMemory(fakeDesGuest()));
         if (!raw) throw new Error('no read');
         const state = desState(raw, 1);
         const catalogue = desPack.catalogue;

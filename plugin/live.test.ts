@@ -51,8 +51,7 @@ it(
             }),
         );
         const state = plugin.live.sources[0]?.createSession(memory)?.poll();
-        /* only what evidence.ts tracks: the character's own tendency stays out, and with no demon
-         * beaten every world's but the palace's */
+        /* only what evidence.ts tracks: the character's own tendency stays out */
         expect(state).toMatchObject({
             phase: 'in_stage',
             locationId: 'valley-of-defilement-2',
@@ -77,6 +76,10 @@ it(
             luck: 13,
             soulLevel: 13,
             palaceTendency: -1,
+            shrineTendency: 2,
+            latriaTendency: 2,
+            valleyTendency: 2,
+            stonefangTendency: 2,
         });
         /* the pack contract: every condition, slot and counter names something the catalogue has */
         for (const pack of plugin.live.packs) expect(checkCatalogue(pack.catalogue)).toEqual([]);

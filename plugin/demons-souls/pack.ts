@@ -7,25 +7,21 @@ import { PIN_CATEGORIES } from './pin-categories.js';
 import { DES_PLACES } from './places.js';
 import {
     DES_GAME_ID,
-    WORN_UNNAMED,
-    WORN_UNNAMED_ARMOUR,
-    WORN_UNNAMED_WEAPON,
     TENDENCY_WORDS,
     TENDENCY_WORLDS,
-    WORN_READ,
     ammoItemId,
     armourItemId,
     consumableItemId,
     countCounter,
     materialItemId,
     weaponItemId,
-    wornFlag,
 } from './source.js';
 import { TREASURE_SETS } from './treasures.js';
+import { ARMOUR_WORN, HANDS, RINGS_WORN, WORN_COUNTERS, WORN_LAYOUTS, wornNames } from './worn.js';
 
 const items = (list: readonly DesItem[], category: string) =>
     list.map(([, id, label]) => ({ id, label, category }));
-const ids = (list: readonly DesItem[]) => list.map(([, id]) => id);
+const ids = (list: readonly DesItem[]) => list.map(([, id]) => ({ id }));
 
 /* the weapons, ammunition, armour and goods by catalogue id, with their names */
 const named = (list: readonly DesGear[], itemId: (id: number) => string) =>
@@ -37,14 +33,11 @@ const CONSUMABLES = named(DES_CONSUMABLES, consumableItemId);
 const MATERIALS = named(DES_MATERIALS, materialItemId);
 const COUNTED = [...AMMO, ...CONSUMABLES, ...MATERIALS];
 
-/* A gear grid draws only what's carried (or worn): a slot for each of some 1,800 items would
- * otherwise fill the panel with what the player doesn't have. One condition a slot, since the app
- * parses the whole catalogue when it opens the pack; the source states nothing carried and nothing
- * worn at the title, so the grids draw nothing then rather than every slot unknown. */
+/* A grid draws only what's carried: a slot for each of some 1,800 items would otherwise fill the panel with what the
+ * player doesn't have, by name. One condition a slot, since the app parses the whole catalogue when it opens the
+ * pack; every state lists what's carried, nothing at the title (source.ts), so no slot is left unknown and drawn. */
 const carriedSlots = (list: ReadonlyArray<{ id: string }>): CatalogueSlot[] =>
     list.map(({ id }) => ({ id, when: { has: id } }));
-const wornSlots = (list: ReadonlyArray<{ id: string }>): CatalogueSlot[] =>
-    list.map(({ id }) => ({ id, when: { flag: wornFlag(id) } }));
 
 const catalogue: Catalogue = {
     items: [
@@ -75,6 +68,7 @@ const catalogue: Catalogue = {
         { id: 'faith', label: 'Faith' },
         { id: 'luck', label: 'Luck' },
         ...TENDENCY_WORLDS.map(({ counter, name }) => ({ id: counter, label: name, display: TENDENCY_WORDS, amount: true as const })),
+        ...WORN_COUNTERS,
         /* how many of each consumable, material and ammunition is carried: its slot's ×N */
         ...COUNTED.map(({ id, label }) => ({ id: countCounter(id), label, amount: true as const })),
     ],
@@ -88,7 +82,8 @@ const catalogue: Catalogue = {
             kind: 'counters',
             id: 'character',
             title: 'Character',
-            counters: ['soulLevel', 'souls', 'hp', 'mp', 'stamina'],
+            /* the soul level and the souls head the page (counterRow) */
+            counters: ['hp', 'mp', 'stamina'],
         },
         {
             kind: 'counters',
@@ -98,24 +93,15 @@ const catalogue: Catalogue = {
         },
         /* as the pause menu's page of that name: nothing at the title, where no save is loaded */
         { kind: 'counters', id: 'world-tendency', title: 'World Tendency', counters: TENDENCY_WORLDS.map(w => w.counter), hideMissing: true },
-        { kind: 'slotGrid', id: 'in-hand', title: 'In Hand', columns: 4, slots: wornSlots([...WEAPONS, ...AMMO]) },
-        { kind: 'slotGrid', id: 'armour-worn', title: 'Armour Worn', columns: 4, slots: wornSlots(ARMOUR) },
-        {
-            /* a ring is drawn here only while one of the two ring slots holds it */
-            kind: 'slotGrid',
-            id: 'rings-worn',
-            title: 'Rings Worn',
-            columns: 2,
-            slots: DES_RINGS.map(([, id]) => ({ id, when: { flag: wornFlag(id) } })),
-        },
+        ...WORN_LAYOUTS,
         /* the inventory's tabs, in the game's order */
         { kind: 'slotGrid', id: 'consumables', title: 'Consumables', columns: 4, slots: carriedSlots(CONSUMABLES) },
         { kind: 'slotGrid', id: 'materials', title: 'Upgrade Materials', columns: 4, slots: carriedSlots(MATERIALS) },
-        { kind: 'slotGrid', id: 'keys', title: 'Key Items', columns: 4, slots: ids(DES_KEYS) },
+        { kind: 'slotGrid', id: 'keys', title: 'Key Items', columns: 4, slots: carriedSlots(ids(DES_KEYS)) },
         { kind: 'slotGrid', id: 'weapons', title: 'Weapons', columns: 4, slots: carriedSlots(WEAPONS) },
         { kind: 'slotGrid', id: 'ammo', title: 'Ammunition', columns: 4, slots: carriedSlots(AMMO) },
         { kind: 'slotGrid', id: 'armour', title: 'Armour', columns: 4, slots: carriedSlots(ARMOUR) },
-        { kind: 'slotGrid', id: 'rings', title: 'Rings', columns: 4, slots: ids(DES_RINGS) },
+        { kind: 'slotGrid', id: 'rings', title: 'Rings', columns: 4, slots: carriedSlots(ids(DES_RINGS)) },
     ],
     missions: [],
     collectibles: [],
@@ -129,36 +115,17 @@ const catalogue: Catalogue = {
     ],
 };
 
-/* the rings worn, by name (a ring the catalogue lacks by its id), once the state reads them:
- * without the equipment the flags aren't there */
-const RING_FLAGS = new Set(DES_RINGS.map(([, id]) => wornFlag(id)));
-const isRingFlag = (k: string) => RING_FLAGS.has(k) || k.startsWith(WORN_UNNAMED);
-
-function ringsWorn(state: GameState): string[] {
-    const read = Object.keys(state.flags).filter(k => k.startsWith('worn-') && isRingFlag(k));
-    if (read.length === 0) return [];
-    const worn = [
-        ...DES_RINGS.filter(([, id]) => state.flags[wornFlag(id)]).map(([, , name]) => name),
-        ...read.filter(k => k.startsWith(WORN_UNNAMED) && state.flags[k]).map(k => `ring #${k.slice(WORN_UNNAMED.length)}`),
-    ];
-    return [worn.length > 0 ? `Wearing ${worn.join(' and ')}` : 'Wearing no ring'];
-}
-
-/* the weapons and ammunition in hand, and the armour worn, by name (one the catalogue lacks by its
- * id), once the state reads them: without the worn group the flags aren't there */
+/* what's in hand and worn, by name, once the state reads it */
 function gearWorn(state: GameState): string[] {
-    const worn = (list: ReadonlyArray<{ id: string; label: string }>, unnamed: string, noun: string) => [
-        ...list.filter(({ id }) => state.flags[wornFlag(id)]).map(({ label }) => label),
-        ...Object.keys(state.flags)
-            .filter(k => k.startsWith(unnamed) && state.flags[k])
-            .map(k => `${noun} #${k.slice(unnamed.length)}`),
-    ];
-    if (!state.flags[WORN_READ]) return [];
-    const hands = worn([...WEAPONS, ...AMMO], WORN_UNNAMED_WEAPON, 'weapon');
-    const armour = worn(ARMOUR, WORN_UNNAMED_ARMOUR, 'armour');
+    const line = (kind: typeof HANDS, none: string, some: (held: Array<{ slot: string; name: string }>) => string) => {
+        const held = wornNames(kind, state);
+        if (held === undefined) return [];
+        return [held.length > 0 ? some(held) : none];
+    };
     return [
-        hands.length > 0 ? `In hand: ${hands.join(', ')}` : 'Nothing in hand',
-        armour.length > 0 ? `Armour: ${armour.join(', ')}` : 'No armour',
+        ...line(HANDS, 'Nothing in hand', held => `In hand: ${held.map(h => `${h.name} (${h.slot})`).join(', ')}`),
+        ...line(ARMOUR_WORN, 'No armour', held => `Armour: ${held.map(h => h.name).join(', ')}`),
+        ...line(RINGS_WORN, 'Wearing no ring', held => `Wearing ${held.map(h => h.name).join(' and ')}`),
     ];
 }
 
@@ -184,7 +151,6 @@ function describeState(state: GameState): string[] {
         ...(c['hp'] !== undefined && c['hpMax'] !== undefined ? [`${c['hp']}/${c['hpMax']} HP`] : []),
         ...worldTendencies(c),
         ...gearWorn(state),
-        ...ringsWorn(state),
     ];
 }
 

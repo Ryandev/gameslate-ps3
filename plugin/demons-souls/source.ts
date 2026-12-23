@@ -6,7 +6,6 @@ import {
     BLOCK_TOC,
     BLOCK_TOC_SLOT,
     ARMOUR_SLOTS,
-    BARE_ARMOUR,
     CATEGORY,
     CHARACTER_PATH,
     CHARACTER_ROOT,
@@ -14,7 +13,6 @@ import {
     CUTSCENE_ROOT,
     CUTSCENE_SLOTS,
     DEMON_FLAG,
-    EMPTY_HAND,
     EQUIP,
     FLAGS_AREA,
     FLAGS_BYTES,
@@ -45,6 +43,7 @@ import { DES_KEYS, DES_RINGS, type DesItem } from './items.js';
 import { treasureFlags } from './treasures.js';
 import { DES_BOSSES, beatenFlag } from './manual.js';
 import { DES_MENUS, areaToPlace } from './places.js';
+import { ARMOUR_WORN, HANDS, RINGS_WORN, wornState, type DesWorn } from './worn.js';
 
 export const DES_GAME_ID = 'demons-souls';
 /** The European disc, version 01.00, no update installed: TITLE_ID.APP_VER as the core reads them. */
@@ -75,11 +74,8 @@ export interface DesRecord {
 /** What the player carries: the inventory's records in use (null while the inventory isn't set
  * up, its pointer still 0), and the ids in the equipment slots: the rings (NO_ITEM for none), the
  * hands and ammunition (WEAPON_SLOTS' order) and the armour (ARMOUR_SLOTS'). */
-export interface DesCarried {
+export interface DesCarried extends DesWorn {
     readonly records: readonly DesRecord[] | null;
-    readonly rings: readonly [number, number];
-    readonly weapons: readonly number[];
-    readonly armour: readonly number[];
 }
 
 /** Where the player's character stands (y is up) and its turn about the vertical, in radians. */
@@ -377,17 +373,13 @@ export const TENDENCY_WORLDS = [
     { area: 5, counter: 'valleyTendency', name: 'Valley of Defilement' },
 ] as const;
 
-/** The palace's top byte: the one world open from the start. */
-const PALACE = 2;
-
-/* the other worlds are named only once the palace's first demon is beaten, which opens them (DES-17): left out
- * of the state, not only off the page, so the AI isn't told of them either */
-function tendencyCounters(tendency: Bytes, tracked: ReadonlySet<DesEvidenceGroup>, worldsOpen: boolean): Record<string, number> {
+/* all five from the start, as the game's own page names them (run des28; DES-17) */
+function tendencyCounters(tendency: Bytes, tracked: ReadonlySet<DesEvidenceGroup>): Record<string, number> {
     const level = (counter: string, at: number): Array<[string, number]> => {
         const value = tendencyLevel(tendency.readFloatBE(at));
         return value === undefined ? [] : [[counter, value]];
     };
-    const worlds = tracked.has('world-tendency') ? TENDENCY_WORLDS.filter(w => worldsOpen || w.area === PALACE) : [];
+    const worlds = tracked.has('world-tendency') ? TENDENCY_WORLDS : [];
     return Object.fromEntries([
         ...(tracked.has('character-tendency') ? level('characterTendency', TENDENCY.character) : []),
         ...worlds.flatMap(w => level(w.counter, TENDENCY.worlds + (w.area - 1) * TENDENCY_STRIDE)),
@@ -419,22 +411,18 @@ export interface DesNamed {
     readonly name: string;
     /* `inventory`: the rings and key items; `gear`: the rest, with their counts */
     readonly group: 'inventory' | 'gear';
-    /* weapons, ammunition and armour can be worn: they get a worn flag while carried */
-    readonly wearable: boolean;
     /* consumables, materials and ammunition come in numbers: a counter holds how many */
     readonly counted: boolean;
 }
 
 const named = (list: readonly DesItem[]): Array<[number, DesNamed]> =>
-    list.map(([id, itemId, name]) => [id, { itemId, name, group: 'inventory', wearable: false, counted: false }]);
+    list.map(([id, itemId, name]) => [id, { itemId, name, group: 'inventory', counted: false }]);
 const gear = (
     list: readonly DesGear[],
     itemId: (id: number) => string,
-    { wearable, counted }: { wearable: boolean; counted: boolean },
+    counted: boolean,
 ): Array<[number, DesNamed]> =>
-    list.map(([id, name]) => [id, { itemId: itemId(id), name, group: 'gear', wearable, counted }]);
-const WORN = { wearable: true, counted: false };
-const COUNTED = { wearable: false, counted: true };
+    list.map(([id, name]) => [id, { itemId: itemId(id), name, group: 'gear', counted }]);
 
 /** The catalogue's id for a weapon, a shield, a catalyst or a talisman; for arrows and bolts; for
  * armour; for consumables; for upgrade materials. */
@@ -449,30 +437,20 @@ export const materialItemId = (id: number) => `material-${id}`;
 export const DES_NAMED: ReadonlyMap<number, ReadonlyMap<number, DesNamed>> = new Map([
     [
         CATEGORY.weapon,
-        new Map([...gear(DES_WEAPONS, weaponItemId, WORN), ...gear(DES_AMMO, ammoItemId, { wearable: true, counted: true })]),
+        new Map([...gear(DES_WEAPONS, weaponItemId, false), ...gear(DES_AMMO, ammoItemId, true)]),
     ],
-    [CATEGORY.armour, new Map(gear(DES_ARMOUR, armourItemId, WORN))],
+    [CATEGORY.armour, new Map(gear(DES_ARMOUR, armourItemId, false))],
     [CATEGORY.ring, new Map(named(DES_RINGS))],
     [
         CATEGORY.goods,
         new Map([
             ...named(DES_KEYS),
-            ...gear(DES_CONSUMABLES, consumableItemId, COUNTED),
-            ...gear(DES_MATERIALS, materialItemId, COUNTED),
+            ...gear(DES_CONSUMABLES, consumableItemId, true),
+            ...gear(DES_MATERIALS, materialItemId, true),
         ]),
     ],
 ]);
 
-/** The flag a ring, weapon, ammunition or armour worn sets: `worn-<its catalogue id>`. */
-export const wornFlag = (itemId: string) => `worn-${itemId}`;
-/** The flag a worn ring the catalogue doesn't name sets, with the game's id: `worn-unnamed-ring-<id>`. */
-export const WORN_UNNAMED = 'worn-unnamed-ring-';
-/** The same for a weapon or ammunition, and for armour, worn. */
-export const WORN_UNNAMED_WEAPON = 'worn-unnamed-weapon-';
-export const WORN_UNNAMED_ARMOUR = 'worn-unnamed-armour-';
-/** Set while the hands', ammunition's and armour's slots are read with what's carried (the worn
- * group): the AI's "Nothing in hand" waits on it, since the rings' worn flags say nothing of them. */
-export const WORN_READ = 'gear-worn-read';
 /** The counter holding how many of a consumable, a material or an ammunition are carried. */
 export const countCounter = (itemId: string) => `count-${itemId}`;
 
@@ -499,45 +477,6 @@ function heldCounts(records: readonly DesRecord[]): Record<string, number> {
     return out;
 }
 
-/* every ring's worn flag: true for the ids in the two ring slots; a slot's id the catalogue
- * doesn't name is kept as its number, never dropped (fail-loud.md, "The game's own value") */
-function ringFlags(carried: DesCarried): Record<string, boolean> {
-    const worn = new Set(carried.rings);
-    const flags: Record<string, boolean> = Object.fromEntries(
-        DES_RINGS.map(([id, itemId]) => [wornFlag(itemId), worn.has(id)]),
-    );
-    const rings = DES_NAMED.get(CATEGORY.ring);
-    for (const id of worn) if (id !== NO_ITEM && !rings?.has(id)) flags[`${WORN_UNNAMED}${id}`] = true;
-    return flags;
-}
-
-/* every wearable's worn flag, false: nothing is worn at the title or before the inventory is set
- * up (a worn grid is one flag a slot, and a flag left out would draw some 1,700 slots not tracked) */
-const WEARABLE_FLAGS: readonly string[] = [...DES_NAMED.values()].flatMap(m =>
-    [...m.values()].filter(i => i.wearable).map(i => wornFlag(i.itemId)),
-);
-const noneWorn = (): Record<string, boolean> => Object.fromEntries(WEARABLE_FLAGS.map(k => [k, false]));
-
-/* every weapon's, ammunition's and armour's worn flag: true while a slot holds it; an empty slot (no item, the bare fists, a bare armour id) wears
- * nothing, and an id the catalogue doesn't name is kept as its number */
-function gearFlags(carried: DesCarried): Record<string, boolean> {
-    const flags = noneWorn();
-    const slots = [
-        { ids: carried.weapons, category: CATEGORY.weapon, unnamed: WORN_UNNAMED_WEAPON, empty: (id: number) => id === EMPTY_HAND },
-        { ids: carried.armour, category: CATEGORY.armour, unnamed: WORN_UNNAMED_ARMOUR, empty: (id: number) => BARE_ARMOUR.has(id) },
-    ];
-    const worn = new Set<string>();
-    for (const { ids, category, unnamed, empty } of slots)
-        for (const id of ids) {
-            if (id === NO_ITEM || empty(id)) continue;
-            const item = DES_NAMED.get(category)?.get(id);
-            if (item) worn.add(item.itemId);
-            else flags[`${unnamed}${id}`] = true;
-        }
-    for (const itemId of worn) flags[wornFlag(itemId)] = true;
-    return flags;
-}
-
 /* every catalogue id each listing group names */
 const UNREAD_IDS: ReadonlyArray<readonly ['inventory' | 'gear', readonly string[]]> = (['inventory', 'gear'] as const).map(
     group => [group, [...DES_NAMED.values()].flatMap(m => [...m.values()].filter(i => i.group === group).map(i => i.itemId))] as const,
@@ -550,39 +489,39 @@ interface CarriedState {
     inventoryUnread?: string[];
 }
 
-/* The title, and a world before the inventory is set up: no character's gear is loaded, so the
- * gear is nothing carried and nothing worn (the gear grids, one condition a slot over some 1,800
- * items, then draw nothing rather than every slot not tracked); the rings and key items, whose
- * grids show every slot, are unread. Gear left untracked stays out: unknown. */
+/* The title, and a world before the inventory is set up: no character's things are loaded, so nothing is
+ * carried (the grids, one condition a slot over some 1,800 items, then draw nothing rather than every slot not
+ * tracked). A group left untracked is unread. */
 function nothingCarried(tracked: ReadonlySet<DesEvidenceGroup>): CarriedState {
-    if (!tracked.has('gear')) return { flags: {}, counters: {} };
-    const unread = UNREAD_IDS.filter(([group]) => group !== 'gear').flatMap(([, ids]) => ids);
-    return { flags: tracked.has('worn') ? noneWorn() : {}, counters: {}, inventory: [], inventoryUnread: unread };
+    return tracked.has('inventory') || tracked.has('gear') ? { flags: {}, counters: {}, ...listed([], tracked) } : { flags: {}, counters: {} };
 }
 
-/* what the inventory and the equipment give the state, for the groups tracked */
-function carriedState(carried: DesCarried, tracked: ReadonlySet<DesEvidenceGroup>): CarriedState {
-    const flags: Record<string, boolean> = tracked.has('equipment') ? ringFlags(carried) : {};
-    const records = carried.records;
-    const gearTracked = tracked.has('gear');
-    if (records === null) {
-        const none = nothingCarried(tracked);
-        return { ...none, flags: { ...flags, ...none.flags } };
-    }
-    const held = heldItems(records, tracked);
-    if (gearTracked && tracked.has('worn')) {
-        Object.assign(flags, gearFlags(carried));
-        flags[WORN_READ] = true;
-    }
-    const listed = tracked.has('inventory') || gearTracked;
-    if (!listed) return { flags, counters: {} };
-    /* a group left out while the other lists the inventory: its items are unread, not missing */
+/* the items listed, and those of a group left out while the other lists the inventory: unread, not missing */
+function listed(held: readonly DesNamed[], tracked: ReadonlySet<DesEvidenceGroup>): Pick<CarriedState, 'inventory' | 'inventoryUnread'> {
     const unread = UNREAD_IDS.filter(([group]) => !tracked.has(group)).flatMap(([, ids]) => ids);
+    return { inventory: held.map(item => item.itemId), ...(unread.length > 0 ? { inventoryUnread: unread } : {}) };
+}
+
+/* what the inventory and the equipment give the state, for the groups tracked. The equipment's slots are read
+ * only with an inventory: before it's set up they hold no one's */
+function carriedState(carried: DesCarried, tracked: ReadonlySet<DesEvidenceGroup>): CarriedState {
+    const records = carried.records;
+    if (records === null) return nothingCarried(tracked);
+    const kinds = [
+        ...(tracked.has('gear') && tracked.has('worn') ? [HANDS, ARMOUR_WORN] : []),
+        ...(tracked.has('equipment') ? [RINGS_WORN] : []),
+    ];
+    const flags: Record<string, boolean> = {};
+    const counts: Record<string, number> = tracked.has('gear') ? heldCounts(records) : {};
+    for (const kind of kinds) {
+        const worn = wornState(kind, carried);
+        Object.assign(flags, worn.flags);
+        Object.assign(counts, worn.counters);
+    }
     return {
         flags,
-        counters: gearTracked ? heldCounts(records) : {},
-        inventory: held.map(item => item.itemId),
-        ...(unread.length > 0 ? { inventoryUnread: unread } : {}),
+        counters: counts,
+        ...(tracked.has('inventory') || tracked.has('gear') ? listed(heldItems(records, tracked), tracked) : {}),
     };
 }
 
@@ -629,7 +568,7 @@ export function desState(
     const flags = tracked.has('demons') ? { ...carried.flags, ...demonFlags(raw.eventFlags) } : carried.flags;
     const c = {
         ...counters(raw.pgd, tracked),
-        ...(raw.tendency ? tendencyCounters(raw.tendency, tracked, flags[beatenFlag('phalanx')] === true) : {}),
+        ...(raw.tendency ? tendencyCounters(raw.tendency, tracked) : {}),
         ...counts,
     };
     const loading = raw.stand === null || raw.cutscene === null;
