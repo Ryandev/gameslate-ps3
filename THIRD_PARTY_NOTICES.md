@@ -11,11 +11,12 @@ derived file starts with `/*! Derived from <repo> (<licence>, <copyright>) */`.
 with no licence, is never ported (`.claude/rules/data-licensing.md`).
 
 No code is derived from another project yet. Soulbrandt (MIT, its own code only) is followed for
-facts (addresses), which need no notice.
+facts (addresses, object layouts, the tendency bands), which need no notice.
 
 ## DemonSave-PS3
 
-https://github.com/jij3x/DemonSave-PS3 — followed for facts (a save layout), and the source of
+https://github.com/jij3x/DemonSave-PS3 — followed for facts (a save layout: the addresses, and
+`tools/ps3-headless/ds-save-fields.mjs`), and the source of
 `plugin/demons-souls/items.ts`: the ring and key-item ids and their names, from its
 `data/rings.json` and `data/goods.json`; and of `plugin/demons-souls/gear.ts`: the weapon,
 ammunition, armour, consumable and upgrade-material ids and their names, from its

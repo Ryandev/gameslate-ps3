@@ -15,7 +15,7 @@ describe("the Demon's Souls pack", () => {
     it('DES-03: still lists the counters the state leaves out, so the app draws them not tracked', () => {
         const raw = readDesRaw(fakeDesMemory(fakeDesGuest()));
         if (!raw) throw new Error('no read');
-        const state = desState(raw, 1);
+        const state = desState(raw, 1, new Set(['souls', 'hp']));
         const listed = desPack.catalogue.inventoryLayouts.flatMap(l =>
             l.kind === 'counters' ? layoutCounterIds(l, state) : [],
         );
@@ -39,13 +39,14 @@ describe('the README', () => {
             expect(found, String(topic)).toHaveLength(1);
             return found[0] ?? '';
         };
-        expect(item(/^\*\*Loading, cutscenes and the in-game menu/)).toMatch(/read as play/);
+        expect(item(/^\*\*Loading screens/)).toMatch(/read as play/);
+        expect(item(/^\*\*The in-game menu/)).toMatch(/reads as play/);
         expect(item(/^\*\*Two areas/)).toMatch(/not tracked yet/);
         expect(item(/^\*\*HP's maximum in soul form/)).toMatch(/\(untested\)/);
         expect(item(/^\*\*Items left in storage/)).toMatch(/not carried/);
         expect(item(/^\*\*Most item names/)).toMatch(/\(untested\)/);
         expect(item(/^\*\*Demons beaten/)).toMatch(/\(untested\)/);
-        expect(items).toHaveLength(6);
+        expect(items).toHaveLength(7);
     });
 });
 
@@ -63,7 +64,7 @@ describe('describeState', () => {
     const state = (
         locationId: string,
         counters?: Record<string, number>,
-        phase: 'title' | 'in_stage' = 'in_stage',
+        phase: GameState['phase'] = 'in_stage',
         flags: Record<string, boolean> = {},
     ) => ({
         phase,
@@ -88,6 +89,11 @@ describe('describeState', () => {
         expect(desPack.describeState?.(state('elsewhere'))).toEqual(['In an area not tracked yet']));
     it('says the title outside a world', () =>
         expect(desPack.describeState?.(state('menus', undefined, 'title'))).toEqual(['At the title screen']));
+    it.each([
+        ['cutscene', 'A cutscene is playing'],
+        ['loading', 'Another area is loading'],
+    ] as const)('DES-15: says when the phase is %s', (phase, line) =>
+        expect(desPack.describeState?.(state('tutorial', undefined, phase))).toEqual(['In Tutorial', line]));
     it('DES-07: names the rings worn, from the state the source decodes', () => {
         const raw = readDesRaw(fakeDesMemory(fakeDesGuest({ area: 0x01000000, rings: [113, 100] })));
         if (!raw) throw new Error('no read');
@@ -224,6 +230,7 @@ describe('DES-08, DES-09: the gear grids', () => {
     it('tells the AI what is in hand and the armour worn, by name', () =>
         expect(desPack.describeState?.(ownState())).toEqual([
             'In Tutorial',
+            'Soul level 15',
             '4321 souls',
             '480/520 HP',
             "In hand: Broadsword, Short Spear, Soldier's Shield, Bolt",
@@ -236,16 +243,17 @@ describe('DES-08, DES-09: the gear grids', () => {
             desPack.describeState?.(
                 ownState({ weapons: [100300, 100300, 100300, 100300, NO_ITEM, NO_ITEM], armour: [101700, 201700, 301500, 401500] }),
             ),
-        ).toEqual(['In Tutorial', '4321 souls', '480/520 HP', 'Nothing in hand', 'No armour', 'Wearing no ring']));
+        ).toEqual(['In Tutorial', 'Soul level 15', '4321 souls', '480/520 HP', 'Nothing in hand', 'No armour', 'Wearing no ring']));
 
     it('names to the AI a worn weapon or armour the catalogue lacks by its id', () =>
         expect(
             desPack.describeState?.(ownState({ weapons: [21101, 100300, 100300, 100300, NO_ITEM, NO_ITEM], armour: [190000, 201700, 301500, 401500] })),
-        ).toEqual(['In Tutorial', '4321 souls', '480/520 HP', 'In hand: weapon #21101', 'Armour: armour #190000', 'Wearing no ring']));
+        ).toEqual(['In Tutorial', 'Soul level 15', '4321 souls', '480/520 HP', 'In hand: weapon #21101', 'Armour: armour #190000', 'Wearing no ring']));
 
     it('says nothing of the hands or armour while the gear is not read', () =>
         expect(desPack.describeState?.(ownState({ pointers: [[FAKE_DES.PGD_AT + INVENTORY_RECORDS, 0]] }))).toEqual([
             'In Tutorial',
+            'Soul level 15',
             '4321 souls',
             '480/520 HP',
             'Wearing no ring',

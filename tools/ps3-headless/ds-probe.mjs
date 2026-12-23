@@ -2,11 +2,18 @@
 // Spawns argv, then serves commands written to <fifo>, one per line:
 //   snap <dir>                     every allocated guest page outside RSX memory, as <dir>/<guest hex>.bin
 //   peek <out> <guest hex> <len>   raw bytes of one guest range
+//   trace <out.jsonl> <spec> <hz>  every expression in <spec> ("<label> <expr>" a line, ds-expr.mjs), that many
+//                                  times a second, a JSON line each with the time; null for a chain not set
+//   dump <dir> <ms> <count> <guest hex>:<bytes>...  the ranges read again and again, <dir>/<n>-<guest hex>.bin and
+//                                  <dir>/times.txt: what differs between two moments too close for a snap
+//   untrace                        ends the trace
 // The guest's writable view is found as the core finds it (ps3-memory.ts): the ELF header at a
 // 4 GiB step + 0x10000 in a shared mapping, the higher of the two views.
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import readline from 'node:readline';
+import { clearInterval, setInterval } from 'node:timers';
+import { readExpr } from './ds-expr.mjs';
 
 const [fifo, ...cmd] = process.argv.slice(2);
 const child = spawn(cmd[0], cmd.slice(1), { stdio: 'inherit' });
@@ -100,16 +107,79 @@ function peek(out, addr, len) {
     if (!(n > 0 && n <= PEEK_MAX) || at + BigInt(n) > 0x100000000n) throw new Error(`peek ${addr} ${len} leaves the guest`);
     const { fd, base } = findGuest();
     const b = readAt(fd, Number(base + at), n);
-    if (!b) { fs.closeSync(fd); throw new Error(`peek ${addr} ${len}: unreadable`); }
+    if (!b || b.length < n) { fs.closeSync(fd); throw new Error(`peek ${addr} ${len}: ${b?.length ?? 0} bytes readable`); }
     fs.writeFileSync(out, b);
     fs.closeSync(fd);
 }
+function dump(dir, ms, count, ranges) {
+    const parsed = ranges.map(r => r.split(':'));
+    if (!(Number(ms) >= 100 && Number(count) > 0 && Number(count) <= 60) || parsed.length === 0) throw new Error('dump <dir> <ms> <count> <hex:bytes>...');
+    fs.mkdirSync(dir);
+    let n = 0;
+    const timer = setInterval(() => {
+        try {
+            fs.appendFileSync(`${dir}/times.txt`, `${n} ${Date.now() / 1000}\n`);
+            for (const [at, len] of parsed) peek(`${dir}/${String(n).padStart(2, '0')}-${at}.bin`, at, len);
+        } catch (e) {
+            /* the reads stop and say why: a dump with holes isn't evidence */
+            fs.writeFileSync(`${dir}/error.txt`, String(e?.stack ?? e));
+            clearInterval(timer);
+        }
+        if (++n >= Number(count)) clearInterval(timer);
+    }, Number(ms));
+}
+/* a chain not set, as against a mistake in the spec, which stops the trace */
+class Unset extends Error {}
+let tracing = null;
+function untrace() {
+    if (!tracing) return;
+    clearInterval(tracing.timer);
+    fs.closeSync(tracing.fd);
+    fs.closeSync(tracing.out);
+    tracing = null;
+}
+function trace(outFile, specFile, hz) {
+    untrace();
+    const spec = fs.readFileSync(specFile, 'utf8').split('\n').map(l => l.replace(/#.*/, '').trim()).filter(Boolean)
+        .map(l => l.split(/\s+/));
+    if (!(Number(hz) > 0 && Number(hz) <= 60)) throw new Error(`trace at ${hz} a second`);
+    /* every expression is read once on zeros first, so a mistyped one fails here, not as a null all run long */
+    for (const [label, expr] of spec) {
+        if (!expr) throw new Error(`${label}: no expression`);
+        readExpr(expr, (_, n) => Buffer.alloc(n));
+    }
+    const { fd, base } = findGuest();
+    const bytes = (addr, n) => {
+        if (addr < 0x10000 || addr + n > 0x100000000) throw new Unset('outside the guest');
+        const b = readAt(fd, Number(base + BigInt(addr)), n);
+        if (!b || b.length < n) throw new Unset('unmapped');
+        return b;
+    };
+    const out = fs.openSync(outFile, 'wx');
+    const timer = setInterval(() => {
+        const row = { t: Date.now() / 1000 };
+        for (const [label, expr] of spec) {
+            try {
+                row[label] = readExpr(expr, bytes).values;
+            } catch (e) {
+                if (!(e instanceof Unset)) throw e;
+                /* a pointer on the way isn't set, or its page isn't mapped: the trace shows when */
+                row[label] = null;
+            }
+        }
+        fs.writeSync(out, `${JSON.stringify(row)}\n`);
+    }, 1000 / Number(hz));
+    tracing = { timer, fd, out };
+}
 function run(line) {
     const [op, ...a] = line.trim().split(/\s+/);
-    const out = op === 'snap' ? `${a[0]}/done` : a[0];
+    const out = op === 'snap' ? `${a[0]}/done` : (a[0] ?? 'untrace');
     try {
         if (op === 'snap') snap(a[0]);
         else if (op === 'peek') peek(a[0], a[1], a[2]);
+        else if (op === 'trace') trace(a[0], a[1], a[2]);
+        else if (op === 'dump') dump(a[0], a[1], a[2], a.slice(3));
+        else if (op === 'untrace') untrace();
         else throw new Error(`unknown op ${op}`);
         if (op === 'snap') fs.writeFileSync(out, 'ok\n');
     } catch (e) { fs.writeFileSync(`${out}.err`, String(e?.stack ?? e)); }

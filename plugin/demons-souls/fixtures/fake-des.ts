@@ -2,6 +2,11 @@ import { Bytes } from '@gameslate/sdk';
 import type { GameMemory } from '@gameslate/sdk/plugin';
 import {
     ARMOUR_SLOTS,
+    CHARACTER_PATH,
+    CHARACTER_ROOT,
+    CUTSCENE_BYTES,
+    CUTSCENE_ROOT,
+    CUTSCENE_SLOTS,
     EMPTY_HAND,
     EQUIP,
     FLAGS_AREA,
@@ -17,6 +22,13 @@ import {
     PGD_ROOT,
     PGD_ROOT_OFFSET,
     STAT_STRIDE,
+    TENDENCY,
+    TENDENCY_AREAS,
+    TENDENCY_BYTES,
+    TENDENCY_OFFSET,
+    TENDENCY_STRIDE,
+    TRANSFORM,
+    TRANSFORM_BYTES,
     WEAPON_SLOTS,
 } from '../addresses.js';
 
@@ -51,6 +63,15 @@ export interface FakeDes {
     eventFlags?: readonly number[];
     /** leaves the event flags unmapped */
     noEventFlags?: boolean;
+    /** where the character stands: x, y (up), z, and its turn in radians */
+    stand?: readonly [number, number, number, number];
+    /** which of the four cutscene slots plays one */
+    cutsceneSlot?: number;
+    /** a world loading: no character and no cutscene player */
+    loading?: boolean;
+    /** the character's tendency, then the seven areas' in use (their own copies lie at the
+     * other end of the scale) */
+    tendency?: readonly [number, readonly number[]];
     /** overrides a chain's pointer: [address, value] */
     pointers?: ReadonlyArray<readonly [number, number]>;
 }
@@ -61,6 +82,13 @@ const FLAGS = 0x30100000;
 const PGD_HOLDER = 0x30200000;
 const PGD_AT = 0x30200800;
 const RECORDS_AT = 0x30400000;
+const TENDENCY_AT = 0x30600000;
+const CHARACTER_MANAGER = 0x30700000;
+const CHARACTER_AT = 0x30701000;
+const MOVEMENT_AT = 0x30702000;
+const TRANSFORM_AT = 0x30703000;
+const CUTSCENE_AT = 0x30800000;
+const CUTSCENE_PLAYING = 0x30801000;
 
 /** guest address → byte, only where a test wrote */
 export type FakeGuest = Map<number, number>;
@@ -69,6 +97,38 @@ function setWord(mem: FakeGuest, at: number, value: number) {
     const b = new DataView(new ArrayBuffer(4));
     b.setUint32(0, value >>> 0);
     for (let i = 0; i < 4; i++) mem.set(at + i, b.getUint8(i));
+}
+
+function setFloat(mem: FakeGuest, at: number, value: number) {
+    const b = new DataView(new ArrayBuffer(4));
+    b.setFloat32(0, value);
+    setWord(mem, at, b.getUint32(0));
+}
+
+/* the character, the cutscene player and the tendencies */
+function setWorld(mem: FakeGuest, f: FakeDes) {
+    setWord(mem, PGD_HOLDER + TENDENCY_OFFSET, TENDENCY_AT);
+    const [character, areas] = f.tendency ?? [0, []];
+    /* the player's own copies too, past what the pack reads; the words between values are never read */
+    for (let i = 0; i < TENDENCY_BYTES + TENDENCY_AREAS * TENDENCY_STRIDE; i += 4) setFloat(mem, TENDENCY_AT + i, 200);
+    setFloat(mem, TENDENCY_AT + TENDENCY.character, character);
+    Array.from({ length: TENDENCY_AREAS }, (_, i) => areas[i] ?? 0).forEach((v, i) => {
+        setFloat(mem, TENDENCY_AT + TENDENCY.worlds + i * TENDENCY_STRIDE, v);
+        setFloat(mem, TENDENCY_AT + TENDENCY_BYTES + i * TENDENCY_STRIDE, v > 0 ? -200 : 200);
+    });
+    const chain = [CHARACTER_MANAGER, CHARACTER_AT, MOVEMENT_AT, TRANSFORM_AT];
+    setWord(mem, CHARACTER_ROOT, f.loading ? 0 : CHARACTER_MANAGER);
+    CHARACTER_PATH.forEach((offset, i) => setWord(mem, (chain[i] ?? 0) + offset, chain[i + 1] ?? 0));
+    for (let i = 0; i < TRANSFORM_BYTES; i += 4) setWord(mem, TRANSFORM_AT + i, 0);
+    const [x, y, z, yaw] = f.stand ?? [3, 40, -7, 0];
+    setFloat(mem, TRANSFORM_AT + TRANSFORM.x, x);
+    setFloat(mem, TRANSFORM_AT + TRANSFORM.y, y);
+    setFloat(mem, TRANSFORM_AT + TRANSFORM.z, z);
+    setFloat(mem, TRANSFORM_AT + TRANSFORM.yaw, yaw);
+    setWord(mem, CUTSCENE_ROOT, f.loading ? 0 : CUTSCENE_AT);
+    /* the words between the slots are never 0, so a test sees which the decoder reads */
+    for (let i = 0; i < CUTSCENE_BYTES; i += 4) setWord(mem, CUTSCENE_AT + i, 1);
+    CUTSCENE_SLOTS.forEach((slot, i) => setWord(mem, CUTSCENE_AT + slot, i === f.cutsceneSlot ? CUTSCENE_PLAYING : 0));
 }
 
 export function fakeDesGuest(f: FakeDes = {}): FakeGuest {
@@ -123,12 +183,13 @@ export function fakeDesGuest(f: FakeDes = {}): FakeGuest {
         if (r === undefined || r === 'empty') setWord(mem, at, NO_ITEM);
         else r.forEach((word, k) => setWord(mem, at + k * 4, word));
     }
+    setWorld(mem, f);
     for (const [at, value] of f.pointers ?? []) setWord(mem, at, value);
     return mem;
 }
 
 /** The addresses a test can point a chain at. */
-export const FAKE_DES = { TOC, FLAGS_SLOT_TARGET, FLAGS, PGD_HOLDER, PGD_AT, RECORDS_AT } as const;
+export const FAKE_DES = { TOC, FLAGS_SLOT_TARGET, FLAGS, PGD_HOLDER, PGD_AT, RECORDS_AT, TENDENCY_AT, CHARACTER_MANAGER, CHARACTER_AT, MOVEMENT_AT, TRANSFORM_AT, CUTSCENE_AT } as const;
 
 /**
  * GameMemory over a fake guest: a read touching a byte no test wrote reads as unmapped (null),

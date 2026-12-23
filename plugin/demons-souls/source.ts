@@ -5,6 +5,11 @@ import {
     ARMOUR_SLOTS,
     BARE_ARMOUR,
     CATEGORY,
+    CHARACTER_PATH,
+    CHARACTER_ROOT,
+    CUTSCENE_BYTES,
+    CUTSCENE_ROOT,
+    CUTSCENE_SLOTS,
     DEMON_FLAG,
     EMPTY_HAND,
     EQUIP,
@@ -23,6 +28,12 @@ import {
     PGD_ROOT,
     PGD_ROOT_OFFSET,
     STAT_STRIDE,
+    TENDENCY,
+    TENDENCY_BYTES,
+    TENDENCY_OFFSET,
+    TENDENCY_STRIDE,
+    TRANSFORM,
+    TRANSFORM_BYTES,
     WEAPON_SLOTS,
 } from './addresses.js';
 import { DES_TRACKED, type DesEvidenceGroup } from './evidence.js';
@@ -67,9 +78,19 @@ export interface DesCarried {
     readonly armour: readonly number[];
 }
 
+/** Where the player's character stands (y is up) and its turn about the vertical, in radians. */
+export interface DesStand {
+    readonly x: number;
+    readonly y: number;
+    readonly z: number;
+    readonly yaw: number;
+}
+
 /** At the title (the area word AREA_NONE: no world loaded), or in a world: its area word, the
- * event flags (FLAGS_BYTES), the player's game data block (PGD_BYTES from its start) and what
- * they carry. */
+ * event flags (FLAGS_BYTES), the player's game data block (PGD_BYTES from its start), what they
+ * carry, the tendencies (TENDENCY_BYTES; null while the group is off or they aren't set up), where they
+ * stand and whether a cutscene plays. The last two are null while a world loads: the game drops the
+ * character and the cutscene player, the area word still naming the world it leaves (run des09). */
 export type DesRaw =
     | { readonly kind: 'title' }
     | {
@@ -78,6 +99,9 @@ export type DesRaw =
           readonly eventFlags: Bytes;
           readonly pgd: Bytes;
           readonly carried: DesCarried;
+          readonly tendency: Bytes | null;
+          readonly stand: DesStand | null;
+          readonly cutscene: boolean | null;
       };
 
 const hex = (n: number) => `0x${n.toString(16)}`;
@@ -114,7 +138,7 @@ function readFlagManager(memory: GameMemory, miss: Miss): number | null {
     return pointerAt(memory, slot, 'the flag manager', miss);
 }
 
-function readPgd(memory: GameMemory, miss: Miss): { pgd: Bytes; carried: DesCarried } | null {
+function readPgd(memory: GameMemory, miss: Miss): { pgd: Bytes; carried: DesCarried; root: number } | null {
     const root = pointerAt(memory, PGD_ROOT, 'the game data root', missSoft);
     if (root === null) return null;
     const at = pointerAt(memory, root + PGD_ROOT_OFFSET, 'the game data', miss);
@@ -122,7 +146,67 @@ function readPgd(memory: GameMemory, miss: Miss): { pgd: Bytes; carried: DesCarr
     const pgd = memory.read(BigInt(at), PGD_BYTES) ?? miss('the game data block', at);
     if (pgd === null) return null;
     const carried = readCarried(memory, at, miss);
-    return carried === null ? null : { pgd, carried };
+    return carried === null ? null : { pgd, carried, root };
+}
+
+function readTendency(memory: GameMemory, root: number, miss: Miss): Bytes | null {
+    const at = pointerAt(memory, root + TENDENCY_OFFSET, 'the tendencies', miss);
+    return at === null ? null : (memory.read(BigInt(at), TENDENCY_BYTES) ?? miss('the tendency block', at));
+}
+
+type StandRead =
+    | { kind: 'read'; stand: DesStand }
+    /* a pointer on the way is 0: a world is loading */
+    | { kind: 'gone' }
+    | { kind: 'torn'; at: number; word: number | null };
+
+function followStand(memory: GameMemory): StandRead {
+    let at = CHARACTER_ROOT;
+    for (const offset of [...CHARACTER_PATH, 0]) {
+        const word = memory.read(BigInt(at), 4)?.readUInt32BE(0) ?? null;
+        if (word === 0) return { kind: 'gone' };
+        if (word === null || word < GUEST_MIN) return { kind: 'torn', at, word };
+        at = word + offset;
+    }
+    const b = memory.read(BigInt(at), TRANSFORM_BYTES);
+    if (b === null) return { kind: 'torn', at, word: null };
+    return {
+        kind: 'read',
+        stand: {
+            x: b.readFloatBE(TRANSFORM.x),
+            y: b.readFloatBE(TRANSFORM.y),
+            z: b.readFloatBE(TRANSFORM.z),
+            yaw: b.readFloatBE(TRANSFORM.yaw),
+        },
+    };
+}
+
+/* the game may free the character while its chain is read, so a chain that leads nowhere is followed once
+ * more from its root, which a load usually has cleared by then; still nowhere, the chain is taken as wrong */
+const STAND_TRIES = 2;
+
+function readStand(memory: GameMemory, miss: Miss): DesStand | null {
+    for (let attempt = 1; ; attempt++) {
+        const read = followStand(memory);
+        switch (read.kind) {
+            case 'read':
+                return read.stand;
+            case 'gone':
+                return null;
+            case 'torn':
+                if (attempt < STAND_TRIES) continue;
+                if (read.word === null) return miss('the character', read.at);
+                throw new Error(`demons-souls: the character at ${hex(read.at)} is ${hex(read.word)}, outside the guest`);
+        }
+    }
+}
+
+/* called once the area is read, so the executable is loaded and its roots are mapped */
+function readCutscene(memory: GameMemory, miss: Miss): boolean | null {
+    const player = pointerAt(memory, CUTSCENE_ROOT, 'the cutscene player', miss);
+    if (player === null) return null;
+    const b = memory.read(BigInt(player), CUTSCENE_BYTES) ?? miss('the cutscene slots', player);
+    return b === null ? null : CUTSCENE_SLOTS.some(slot => b.readUInt32BE(slot) !== 0);
 }
 
 /* records are read a page at a time, until as many in use as the count says are found */
@@ -190,7 +274,7 @@ function readCarried(memory: GameMemory, pgd: number, miss: Miss): DesCarried | 
  * executable not loaded). A page missing under a set pointer asks the core for the mappings
  * again, and throws if it's still missing.
  */
-export function readDesRaw(memory: GameMemory): DesRaw | null {
+export function readDesRaw(memory: GameMemory, tracked: ReadonlySet<DesEvidenceGroup> = DES_TRACKED): DesRaw | null {
     const read = (miss: Miss): DesRaw | null => {
         const manager = readFlagManager(memory, miss);
         if (manager === null) return null;
@@ -201,10 +285,23 @@ export function readDesRaw(memory: GameMemory): DesRaw | null {
         const eventFlags = memory.read(BigInt(manager), FLAGS_BYTES) ?? miss('the event flags', manager);
         if (eventFlags === null) return null;
         const data = readPgd(memory, miss);
-        return data === null ? null : { kind: 'play', area, eventFlags, ...data };
+        if (data === null) return null;
+        const { pgd, carried, root } = data;
+        const tendency = tracked.has('tendency') ? readTendency(memory, root, miss) : null;
+        const stand = readStand(memory, miss);
+        const cutscene = readCutscene(memory, miss);
+        /* the area changed under the reads: a load, whose character may already be the next world's */
+        const moved = wordAt(memory, manager + FLAGS_AREA, 'the area word', miss) !== area;
+        const world = moved ? { stand: null, cutscene: null } : { stand, cutscene };
+        return { kind: 'play', area, eventFlags, pgd, carried, tendency, ...world };
     };
-    const first = read(missSoft);
-    if (first) return first;
+    /* a page not mapped yet must not pass for a pointer the game cleared (a load) */
+    let missed = false;
+    const first = read(() => {
+        missed = true;
+        return null;
+    });
+    if (first && !missed) return first;
     memory.refreshMappings();
     return read(missLoud);
 }
@@ -229,6 +326,48 @@ function statCounters(p: Bytes): Record<string, number> {
     });
     out['soulLevel'] = sum - SOUL_LEVEL_BASE;
     return out;
+}
+
+/** A tendency's level: Pure Black, Black, Neutral, White, Pure White. */
+export type DesTendency = -2 | -1 | 0 | 1 | 2;
+
+/* the bands follow the game's table of what each tendency brings about (QwcJudgeParam), whose last events
+ * start at 180 and -180 and whose neutral ones span -49 to 49: named by Soulbrandt's `des_respec.cpp`,
+ * checked on the player's disc */
+const TENDENCY_PURE = 180;
+const TENDENCY_NEUTRAL = 49;
+
+export function tendencyLevel(value: number): DesTendency {
+    if (value >= TENDENCY_PURE) return 2;
+    if (value > TENDENCY_NEUTRAL) return 1;
+    if (value >= -TENDENCY_NEUTRAL) return 0;
+    if (value > -TENDENCY_PURE) return -1;
+    return -2;
+}
+
+/* the areas whose tendency the game's own page draws: the five worlds, by the area word's top byte (the
+ * Nexus, 1, has a value the page doesn't draw; the page's broken archstone is 7) */
+const WORLD_AREAS = { first: 2, last: 6 } as const;
+
+/* the character's tendency, and that of the world the player is in: no other world's, so none is named
+ * before the player goes there */
+function tendencyCounters(tendency: Bytes, area: number): Record<string, number> {
+    const out: Record<string, number> = {
+        characterTendency: tendencyLevel(tendency.readFloatBE(TENDENCY.character)),
+    };
+    const world = area >>> 24;
+    if (world >= WORLD_AREAS.first && world <= WORLD_AREAS.last)
+        out['worldTendency'] = tendencyLevel(tendency.readFloatBE(TENDENCY.worlds + (world - 1) * TENDENCY_STRIDE));
+    return out;
+}
+
+/* the character faces (-sin yaw, -cos yaw) in (x, z) (the walks, README); as a bearing on the map, z up the page
+ * and x to the right, clockwise from the top */
+const HALF_TURN = 180;
+const FULL_TURN = 360;
+function standPosition({ x, y, z, yaw }: DesStand): NonNullable<GameState['position']> {
+    const bearing = ((yaw * HALF_TURN) / Math.PI + HALF_TURN) % FULL_TURN;
+    return { x, y, z, headingDeg: (bearing + FULL_TURN) % FULL_TURN };
 }
 
 function counters(p: Bytes, tracked: ReadonlySet<DesEvidenceGroup>): Record<string, number> {
@@ -424,6 +563,14 @@ function demonFlags(flags: Bytes): Record<string, boolean> {
     return Object.fromEntries(DES_BOSSES.map(boss => [beatenFlag(boss), eventFlagSet(flags, DEMON_FLAG[boss])]));
 }
 
+/* a load is seen by what it drops, so it ends when the new world's character is there, a few seconds before
+ * the screen's NOW LOADING goes (README, Caveats) */
+function playPhase(raw: Extract<DesRaw, { kind: 'play' }>, tracked: ReadonlySet<DesEvidenceGroup>): GameState['phase'] {
+    if (!tracked.has('scenes')) return 'in_stage';
+    if (raw.stand === null || raw.cutscene === null) return 'loading';
+    return raw.cutscene ? 'cutscene' : 'in_stage';
+}
+
 /** The state for one read: the groups `tracked` leaves out aren't in it (unknown, not 0). */
 export function desState(
     raw: DesRaw,
@@ -447,13 +594,17 @@ export function desState(
     const carried = carriedState(raw.carried, tracked);
     const { counters: counts, inventory, inventoryUnread } = carried;
     const flags = tracked.has('demons') ? { ...carried.flags, ...demonFlags(raw.eventFlags) } : carried.flags;
-    const c = { ...counters(raw.pgd, tracked), ...counts };
+    const c = {
+        ...counters(raw.pgd, tracked),
+        ...(tracked.has('tendency') && raw.tendency ? tendencyCounters(raw.tendency, raw.area) : {}),
+        ...counts,
+    };
+    const loading = raw.stand === null || raw.cutscene === null;
     return {
-        /* loading screens and cutscenes read as play: no run found what tells them apart (README) */
-        phase: 'in_stage',
+        phase: playPhase(raw, tracked),
         provenance,
         locationId: areaToPlace(raw.area).id,
-        position: null,
+        position: tracked.has('position') && raw.stand && !loading ? standPosition(raw.stand) : null,
         ...(Object.keys(c).length > 0 ? { counters: c } : {}),
         ...(inventory ? { inventory } : {}),
         ...(inventoryUnread ? { inventoryUnread } : {}),

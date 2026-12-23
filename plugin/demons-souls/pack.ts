@@ -159,6 +159,8 @@ function describeState(state: GameState): string[] {
     if (!place) throw new Error(`demons-souls: no place ${state.locationId}`);
     return [
         state.phase === 'title' ? 'At the title screen' : `In ${place.name}`,
+        ...(state.phase === 'cutscene' ? ['A cutscene is playing'] : []),
+        ...(state.phase === 'loading' ? ['Another area is loading'] : []),
         ...(c['soulLevel'] !== undefined ? [`Soul level ${c['soulLevel']}`] : []),
         ...(c['souls'] !== undefined ? [`${c['souls']} souls`] : []),
         ...(c['hp'] !== undefined && c['hpMax'] !== undefined ? [`${c['hp']}/${c['hpMax']} HP`] : []),
@@ -170,7 +172,7 @@ function describeState(state: GameState): string[] {
 export const desPack: GamePack = {
     id: DES_GAME_ID,
     title: "Demon's Souls",
-    /* not measured: no map or position yet (README, Limitations) */
+    /* a unit is taken as a metre, judged by the character's height and pace in runs des06 and des08 */
     world: { unitsPerMeter: 1 },
     /* seeds from the title and the Nexus: the black, the souls' pale gold, the stone's greys */
     theme: themeFromSeeds({ base: '#0e0d0c', accent: '#d9b56a', page: ['#d8d2c4', '#8f877a'] }),

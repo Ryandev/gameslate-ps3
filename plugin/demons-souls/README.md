@@ -97,6 +97,14 @@ addresses are leads from them, each confirmed on the game's own screen (Verifica
   demon's flag in the handler that clears the block, and the shared script's count of demons
   beaten reads the same sixteen (read on the gaming PC, 2026-12-22; the flag numbers only, in
   `addresses.ts`, no script text). The manual names fifteen of them, so those are read.
+- Where the player stands: `[[[[0x01B3D960] + 0x1BC] + 0x20] + 0x10]`, the turn about the vertical in
+  radians at +4 and x, y (up) and z at +0x10 (Soulbrandt's `kChrMan` in its European table, and its
+  notes on the character's movement).
+- A cutscene: the four slots at +0x28, +0x40, +0x58 and +0x70 into `[0x01B3A50C]` (Soulbrandt's
+  `kRemoMan`, European table).
+- Tendency (Untracked): the object at `[[0x01B4F21C] + 0x24]` (Soulbrandt's `des_respec.cpp`, `kQwc`). The
+  same file names the game's own table (`qwcjudge.param`) and the bands its levels take from it, checked
+  on the player's disc on 2026-12-23.
 
 Soulbrandt is MIT (its own code only) and DemonSave-PS3 MIT: addresses, a save layout and
 DemonSave-PS3's item ids with their names are used (`items.ts`, `gear.ts`, named in
@@ -106,11 +114,12 @@ DemonSave-PS3's item ids with their names are used (`items.ts`, `gear.ts`, named
 
 No map yet (`status: open`): the pack names the Nexus, the Tutorial and the five worlds (the
 world the HUD names, top right, for each block a run loaded; the HUD never names the block),
-nothing draws them, and the player's position isn't read.
+nothing draws them. The player's position and facing are read live, for the map to come.
 
 ## Vitals, Inventory, Missions & Reference
 
-Read live: HP and its maximum (as the Status screen's "HP n/m" and the HUD's red bar), stamina and
+Read live: HP and its maximum (as the Status screen's "HP n/m" and the HUD's red bar), MP and its
+maximum (its "MP n/m"), the eight stats and the soul level (as it lists them), stamina and
 its maximum (the Status screen's "Stamina" and the HUD's green bar) and the souls held (the
 HUD's count); what's carried, as the inventory screen's tabs list it: the consumables, the
 upgrade materials and the ammunition with how many of each, the key items, the weapons
@@ -120,8 +129,7 @@ hands and the ammunition readied (In Hand), the armour (Armour Worn) and the two
 Worn, and the Status screen's "Rings"). The gear grids draw only what's carried or worn, and
 nothing at the title. Stamina goes below 0 when an action is started on a little of it, and the app shows
 that debt as the game holds it (the HUD draws it as an empty bar). Every value is shown as the game holds it, past what play allows too (a
-hacked save's HP over its maximum, stats past 99; decided 2026-12-17). Soul level, the eight stats and MP are declared but not
-tracked yet (Untracked below). The place is the Nexus, the Tutorial or the world the HUD names
+hacked save's HP over its maximum, stats past 99; decided 2026-12-17). Whether a cutscene plays is read too. The place is the Nexus, the Tutorial or the world the HUD names
 (Boletarian Palace, Shrine of Storms, Tower of Latria, Valley of Defilement, Stonefang Tunnel),
 Menus at the title, its menus and the profile list, and "an area not tracked yet" in a block no
 run loaded (Limitations). The AI is told the place, the souls, HP, what's in hand, the armour and the rings worn.
@@ -150,14 +158,19 @@ original, not the 2020 remake. People are told without their fates, and no part 
 | Consumables, upgrade materials, ammunition carried, and how many | Inventory, the Consumables, Upgrade Materials and Ammunition grids (×N on each) | read live |
 | Weapons and armour carried | Inventory, the Weapons and Armour grids | read live |
 | Weapons in hand, ammunition readied, armour worn | Inventory, the In Hand and Armour Worn grids; the AI | read live |
-| Soul level, stats, MP | the top row, the Character and Stats counters | not tracked yet |
+| Soul level, stats, MP | the top row, the Vitals strip, the Character and Stats counters | read live |
+| Cutscene, or a world loading | the AI | read live; a load only in part (Caveats) |
+| Where the player stands and faces | nowhere yet: for the map to come | read live |
 | The manual: Backstory, The Story So Far, Characters, How to Play, Demons | Ref | written; past the opening, each part, the people met in it and every demon open on a demon beaten, read live (untested past Phalanx) |
 
 ## Caveats
 
 What ships with a known gap, in a line or two each. [Limitations](#limitations) has the detail.
 
-- **Loading, cutscenes and the in-game menu** read as play: the app can't tell them apart yet.
+- **Loading screens read as loading only in part:** the app says loading while the game has no
+  character in the world, about half a second of a warp; the rest of the
+  screen, and the load of a save, read as play (or as a cutscene, when one follows).
+- **The in-game menu** reads as play: the app can't tell it apart yet.
 - **Two areas read as "an area not tracked yet":** the Old Monk's (Tower of Latria) and the Dragon
   God's (Stonefang Tunnel), which no run has loaded.
 - **Most item names (untested):** the item names come from a save editor's tables; the runs'
@@ -175,10 +188,7 @@ What ships with a known gap, in a line or two each. [Limitations](#limitations) 
 
 ## Limitations
 
-- **Not tracked:** soul level and the stats, and MP (each matched the Status screen in both
-  saves, but no run changed them): the Untracked table. The app shows them as not tracked
-  rather than as 0.
-- **Not shown:** a map and the player's position; the demons' souls carried (no run found their
+- **Not shown:** a map (the player's position is read, but nothing draws it yet); the demons' souls carried (no run found their
   tab); spells; what's in storage; world and character tendency and missions.
   How to Play leaves out the directional buttons, Start and Select (no three sources named them
   alike) and online play (the PS3's servers are gone). Demons leaves out the
@@ -190,8 +200,8 @@ What ships with a known gap, in a line or two each. [Limitations](#limitations) 
   id, but the Inventory's worn grids have no slot for it, so it looks like nothing there; an item
   carried that the pack can't name is left out of the grids. Which hand holds what is read but
   neither drawn nor told to the AI: In Hand lists the hands' items in the pack's order, not the
-  screen's. Loading screens, cutscenes and the in-game menu read as play: no run found
-  what tells them apart; the place is set as soon as a save starts loading. A block no run
+  screen's. A loading screen reads as play but for a part
+  of it (Caveats), and so does the in-game menu; the place is set as soon as a save starts loading. A block no run
   loaded reads as "an area not tracked yet", as would a wrong area word: Tower of Latria's third
   block (`0x04020000`, the Old Monk's) and Stonefang Tunnel's third (`0x06020000`, the Dragon
   God's), where the save placed there never loaded (Untracked). HP's maximum is the one in effect; the runs never showed soul form, where
@@ -440,6 +450,48 @@ What ships with a known gap, in a line or two each. [Limitations](#limitations) 
   names (`.claude/rules/memory-offsets.md`, "ship untested with a caveat"): the scripts name each
   flag, the runs read Phalanx's against the opened worlds and the game's own count following the
   flags, and every demon past Phalanx is marked untested (Caveats). The label stays `shared_save`.
+- **Runs of 2026-12-23 (des01 to des11), the same profile**: the reads of `verify/demons-souls.trace`
+  logged ten times a second (`~/.cache/gameslate-dev/ds/traces/<run>.jsonl` on the PC) beside timed
+  screenshots (`shots/<run>/`), every sequence written before its run and followed blind. The saves
+  are the maintainer's own (`ae1c9f9e…`) and copies of the Apollo save edited with
+  `tools/ps3-headless/ds-edit.mjs`, which changes the fields named below in `USER.DAT` and `1USER.DAT` at the
+  offsets `ds-save-fields.mjs` lists (`layout.rs`'s). Before each edit the Apollo copy's `USER.DAT` was
+  `89ab311b1702e4e5e846078c945a95ecc92a02bf` and its `1USER.DAT` `716e90ad0527575a59690a072b3688860f414d52`; after it, as each run says.
+  - **des01** (the own save, `verify/demons-souls-scenes.seq`): a cutscene slot was set from the load until the
+    opening scene was skipped, and none after. The screenshots show the scene while it was set and the
+    HUD in play once it wasn't. Then a walk each way: the place moved with each, and the turn matched the
+    way walked.
+  - **des06** (`2d948c07…` and `8e0b8f4b…` after an edit setting every stat to 20, HP, MP, stamina and souls lower, a quick
+    item and tendencies; `verify/demons-souls-level.seq` as it stood then): the
+    walk from the Nexus's statue to the lower hall and off to the side, read and drawn on the disc's own
+    walkable floor (scratchpad only), lies on it all the way, its height falling at the ledge as on
+    screen. With z up and x to the right the picture isn't mirrored: facing -z, left on the stick went to +x.
+  - **des08** (`9528d695…` and `c9cd5c1f…` after an edit setting the eight stats each to a different number,
+    MP low, a Fresh Spice as the quick item and a tendency for the character and each world,
+    `verify/demons-souls-level.seq`): the Status screen lists the eight stats and the soul level as read, each stat
+    its own. The spice raised MP, and the Status screen shows the new "MP n/m". At the Maiden in Black one
+    level was bought in Vitality: her screen shows it one higher with the souls it cost gone, and the
+    read changed the same way, HP's and MP's maximums with it. The World Tendency page draws the worlds set white
+    lit, those set black dark and the one at 0 plain, as read.
+  - **des09** (`c796ff6c…` and `a175501a…` after an edit setting the stats as in des08, little HP, a tendency, the Nexial Binding as the
+    quick item and the place, Boletarian Palace; `verify/demons-souls-tendency.seq` as it stood then): the
+    Nexial Binding's warp to the Nexus. While the screen says NOW LOADING the character's and the
+    cutscene player's pointers were 0 for about half a second, the area word still the palace's; then
+    the Nexus's character was there, NOW LOADING still up.
+  - **des11** (`657934c4…` and `e09435a8…` after an edit setting the stats as in des08, little HP, a tendency and the Nexial
+    Binding as the quick item, in Boletarian Palace; `verify/demons-souls-tendency.seq`): from the start the
+    player walked left into the wall by a cart, and the read stopped at the octagon's west edge as the disc's
+    walkable floor draws it. The warp read as in des09, and in both the area word changed in the same
+    sample as the new character appeared. Nobody died, so no tendency changed. Three ranges of
+    memory read twice a second through both loads: the word at 0x01AD6DA4 was above 0 in each of the
+    eight reads under NOW LOADING and 0 in each of the eight in play, a lead for the whole
+    screen, not read by the pack: no run has watched it through play or a menu.
+  - **des02**, **des03**, **des05** and **des10** are no evidence: they loaded a save placed for the 2026-12-15 runs
+    (`66fbe62e…`), which the title offered no Load Game for. **des04** (an edit that didn't
+    take, a talk with nobody there) and **des07** (stopped before it loaded) none either.
+- Shipped from these (2026-12-23): **MP** (des08's spice; ds3's and ds6's Status screens), **the eight stats
+  and the soul level** (des08's level bought; ds3, ds6), **where the player stands and faces** (des01, des06,
+  des08, des11) and **cutscenes** (des01) and, in part, **loads** (des09, des11; Caveats).
 - Unit tests: `source.test.ts` (the decoder on hand-made memory), `pack.test.ts`.
 
 ### Untracked
@@ -451,7 +503,6 @@ of them a change the game made itself (`.claude/rules/memory-offsets.md`, PS3).
 
 | Group | Fields left out | Why | What would lift it |
 |---|---|---|---|
-| `stats` | the eight stats, `soulLevel` | Matched the Status screen and the profile list in both saves (ds3, ds6), never changed; Create Profile's class stats aren't in the game data (ds17) | A run that levels up at the Maiden in Black (the own save has no souls to spend; the Apollo save's stats are all 99) |
-| `mp` | `mp`, `mpMax` | Matched the Status screen in both saves (57/57, 99999/99999), never changed | A run that casts a spell: the Apollo save knows eleven, but neither hand holds a catalyst or talisman |
+| `tendency` | `characterTendency`, `worldTendency` | Matched the World Tendency page for values set by an edit (des08); never changed by the game | A run where the game changes one: a death in body form in a world, then the page in the Nexus |
 | (not a group) | the demons' souls carried | The records hold the Apollo save's two, 99 of each (an edited count; ds23 to ds31), but none of the inventory's seven tabs lists them (the first two scrolled to their ends in ds28 and ds29; the other five in ds26, ds30 and ds31); the own save has none | A save holding a demons' soul the game got itself, its inventory read |
 | (the place) | Tower of Latria's and Stonefang Tunnel's third blocks (`0x04020000`, `0x06020000`), read as `elsewhere` | The save placed there didn't load: the title went to Create Profile (a42, a62), or the game started the Tutorial (b62) | A save shared from that block, or a run from the world's earlier block through its boss |

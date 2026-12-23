@@ -3,15 +3,23 @@ import { describe, expect, it } from 'vitest';
 import {
     ARMOUR_SLOTS,
     CATEGORY,
+    CHARACTER_PATH,
+    CHARACTER_ROOT,
+    CUTSCENE_ROOT,
+    CUTSCENE_SLOTS,
     DEMON_FLAG,
     EMPTY_HAND,
     EQUIP,
+    FLAGS_AREA,
     FLAGS_BYTES,
     FLAGS_TOC,
     FLAGS_TOC_SLOT,
     INVENTORY_RECORDS,
     NO_ITEM,
     PGD_ROOT,
+    TENDENCY,
+    TENDENCY_OFFSET,
+    TRANSFORM,
     WEAPON_SLOTS,
 } from './addresses.js';
 import { DES_AMMO, DES_ARMOUR, DES_CONSUMABLES, DES_MATERIALS, DES_WEAPONS } from './gear.js';
@@ -31,11 +39,12 @@ import {
     desState,
     eventFlagSet,
     readDesRaw,
+    tendencyLevel,
     wornFlag,
 } from './source.js';
 
 function decode(f: FakeDes = {}, tracked: ReadonlySet<DesEvidenceGroup> = DES_ALL_GROUPS) {
-    const raw = readDesRaw(fakeDesMemory(fakeDesGuest(f)));
+    const raw = readDesRaw(fakeDesMemory(fakeDesGuest(f)), tracked);
     if (!raw) throw new Error('no read');
     const state = desState(raw, 1, tracked);
     GameStateSchema.parse(state);
@@ -54,6 +63,145 @@ describe('DES-01: phase', () => {
         const raw = readDesRaw(fakeDesMemory(fakeDesGuest({ area: 0xffffffff, pointers: [[PGD_ROOT, 0]] })));
         expect(raw).toEqual({ kind: 'title' });
     });
+});
+
+describe('DES-15: cutscenes and loads', () => {
+    it.each([0, 1, 2, 3])('reads a cutscene in slot %s', cutsceneSlot =>
+        expect(decode({ cutsceneSlot }).phase).toBe('cutscene'));
+    it('reads play with no slot set, whatever lies between the slots', () => expect(decode().phase).toBe('in_stage'));
+    it('reads a load while the character and the cutscene player are gone, the rest still read, without asking for the mappings', () => {
+        const memory = fakeDesMemory(fakeDesGuest({ loading: true, souls: 77 }));
+        const raw = readDesRaw(memory);
+        if (!raw) throw new Error('no read');
+        expect(desState(raw, 1)).toMatchObject({ phase: 'loading', position: null, counters: { souls: 77 } });
+        expect(memory.refreshes).toBe(0);
+    });
+    it.each([CHARACTER_ROOT, CUTSCENE_ROOT])('reads a load with only the pointer at %s cleared', at =>
+        expect(decode({ pointers: [[at, 0]] })).toMatchObject({ phase: 'loading', position: null }));
+    /* the game changes memory between two reads of one poll: `change` runs after the nth read of `at` */
+    const changing = (at: number, change: (mem: Map<number, number>) => void) => {
+        const guest = fakeDesGuest();
+        const memory = fakeDesMemory(guest);
+        let next = memory;
+        let done = false;
+        return {
+            ...memory,
+            read: (address: bigint, length: number) => {
+                const bytes = next.read(address, length);
+                if (!done && Number(address) === at) {
+                    done = true;
+                    change(guest);
+                    next = fakeDesMemory(guest);
+                }
+                return bytes;
+            },
+        };
+    };
+    const word = (mem: Map<number, number>, at: number, value: number) =>
+        [24, 16, 8, 0].forEach((shift, i) => mem.set(at + i, (value >>> shift) & 0xff));
+    it('reads a load when the character is freed while its chain is read', () => {
+        const memory = changing(CHARACTER_ROOT, mem => {
+            word(mem, CHARACTER_ROOT, 0);
+            word(mem, FAKE_DES.CHARACTER_AT + CHARACTER_PATH[1], 1);
+        });
+        const raw = readDesRaw(memory);
+        if (!raw) throw new Error('no read');
+        expect(desState(raw, 1)).toMatchObject({ phase: 'loading', position: null, counters: { souls: 4321 } });
+    });
+    it('reads a load when the area changes under the poll, never the next place under the old name', () => {
+        const memory = changing(CUTSCENE_ROOT, mem => word(mem, FAKE_DES.FLAGS + FLAGS_AREA, 0x04000000));
+        const raw = readDesRaw(memory);
+        if (!raw) throw new Error('no read');
+        expect(desState(raw, 1)).toMatchObject({ phase: 'loading', position: null, locationId: 'boletarian-palace' });
+    });
+    it('throws when the character chain leads nowhere twice', () =>
+        expect(() => decode({ pointers: [[FAKE_DES.CHARACTER_AT + CHARACTER_PATH[1], 1]] })).toThrow(
+            /the character at .* is 0x1, outside the guest/,
+        ));
+    it('reads both as play while the group is off', () => {
+        const off = new Set(DES_EVIDENCE_GROUPS.filter(g => g !== 'scenes'));
+        expect(decode({ cutsceneSlot: 1 }, off).phase).toBe('in_stage');
+        expect(decode({ loading: true }, off).phase).toBe('in_stage');
+    });
+    it('reads a load, not a cutscene, with no character while a slot is set', () =>
+        expect(decode({ cutsceneSlot: 0, pointers: [[CHARACTER_ROOT, 0]] }).phase).toBe('loading'));
+    /* every word the character, the cutscene and the tendencies are reached by, blocked one at a time */
+    it.each([
+        ['the character root', CHARACTER_ROOT],
+        ['the character', FAKE_DES.CHARACTER_MANAGER + CHARACTER_PATH[0]],
+        ['its movement', FAKE_DES.CHARACTER_AT + CHARACTER_PATH[1]],
+        ['its transform', FAKE_DES.MOVEMENT_AT + CHARACTER_PATH[2]],
+        ['the place', FAKE_DES.TRANSFORM_AT + TRANSFORM.x],
+        ['the cutscene player', CUTSCENE_ROOT],
+        ['the slots', FAKE_DES.CUTSCENE_AT + CUTSCENE_SLOTS[0]],
+        ['the tendencies', FAKE_DES.PGD_HOLDER + TENDENCY_OFFSET],
+        ['the tendency block', FAKE_DES.TENDENCY_AT + TENDENCY.character],
+    ])('takes %s not mapped yet for a stale map, never a load or a value missing', (_, at) => {
+        const guest = fakeDesGuest();
+        const now = new Map([...guest].filter(([a]) => a < at || a >= at + 4));
+        const memory = fakeDesMemory(now, guest);
+        const raw = readDesRaw(memory, DES_ALL_GROUPS);
+        if (!raw) throw new Error('no read');
+        expect(memory.refreshes).toBe(1);
+        expect(desState(raw, 1, DES_ALL_GROUPS)).toMatchObject({
+            phase: 'in_stage',
+            position: { x: 3 },
+            counters: { characterTendency: 0 },
+        });
+        expect(() => readDesRaw(fakeDesMemory(now), DES_ALL_GROUPS)).toThrow(/is unmapped after refreshing/);
+    });
+});
+
+describe('DES-16: where the player stands', () => {
+    it('gives x, y and z as the game holds them', () =>
+        expect(decode({ stand: [12.5, 300.25, -88.75, 0] }).position).toMatchObject({ x: 12.5, y: 300.25, z: -88.75 }));
+    /* z is up the map and x to the right: a turn of 0 faces down it, and a quarter turn on faces -x */
+    it.each([
+        [0, 180],
+        [Math.PI / 2, 270],
+        [-Math.PI / 2, 90],
+        [Math.PI, 0],
+        [-Math.PI, 0],
+    ])('a turn of %s radians is a bearing of %s', (yaw, bearing) => {
+        const heading = decode({ stand: [0, 0, 0, yaw] }).position?.headingDeg ?? NaN;
+        /* either side of north is the same way */
+        expect(Math.abs(((heading - bearing + 540) % 360) - 180)).toBeLessThan(0.001);
+        expect(heading).toBeGreaterThanOrEqual(0);
+        expect(heading).toBeLessThan(360);
+    });
+    it('is there exactly while its own group is on', () => {
+        expect(decode({}, new Set(DES_EVIDENCE_GROUPS.filter(g => g !== 'position'))).position).toBeNull();
+        expect(decode({}, new Set(['position'])).position).toMatchObject({ x: 3, y: 40, z: -7 });
+    });
+    it('is none in a load with only its own group on', () =>
+        expect(decode({ pointers: [[CUTSCENE_ROOT, 0]] }, new Set(['position'])).position).toBeNull());
+});
+
+describe('DES-17: tendency', () => {
+    /* the bands' edges, as the game's own table has them */
+    it.each([
+        [200, 2], [180, 2], [179, 1], [50, 1], [49, 0], [0, 0], [-49, 0], [-50, -1], [-179, -1], [-180, -2], [-200, -2],
+    ])('a value of %s is level %s', (value, level) => expect(tendencyLevel(value)).toBe(level));
+    it.each([
+        [0x02000000, 2], [0x03010000, 1], [0x04000000, 0], [0x05000000, -1], [0x06000000, -2],
+    ])('in area %s reads that world and no other', (area, level) =>
+        expect(decode({ area, tendency: [-120, [0, 200, 120, 0, -120, -200, 0]] }).counters).toMatchObject({
+            characterTendency: -1,
+            worldTendency: level,
+        }));
+    it.each([0x01000000, 0x07000000, 0x08000000])('area %s has no world tendency', area => {
+        const counters = decode({ area, tendency: [200, [200, 200, 200, 200, 200, 200, 200]] }).counters;
+        expect(counters).toMatchObject({ characterTendency: 2 });
+        expect(counters).not.toHaveProperty('worldTendency');
+    });
+    it('leaves the rest of the state standing while the tendencies are not set up', () => {
+        const state = decode({ souls: 77, pointers: [[FAKE_DES.PGD_HOLDER + TENDENCY_OFFSET, 0]] });
+        expect(state).toMatchObject({ phase: 'in_stage', counters: { souls: 77 } });
+        expect(state.counters).not.toHaveProperty('characterTendency');
+    });
+    it('does not follow its pointer while the group is off', () =>
+        expect(decode({ pointers: [[FAKE_DES.PGD_HOLDER + TENDENCY_OFFSET, 1]] }, DES_TRACKED).phase).toBe('in_stage'));
+    it('is left out until a run shows the game changing it', () => expect(DES_TRACKED.has('tendency')).toBe(false));
 });
 
 describe('DES-02: place', () => {
@@ -112,6 +260,8 @@ describe('counters', () => {
             luck: 11,
             /* 95 - 80 */
             soulLevel: 15,
+            characterTendency: 0,
+            worldTendency: 0,
         }));
 
     /* a hacked save's values, past what play allows: shown as the game holds them */
@@ -158,6 +308,9 @@ describe('counters', () => {
         gear: [],
         worn: [],
         demons: [],
+        tendency: ['characterTendency', 'worldTendency'],
+        position: [],
+        scenes: [],
     };
     it.each(DES_EVIDENCE_GROUPS)('DES-03: leaves out exactly what group %s reads while it is off', group => {
         const all = Object.keys(decode().counters ?? {});
@@ -169,8 +322,10 @@ describe('counters', () => {
     it('DES-03: has no counters at all with every group off', () =>
         expect(decode({}, new Set()).counters).toBeUndefined());
 
-    it('ships souls, HP, stamina, what is carried and worn and the demons beaten, the groups the README records evidence for', () => {
-        expect([...DES_TRACKED].sort()).toEqual(['demons', 'equipment', 'gear', 'hp', 'inventory', 'souls', 'stamina', 'worn']);
+    it('ships souls, the pools, the stats, what is carried and worn, the demons beaten, the position and the scenes, the groups the README records evidence for', () => {
+        expect([...DES_TRACKED].sort()).toEqual([
+            'demons', 'equipment', 'gear', 'hp', 'inventory', 'mp', 'position', 'scenes', 'souls', 'stamina', 'stats', 'worn',
+        ]);
         const state = desState(
             readDesRaw(
                 fakeDesMemory(
@@ -184,7 +339,7 @@ describe('counters', () => {
             1,
         );
         expect(Object.keys(state.counters ?? {}).sort()).toEqual(
-            ['count-consumable-1000', 'hp', 'hpMax', 'souls', 'stamina', 'staminaMax'],
+            ['count-consumable-1000', 'hp', 'hpMax', 'mp', 'mpMax', 'soulLevel', 'souls', 'stamina', 'staminaMax', ...DES_STATS].sort(),
         );
         expect(state.inventory?.sort()).toEqual(['cling-ring', 'consumable-1000', 'weapon-20203']);
         expect(state.flags[wornFlag('cling-ring')]).toBe(true);

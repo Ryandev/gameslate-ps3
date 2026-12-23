@@ -39,12 +39,42 @@ it(
         });
         if (typeof plugin === 'string') throw new Error(plugin);
         const memory = fakeDesMemory(
-            fakeDesGuest({ area: 0x05010000, souls: 2, hp: [549, 659], stamina: [73, 95] }),
+            fakeDesGuest({
+                area: 0x05010000,
+                souls: 2,
+                hp: [549, 659],
+                mp: [21, 57],
+                stamina: [73, 95],
+                stats: [16, 9, 12, 14, 11, 8, 10, 13],
+                stand: [6, 50, -20, Math.PI / 2],
+            }),
         );
         const state = plugin.live.sources[0]?.createSession(memory)?.poll();
-        /* only what evidence.ts tracks: souls, HP and stamina; MP and the stats stay out */
-        expect(state).toMatchObject({ phase: 'in_stage', locationId: 'valley-of-defilement' });
-        expect(state?.counters).toEqual({ souls: 2, hp: 549, hpMax: 659, stamina: 73, staminaMax: 95 });
+        /* only what evidence.ts tracks: the tendencies stay out */
+        expect(state).toMatchObject({
+            phase: 'in_stage',
+            locationId: 'valley-of-defilement',
+            position: { x: 6, y: 50, z: -20 },
+        });
+        expect(state?.position?.headingDeg).toBeCloseTo(270, 3);
+        expect(state?.counters).toEqual({
+            souls: 2,
+            hp: 549,
+            hpMax: 659,
+            mp: 21,
+            mpMax: 57,
+            stamina: 73,
+            staminaMax: 95,
+            vitality: 16,
+            intelligence: 9,
+            endurance: 12,
+            strength: 14,
+            dexterity: 11,
+            magic: 8,
+            faith: 10,
+            luck: 13,
+            soulLevel: 13,
+        });
         /* the pack contract: every condition, slot and counter names something the catalogue has */
         for (const pack of plugin.live.packs) expect(checkCatalogue(pack.catalogue)).toEqual([]);
         /* always-drawn text (a chip, a title) names nothing the pack gates with revealWhen: the

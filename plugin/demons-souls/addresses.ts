@@ -63,6 +63,41 @@ export const DEMON_FLAG: Readonly<Record<DesBoss, number>> = {
     'maiden-astraea': 5888,
 };
 
+/*
+ * World and Character Tendency: the object 0x24 into the PGD root's target. Each value is a float from
+ * -200 (black) to 200 (white), every other word (a second float a value, unnamed: 0 in every run).
+ * Leads: Soulbrandt's `des_respec.cpp` (`kQwc`), the save's fields (DemonSave-PS3's `layout.rs`).
+ */
+export const TENDENCY_OFFSET = 0x24;
+export const TENDENCY = {
+    character: 0x08,
+    /* the tendency in use, for areas 1 to 7 in turn (area 1 the Nexus): what the pause menu's World
+     * Tendency page draws. The player's own copy is at +0x48, copied over this one by a load into the
+     * Nexus, so a change made in a world shows here only then, as on the page */
+    worlds: 0x10,
+} as const;
+export const TENDENCY_STRIDE = 8;
+export const TENDENCY_AREAS = 7;
+export const TENDENCY_BYTES = TENDENCY.worlds + TENDENCY_AREAS * TENDENCY_STRIDE;
+
+/*
+ * The player's character in the world: from CHARACTER_ROOT (Soulbrandt's `kChrMan`) by these offsets, each
+ * read through the pointer before it: the character, its movement, its transform.
+ */
+export const CHARACTER_ROOT = 0x01b3d960;
+export const CHARACTER_PATH = [0x1bc, 0x20, 0x10] as const;
+/** In the transform: the turn about the vertical in radians, then x, y (up) and z, floats. */
+export const TRANSFORM = { yaw: 0x04, x: 0x10, y: 0x14, z: 0x18 } as const;
+export const TRANSFORM_BYTES = 0x1c;
+
+/*
+ * The cutscene player (Soulbrandt's `kRemoMan`, in its European table): four slots, each a pointer to the
+ * cutscene it plays, 0 for none.
+ */
+export const CUTSCENE_ROOT = 0x01b3a50c;
+export const CUTSCENE_SLOTS = [0x28, 0x40, 0x58, 0x70] as const;
+export const CUTSCENE_BYTES = 0x74;
+
 /** The area word outside a world: the title, its menus and the profile list. */
 export const AREA_NONE = 0xffffffff;
 

@@ -1,0 +1,118 @@
+# power-on to the first profile chosen (Demon's Souls, BLES00932, headless RPCS3)
+wait 90              # the save list is read about 75 s in: a press during it left the title with no save (des02, des03)
+press Cross          # the auto-save notice: OK
+wait 35
+press Start          # skip the intro movie
+wait 10
+press Start          # the title's menu
+wait 8
+shot title-menu
+press Cross          # Load Game
+wait 4
+press Cross          # the server can't be reached: OK
+wait 4
+press Cross          # offline mode: OK
+wait 6
+trace demons-souls.trace 10
+shot profiles
+press Cross          # the first profile
+# The load and the opening scene, left to play: a screenshot about every 2.5 s, beside the trace, to see
+# what the loading screen and the scene have in memory that play hasn't.
+shot open-01
+wait 2
+shot open-02
+wait 2
+shot open-03
+wait 2
+shot open-04
+wait 2
+shot open-05
+wait 2
+shot open-06
+wait 2
+shot open-07
+wait 2
+shot open-08
+wait 2
+shot open-09
+wait 2
+shot open-10
+wait 2
+shot open-11
+wait 2
+shot open-12
+wait 2
+shot open-13
+wait 2
+shot open-14
+wait 2
+shot open-15
+wait 2
+shot open-16
+wait 2
+shot open-17
+wait 2
+shot open-18
+wait 2
+shot open-19
+wait 2
+shot open-20
+wait 2
+shot open-21
+wait 2
+shot open-22
+wait 2
+shot open-23
+wait 2
+shot open-24
+wait 2
+shot open-25
+wait 2
+shot open-26
+wait 2
+shot open-27
+wait 2
+shot open-28
+wait 2
+shot open-29
+wait 2
+shot open-30
+wait 2
+shot open-31
+wait 2
+shot open-32
+wait 2
+shot open-33
+wait 2
+shot open-34
+wait 2
+shot open-35
+wait 2
+shot open-36
+wait 2
+shot open-37
+wait 2
+shot open-38
+wait 2
+shot open-39
+wait 2
+shot open-40
+wait 2
+# in play by now: the stick each way, for the place and the facing
+shot walk-0
+key w 6
+shot walk-w
+key d 3
+shot walk-d
+key s 3
+shot walk-s
+key a 3
+shot walk-a
+key w 20
+shot walk-w2
+press Start
+wait 2
+shot menu
+press Circle
+wait 2
+shot after

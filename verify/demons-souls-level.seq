@@ -1,0 +1,87 @@
+# power-on to the first profile chosen (Demon's Souls, BLES00932, headless RPCS3)
+wait 90              # the save list is read about 75 s in: a press during it left the title with no save (des02, des03)
+press Cross          # the auto-save notice: OK
+wait 35
+press Start          # skip the intro movie
+wait 10
+press Start          # the title's menu
+wait 8
+shot title-menu
+press Cross          # Load Game
+wait 4
+press Cross          # the server can't be reached: OK
+wait 4
+press Cross          # offline mode: OK
+wait 6
+trace demons-souls.trace 10
+press Cross          # the first profile
+wait 2
+shot load-1
+shot load-2
+shot load-3
+shot load-4
+shot load-5
+wait 25
+# a save in the Nexus, before the statue, its stats lowered, a spice as the quick item (ds-edit.mjs)
+shot start
+press Square         # the quick item: MP back
+wait 1
+shot spice-1
+wait 5
+shot spice-2
+press Start, wait 1s, Right, wait 1s, Right, wait 1s, Cross   # Status
+wait 1
+shot status-0
+press Circle
+wait 1
+press Right          # World Tendency
+wait 1
+press Cross
+wait 2
+shot tendency-1
+press Right
+wait 1
+shot tendency-2
+press Circle
+wait 1
+press Circle
+wait 2
+key s 3.95           # from the statue down to the lower hall
+shot hall-1
+key d 0.45           # to the Maiden in Black
+shot maiden-0
+press Cross          # talk
+wait 3
+shot maiden-1
+press Cross
+wait 2
+shot maiden-2
+press Cross
+wait 2
+shot maiden-3
+press Cross
+wait 2
+shot maiden-4
+press Right          # one level in the first stat
+wait 1
+shot level-1
+press Cross
+wait 2
+shot level-2
+press Cross
+wait 2
+shot level-3
+press Left
+wait 1
+press Cross
+wait 2
+shot level-4
+press Circle
+wait 1
+press Circle
+wait 1
+press Circle
+wait 2
+press Start, wait 1s, Right, wait 1s, Right, wait 1s, Cross   # Status
+wait 1
+shot status-1

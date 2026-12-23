@@ -1,5 +1,5 @@
 import { createEvaluationContext, evaluate, namesMatcher, referenceFound, spoilerProblems, spoilerView, type GameState, type ReferenceEntry } from '@gameslate/sdk';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { DEMON_FLAG } from './addresses.js';
 import { DES_ALL_GROUPS, DES_TRACKED, type DesEvidenceGroup } from './evidence.js';
 import { fakeDesGuest, fakeDesMemory } from './fixtures/fake-des.js';
@@ -7,6 +7,9 @@ import { DES_PEOPLE, type DesBoss, type DesStoryStage } from './manual-text.js';
 import { DES_BOSSES, DES_STORY_ORDER, DES_STORY_SECTION_ID, beatenFlag, bossEntryId, storyEntryId } from './manual.js';
 import { desPack } from './pack.js';
 import { desState, readDesRaw } from './source.js';
+
+/* not a budget: these tests decode a whole save at every step, seconds each in a loaded check */
+vi.setConfig({ testTimeout: 60_000 });
 
 const cat = desPack.catalogue;
 const section = (id: string) => {

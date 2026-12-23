@@ -5,8 +5,8 @@ then soul level, souls and HP as the evidence backs, and everything not confirme
 screen shipped as not tracked.
 
 - **DES-01** The app says whether the game is at its title (its menus and the profile list
-  included) or in play (the maintainer, 2026-12-14). Loading screens, cutscenes and the in-game
-  menu read as play: no run has found what tells them apart (README, Limitations).
+  included) or in play (the maintainer, 2026-12-14). The in-game menu reads as play: no run has
+  found what tells it apart (README, Limitations); a cutscene and a load are DES-15's.
 - **DES-02** The app names where the player is: the Nexus, the Tutorial, or the world the HUD
   names (Boletarian Palace, Stonefang Tunnel, Tower of Latria, Shrine of Storms, Valley of
   Defilement) for each of its areas a run has confirmed, and an area not tracked yet for a word no
@@ -65,3 +65,13 @@ screen shipped as not tracked.
   read live from the game's memory, so the Ref manual opens each part, person and demon as the
   player beats them. A flag no screen has shown with its demon (every demon past Phalanx) is
   marked "(untested)" in the README's Caveats (DES-04).
+- **DES-15** The app reads, and the AI is told of, a cutscene and a world loading (from the moment the game drops the character
+  until the next one is there: README, Caveats), apart from play (the lead's brief of
+  2026-12-23: "telling cutscenes and loading apart from play"). A page not mapped yet is never taken
+  for a load.
+- **DES-16** The app knows where the player stands and which way they face, live, in the game's own
+  units, for the map's arrow (the same brief: "the player's place and facing"); none while a world loads.
+- **DES-17** The app reads the character's tendency and that of the world the player is in, from Pure
+  Black to Pure White; it shows them once a run has shown the game changing one (the same brief), and
+  until then the README says it doesn't. It names no
+  world the player isn't in, and shows no world's tendency in the Nexus or the Tutorial.
