@@ -1,0 +1,114 @@
+# power-on to the first profile chosen (Demon's Souls, BLES00932, headless RPCS3)
+wait 90              # the save list is read about 75 s in: a press during it left the title with no save (des02, des03)
+press Cross          # the auto-save notice: OK
+wait 35
+press Start          # skip the intro movie
+wait 10
+press Start          # the title's menu
+wait 8
+shot title-menu
+press Cross          # Load Game
+wait 4
+press Cross          # the server can't be reached: OK
+wait 4
+press Cross          # offline mode: OK
+wait 6
+trace demons-souls.trace 10
+press Cross          # the first profile, its save edited to start in the Valley's part 1 in body form (ds-edit.mjs)
+wait 1
+shot load-1
+shot load-2
+shot load-3
+shot load-4
+shot load-5
+shot load-6
+shot load-7
+shot load-8
+shot load-9
+shot load-10
+shot load-11
+shot load-12
+shot load-13
+shot load-14
+wait 3
+shot start
+press Start, wait 1s, Right, wait 1s, Right, wait 1s, Cross   # Status
+wait 1
+shot status-before
+press Circle
+wait 1
+press Right          # World Tendency
+wait 1
+press Cross
+wait 2
+shot tendency-before
+press Circle
+wait 1
+press Circle
+wait 2
+key w 2.5            # along the planks and off their end: the player dies
+key a 2.5
+wait 2
+shot dead-1
+shot dead-2
+shot dead-3
+shot dead-4
+shot dead-5
+shot dead-6
+shot dead-7
+shot dead-8
+shot dead-9
+shot dead-10
+shot dead-11
+shot dead-12
+shot dead-13
+shot dead-14
+wait 4
+shot again
+press Start, wait 1s, Right, wait 1s, Right, wait 1s, Cross   # Status
+wait 1
+shot status-after
+press Circle
+wait 1
+press Right          # World Tendency
+wait 1
+press Cross
+wait 2
+shot tendency-after
+press Circle
+wait 1
+press Circle
+wait 2
+press Square         # the Nexial Binding: back to the Nexus
+wait 2
+press Cross          # its question: yes
+shot warp-1
+shot warp-2
+shot warp-3
+shot warp-4
+shot warp-5
+shot warp-6
+shot warp-7
+shot warp-8
+shot warp-9
+shot warp-10
+shot warp-11
+shot warp-12
+shot warp-13
+shot warp-14
+wait 5
+shot nexus
+press Start, wait 1s, Right, wait 1s, Right, wait 1s, Cross   # Status
+wait 1
+shot status-nexus
+press Circle
+wait 1
+press Right          # World Tendency
+wait 1
+press Cross
+wait 2
+shot tendency-nexus
+press Circle
+wait 1
+press Circle
+wait 2

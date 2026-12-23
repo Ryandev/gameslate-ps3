@@ -42,6 +42,7 @@ import {
 import { DES_TRACKED, type DesEvidenceGroup } from './evidence.js';
 import { DES_AMMO, DES_ARMOUR, DES_CONSUMABLES, DES_MATERIALS, DES_WEAPONS, type DesGear } from './gear.js';
 import { DES_KEYS, DES_RINGS, type DesItem } from './items.js';
+import { treasureFlags } from './treasures.js';
 import { DES_BOSSES, beatenFlag } from './manual.js';
 import { DES_MENUS, areaToPlace } from './places.js';
 
@@ -625,6 +626,8 @@ export function desState(
         locationId: areaToPlace(raw.block ?? raw.area).id,
         position: tracked.has('position') && raw.stand && !loading ? standPosition(raw.stand) : null,
         ...(Object.keys(c).length > 0 ? { counters: c } : {}),
+        /* swapped on a load: not read while the next world's may not be there yet */
+        ...(tracked.has('treasures') && !loading ? { flagSets: treasureFlags(raw.area, raw.eventFlags) } : {}),
         ...(inventory ? { inventory } : {}),
         ...(inventoryUnread ? { inventoryUnread } : {}),
         objectives: {},

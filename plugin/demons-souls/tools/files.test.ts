@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { fakeBnd, fakeMsb, fakeNvm, slab } from '../fixtures/fake-disc.js';
-import { readBnd, readFloor, readMsb, readNvm, type Vec3 } from './files.js';
+import { fakeBnd, fakeMsb, fakeNvm, MSB_SECTIONS, type FakeEvent, slab } from '../fixtures/fake-disc.js';
+import { readBnd, readFloor, readMsb, readNvm, readTreasures, type Vec3 } from './files.js';
 
 const floorOf = (msb: Uint8Array, files: ReadonlyArray<readonly [string, Uint8Array]>) => readFloor(msb, fakeBnd(files));
 const close = (got: Vec3 | undefined, want: Vec3) => want.forEach((v, i) => expect(got?.[i]).toBeCloseTo(v, 4));
@@ -58,4 +58,21 @@ describe("DES-18: the disc's map files", () => {
         ['a part of a model not listed', () => readMsb(fakeMsb([{ model: 'n0', modelAt: 1 }])), /part of no model/],
         ['a block with no floor', () => floorOf(fakeMsb([{ model: 'n0', type: 0 }]), [['n0.nvm', mesh]]), /no walkable floor/],
     ])('refuses %s', (_, read, message) => expect(read).toThrow(message));
+});
+
+describe('DES-23: the treasures a block places', () => {
+    const PARTS = [{ model: 'n0', id: 1 }, { model: 'body', type: 1, position: [1, 2, 3] as const, id: 10_241 }, { model: 'body', type: 1, position: [4, 5, 6] as const, id: 10_300 }, { model: 'body', type: 9, position: [7, 8, 9] as const, id: 10_301 }];
+    const treasures = (...events: FakeEvent[]) => readTreasures(fakeMsb(PARTS, MSB_SECTIONS, events));
+    it('lie where the part they are on stands, and are numbered as it is', () =>
+        expect(treasures({ part: 2 }, { part: 1 })).toEqual([
+            { position: [4, 5, 6], id: 10_300 },
+            { position: [1, 2, 3], id: 10_241 },
+        ]));
+    it('are none of the other events', () => expect(treasures(...[0, 1, 2, 3, 5, 6].map(type => ({ type, part: 99 })), { part: 1 })).toHaveLength(1));
+    it('leave out one on no part, and one parked on what is no object', () => expect(treasures({ part: -1 }, { part: 3 })).toEqual([]));
+    it.each<[string, () => unknown, RegExp]>([
+        ['one on a part that isn’t there', () => treasures({ part: 4 }), /part the block has not/],
+        ['a block with no events', () => readTreasures(fakeMsb(PARTS, ['MODEL_PARAM_ST', 'OTHER', 'PARTS_PARAM_ST'])), /no events or no parts/],
+        ['a block with no parts', () => readTreasures(fakeMsb(PARTS, ['MODEL_PARAM_ST', 'EVENT_PARAM_ST', 'OTHER'])), /no events or no parts/],
+    ])('refuse %s', (_, read, message) => expect(read).toThrow(message));
 });

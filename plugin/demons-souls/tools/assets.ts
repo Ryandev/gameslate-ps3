@@ -1,7 +1,8 @@
 import type { AssetList, AssetOutput, InputFile } from '@gameslate/sdk';
 import type { AssetExtractor } from '@gameslate/sdk/plugin';
 import { DES_BLOCKS, type DesBlock } from '../places.js';
-import { readFloor, type Triangle } from './files.js';
+import { isTreasureFlag, takenWhen } from '../treasures.js';
+import { readFloor, readTreasures, type Triangle } from './files.js';
 import { aboveTheDrop } from './floors.js';
 import { blockMap, MAP_HYSTERESIS_MS, VIEW_H, VIEW_W } from './maps.js';
 
@@ -34,7 +35,11 @@ function buildBlock(block: DesBlock, inputs: readonly InputFile[]): AssetOutput[
     const files = filesOf(block, inputs);
     if (!files) throw new Error(`${block.name}: no ${blockFile(block.area)} among ${inputs.length} files`);
     const read = (f: InputFile): Uint8Array => f.read(0, f.size);
-    const map = blockMap(block.id, block.name, drawnFloor(block, readFloor(read(files.msb), read(files.nvm))));
+    const msb = read(files.msb);
+    const treasures = readTreasures(msb)
+        .filter(t => isTreasureFlag(t.id))
+        .map(({ position, id }) => ({ id, position, taken: takenWhen(block.area, id) }));
+    const map = blockMap(block.id, block.name, drawnFloor(block, readFloor(msb, read(files.nvm))), treasures);
     return [
         ...map.drawings.map(({ id, drawing }): AssetOutput => ({ kind: 'floorplan', id, drawing })),
         {

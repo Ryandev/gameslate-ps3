@@ -8,7 +8,8 @@ set -eu
 D=~/.cache/gameslate-dev/ds; N=~/.local/share/gameslate/node/bin/node; tag=$1; save=$2
 cd $D
 # never beside another game: the player's, or another agent's run
-if pidof retroarch rpcs3 xenia_canary pd.x86_64 > /dev/null; then echo "a game is running: not started"; exit 3; fi
+games=$(~/.local/bin/gs-game running)
+[ "$games" = "player: none | agent: none" ] || { echo "a game is running: not started ($games)"; exit 3; }
 ~/.local/bin/gs-game save-import "$save" < /dev/null
 ./ds-start.sh < /dev/null
 rc=0; ./ds-seq.sh "$tag" "$3" || rc=$?

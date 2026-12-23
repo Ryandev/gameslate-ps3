@@ -1,16 +1,34 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { isValidAssetOutput, type AssetOutput, type InputFile } from '@gameslate/sdk';
+import { isValidAssetOutput, worldToMapPoint, type AssetOutput, type InputFile } from '@gameslate/sdk';
 import { describe, expect, it } from 'vitest';
 import { fakeBlock, inputFile, slab, type FakeMesh } from '../fixtures/fake-disc.js';
 import { DES_BLOCKS, type DesBlock } from '../places.js';
 import { blockFile, desExtractor, drawnFloor } from './assets.js';
-import { readFloor, type Triangle } from './files.js';
+import { isTreasureFlag } from '../treasures.js';
+import { PART_NAVMESH, readFloor, readMsb, readTreasures, type Triangle } from './files.js';
 import { bounds, cutFloors } from './floors.js';
+import { VIEW_H, VIEW_W } from './maps.js';
 
 const FLOOR = slab(0, 0, 20, 20, 0);
 const disc = (): InputFile[] => DES_BLOCKS.flatMap(b => fakeBlock(blockFile(b.area), [FLOOR]));
 const locationOf = (outputs: readonly AssetOutput[]) => outputs.flatMap(o => (o.kind === 'location' ? [o] : []));
+
+/* a block of one mesh and things to take on it, 5 m into it, one parked on a dummy and one no one can take */
+const withTreasure = (block: DesBlock, id: number) =>
+    fakeBlock(blockFile(block.area), [FLOOR], [
+        { model: 'n0' }, { model: 'body', type: 1, position: [5, 0, 5], id }, { model: 'body', type: 9, position: [900, 0, 900], id: 10_999 }, { model: 'body', type: 1, position: [6, 0, 6], id: 1_500 },
+    ], [{ part: 1 }, { part: 2 }, { part: 3 }]);
+const treasuresOf = (outputs: readonly AssetOutput[]) =>
+    locationOf(outputs).flatMap(o => (o.location.map?.layers ?? []).flatMap(l => l.landmarks.filter(p => p.category === 'treasures')));
+
+describe('DES-23: the treasures on each map', () => {
+    it.each(DES_BLOCKS)('$id has its own, taken by its own world’s flags', block => {
+        const outputs = desExtractor().buildAsset(`map.${block.id}`, withTreasure(block, 10_250));
+        expect(outputs.every(isValidAssetOutput)).toBe(true);
+        expect(treasuresOf(outputs)).toMatchObject([{ label: 'Treasure', world: [5, 0, 5], collectedBy: { bit: { set: `treasures-${block.area >>> 24}`, index: 1, mask: 4 } } }]);
+    });
+});
 
 describe('DES-18: maps built from the player’s disc', () => {
     it('names a block’s files by its area word', () => expect(blockFile(0x02010000)).toBe('m02_01_00_00'));
@@ -83,6 +101,39 @@ describe.runIf(DES_MAP)('DES-18, DES-19: the maps of the disc', () => {
     };
     it('builds all twenty, each output one the core takes', () => {
         for (const b of DES_BLOCKS) expect(desExtractor().buildAsset(`map.${b.id}`, fromDisc(b)).every(isValidAssetOutput), b.id).toBe(true);
+    }, 300_000);
+    it('pins treasures on every part, by its ground, with no text but the one word', () => {
+        const taken: string[] = [];
+        const refused: unknown[] = [];
+        for (const b of DES_BLOCKS) {
+            const outputs = desExtractor().buildAsset(`map.${b.id}`, fromDisc(b));
+            const pins = treasuresOf(outputs);
+            expect(pins.length, b.id).toBeGreaterThan(0);
+            const [msb] = fromDisc(b);
+            if (!msb) throw new Error('no files');
+            /* a part to walk on is never what a treasure lies on: the part before or after would be one, somewhere */
+            const under = readMsb(msb.read(0, msb.size)).filter(p => p.type === PART_NAVMESH).map(p => p.position.join());
+            for (const t of readTreasures(msb.read(0, msb.size))) expect(under, b.id).not.toContain(t.position.join());
+            const placed = readTreasures(msb.read(0, msb.size));
+            refused.push(...placed.filter(t => !isTreasureFlag(t.id)));
+            expect(pins, b.id).toHaveLength(placed.filter(t => isTreasureFlag(t.id)).length);
+            /* each is by the ground drawn, not somewhere the game parks it */
+            const corners = drawnFloor(b, floorOf(b)).flatMap(t => t.at);
+            for (const { world } of pins) expect(Math.min(...corners.map(c => Math.hypot(...c.map((v, i) => v - (world[i] ?? NaN))))), b.id).toBeLessThan(50);
+            /* and on the drawing */
+            const layers = locationOf(outputs).flatMap(o => o.location.map?.layers ?? []);
+            for (const l of layers)
+                for (const { u, v } of l.landmarks.map(({ world: [x, y, z] }) => worldToMapPoint(l, { x, y, z, headingDeg: 0 }))) {
+                    expect(Math.abs(u - VIEW_W / 2), b.id).toBeLessThan(VIEW_W / 2);
+                    expect(Math.abs(v - VIEW_H / 2), b.id).toBeLessThan(VIEW_H / 2);
+                }
+            expect(new Set(pins.map(p => p.label)), b.id).toEqual(new Set(['Treasure']));
+            for (const p of pins) taken.push(JSON.stringify(p.collectedBy));
+        }
+        /* the one marked as not to be had, and no more */
+        expect(refused).toHaveLength(1);
+        /* each its own flag: two that shared one would be marked together */
+        expect(new Set(taken).size).toBe(taken.length);
     }, 300_000);
     it('has ground over ground on a level only in the parts the README names', () => {
         const some = DES_BLOCKS.filter(b => cutFloors(drawnFloor(b, floorOf(b))).unparted > 0.025);

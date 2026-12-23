@@ -18,8 +18,17 @@ export interface FakePart {
     readonly position?: Vec3;
     readonly rotation?: Vec3;
     readonly scale?: Vec3;
+    /** its number, which the game's flags and scripts know it by; -1, none, by default */
+    readonly id?: number;
     /** the model's place in the list, where it isn't the model's own */
     readonly modelAt?: number;
+}
+
+export interface FakeEvent {
+    /** 4, a treasure, by default */
+    readonly type?: number;
+    /** the part it lies on, by its place in the list; -1 for none */
+    readonly part: number;
 }
 
 /** A level rectangle from (x0, z0) to (x1, z1); `y1` is the height at its far x. */
@@ -100,7 +109,11 @@ export function fakeBnd(files: ReadonlyArray<readonly [string, Uint8Array]>): Ui
 
 export const MSB_SECTIONS = ['MODEL_PARAM_ST', 'EVENT_PARAM_ST', 'PARTS_PARAM_ST'] as const;
 
-export function fakeMsb(parts: readonly FakePart[], [modelSection, eventSection, partSection]: readonly [string, string, string] = MSB_SECTIONS): Uint8Array {
+export function fakeMsb(
+    parts: readonly FakePart[],
+    [modelSection, eventSection, partSection]: readonly [string, string, string] = MSB_SECTIONS,
+    events: readonly FakeEvent[] = [],
+): Uint8Array {
     const w = new Writer();
     const models = [...new Set(parts.map(p => p.model))];
     const section = (name: string, count: number, last: boolean, entry: (i: number, at: number) => void): void => {
@@ -119,7 +132,16 @@ export function fakeMsb(parts: readonly FakePart[], [modelSection, eventSection,
         w.word(e, 0x10);
         w.put(e + 0x10, [...ascii(models[i] ?? ''), 0]);
     });
-    section(eventSection, 0, false, () => {});
+    section(eventSection, events.length, false, (i, e) => {
+        const event = events[i];
+        if (!event) return;
+        w.word(e + 8, event.type ?? 4);
+        /* no two at the same offset, as on a disc whose names differ in length */
+        const data = 0x20 + 4 * i;
+        w.word(e + 0x14, data);
+        w.word(e + data, 0);
+        w.word(e + data + 4, event.part);
+    });
     section(partSection, parts.length, true, (i, e) => {
         const part = parts[i];
         if (!part) return;
@@ -127,8 +149,11 @@ export function fakeMsb(parts: readonly FakePart[], [modelSection, eventSection,
         w.word(e + 0xc, part.modelAt ?? models.indexOf(part.model));
         const vectors = [part.position ?? [0, 0, 0], part.rotation ?? [0, 0, 0], part.scale ?? [1, 1, 1]];
         vectors.flat().forEach((v, k) => w.word(e + 0x14 + 4 * k, v, true));
-        w.word(e, 0x40);
-        w.put(e + 0x40, [...ascii(`part${i}`), 0]);
+        const data = 0x5c + 4 * i;
+        w.word(e + 0x58, data);
+        w.word(e + data, part.id ?? -1);
+        w.word(e, data + 4);
+        w.put(e + data + 4, [...ascii(`part${i}`), 0]);
     });
     return w.done();
 }
@@ -140,10 +165,10 @@ export const inputFile = (name: string, data: Uint8Array): InputFile => ({
 });
 
 /** A block's two files, one part a mesh. */
-export function fakeBlock(block: string, meshes: readonly FakeMesh[], parts?: readonly FakePart[]): InputFile[] {
+export function fakeBlock(block: string, meshes: readonly FakeMesh[], parts?: readonly FakePart[], events?: readonly FakeEvent[]): InputFile[] {
     const name = (i: number): string => `n${i}`;
     return [
-        inputFile(`mapstudio/${block}.msb`, fakeMsb(parts ?? meshes.map((_, i) => ({ model: name(i) })))),
+        inputFile(`mapstudio/${block}.msb`, fakeMsb(parts ?? meshes.map((_, i) => ({ model: name(i) })), MSB_SECTIONS, events)),
         inputFile(`${block}/${block}.nvmbnd`, fakeBnd(meshes.map((m, i) => [`N:\\map\\${name(i).toUpperCase()}.nvm`, fakeNvm(m)]))),
     ];
 }

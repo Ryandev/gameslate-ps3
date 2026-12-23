@@ -100,6 +100,15 @@ const SECTION = { name: 4, count: 8, offsets: 12 } as const;
 const PART = { type: 4, model: 0xc, position: 0x14, rotation: 0x20, scale: 0x2c } as const;
 const MODELS = 'model_param_st';
 const PARTS = 'parts_param_st';
+const EVENTS = 'event_param_st';
+/* a treasure's own data hangs off its event: the part it lies on; a part's off the part: its number */
+const EVENT = { type: 8, data: 0x14 } as const;
+const TREASURE = { type: 4, part: 4 } as const;
+const ENTITY = { data: 0x58, id: 0 } as const;
+/** No part. */
+const NONE = 0xffffffff;
+/** A part that is an object. The game parks what isn't there to be taken, or not yet, on a dummy, another type. */
+const OBJECT = 1;
 
 function sections(r: Reader): Map<string, number[]> {
     const out = new Map<string, number[]>();
@@ -133,6 +142,29 @@ export function readMsb(bytes: Uint8Array): MsbPart[] {
             rotation: r.vec3(at + PART.rotation),
             scale: r.vec3(at + PART.scale),
         };
+    });
+}
+
+/** Something to take: where the thing it lies on stands, and that thing's number. */
+export interface MsbTreasure {
+    readonly position: Vec3;
+    readonly id: number;
+}
+
+/** The treasures an MSB places on objects. One on no part (the disc has some) is nowhere, and left out. */
+export function readTreasures(bytes: Uint8Array): MsbTreasure[] {
+    const r = new Reader(bytes, 'MSB');
+    const all = sections(r);
+    const [events, parts] = [all.get(EVENTS), all.get(PARTS)];
+    if (!events || !parts) throw new Error('MSB: no events or no parts');
+    return events.flatMap(at => {
+        if (r.u32(at + EVENT.type) !== TREASURE.type) return [];
+        const index = r.u32(at + r.u32(at + EVENT.data) + TREASURE.part);
+        if (index === NONE) return [];
+        const part = parts[index];
+        if (part === undefined) throw new Error('MSB: a treasure on a part the block has not');
+        if (r.u32(part + PART.type) !== OBJECT) return [];
+        return [{ position: r.vec3(part + PART.position), id: r.u32(part + r.u32(part + ENTITY.data) + ENTITY.id) }];
     });
 }
 

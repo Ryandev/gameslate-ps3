@@ -86,3 +86,9 @@ screen shipped as not tracked.
   those above lie under it (the maintainer: "keep lower floors visible, but maybe darker/softer").
 - **DES-21** The Map shows the player where they stand, on the floor they stand on, facing as they face (the same brief).
 - **DES-22** The Nexus's map, and its frame, hold only its hall and the galleries over it (the brief's spoiler rule).
+- **DES-23** Each part's map pins what lies there to be taken, on the floor it lies on, where the disc places it
+  (the lead's brief of 2026-12-23: "treasures first, as a plain "Treasure" with nothing said about what one holds").
+  A treasure the game keeps off the part isn't pinned. No pin says what it holds.
+- **DES-24** A treasure the player has taken is marked so, from the event flag the game sets as its remains are examined. Most of
+  those flags are the world in play's alone, so the state says another world's treasures, and all of them while there is no
+  character in the world, are unknown, never "not taken". (The core's Map draws an unknown pin as it does one not taken: README, Caveats.)

@@ -46,11 +46,13 @@ describe('the README', () => {
         expect(item(/^\*\*Most maps/)).toMatch(/\(untested/);
         expect(item(/^\*\*Some ground still hides/)).toMatch(/Valley of Defilement/);
         expect(item(/^\*\*The Nexus's map/)).toMatch(/only/);
-        expect(item(/^\*\*HP's maximum in soul form/)).toMatch(/\(untested\)/);
+        expect(item(/^\*\*Another world's treasures look not taken/)).toMatch(/until the player is in that world/);
         expect(item(/^\*\*Items left in storage/)).toMatch(/not carried/);
         expect(item(/^\*\*Most item names/)).toMatch(/\(untested\)/);
         expect(item(/^\*\*Demons beaten/)).toMatch(/\(untested\)/);
-        expect(items).toHaveLength(9);
+        expect(item(/^\*\*Treasure pins/)).toMatch(/\(untested/);
+        expect(item(/^\*\*A treasure too heavy/)).toMatch(/marked collected/);
+        expect(items).toHaveLength(11);
     });
 });
 
@@ -269,4 +271,7 @@ describe('DES-08, DES-09: the gear grids', () => {
             '480/520 HP',
             'Wearing no ring',
         ]));
+
+    it('DES-23: shows the treasures until the player hides them', () =>
+        expect(desPack.catalogue.pinCategories).toEqual([{ id: 'treasures', label: 'Treasures', shownByDefault: true, icon: 'bonus', doneWord: 'Collected' }]));
 });

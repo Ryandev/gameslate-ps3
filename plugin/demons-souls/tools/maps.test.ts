@@ -147,3 +147,40 @@ describe('the outline and the edges', () => {
     it('draws none at a step between pieces', () => expect(open(slab(0, 0, 10, 10, 0), slab(10, 0, 20, 10, 0.5))).toBe(6));
     it('draws one at a drop between pieces', () => expect(open(slab(0, 0, 10, 10, 0), slab(10, 0, 20, 10, 5))).toBe(8));
 });
+
+describe('DES-23: the treasure pins', () => {
+    const taken = { flag: 'taken' };
+    const pinned = (...positions: Array<readonly [number, number, number]>) =>
+        blockMap('test-place', 'Test Place', floorOf(HALL, WALK, TOWER), positions.map((position, i) => ({ id: 10_300 + i, position, taken }))).layers.map(l =>
+            l.landmarks.filter(p => p.kind !== 'calibration'),
+        );
+    it('are on the floor they lie on alone, where they lie, and say only that they are a treasure', () => {
+        const pin = { label: 'Treasure', kind: 'poi', category: 'treasures', collectedBy: taken };
+        expect(pinned([10, 0.4, 20], [20, 12.3, 33])).toEqual([
+            [{ ...pin, id: 'treasure-10300', world: [10, 0.4, 20] }],
+            [{ ...pin, id: 'treasure-10301', world: [20, 12.3, 33] }],
+        ]);
+    });
+    it('are on the floor the app puts a player there on', () => {
+        const { layers } = blockMap('test-place', 'Test Place', floorOf(HALL, WALK, TOWER), [0.4, 5.9, 6.1, 12].map((y, id) => ({ id, position: [10, y, 33] as const, taken })));
+        const placed = layers.flatMap(l => l.landmarks.filter(p => p.kind !== 'calibration').map(p => ({ floor: l.id, y: p.world[1] })));
+        expect(placed).toHaveLength(4);
+        for (const { floor, y } of placed) expect(selectMapLayer({ viewBox: [VIEW_W, VIEW_H], hysteresisMs: 0, layers }, at(10, y, 33), null, 0).layerId).toBe(floor);
+    });
+    /* the ground here is 0 to 60 across, 0 to 40 up the page and 0 to 12 high */
+    const EDGES = [[-49, 0, 20], [109, 0, 20], [20, 0, -49], [20, 0, 89], [20, -4, 20], [20, 61, 20]] as const;
+    it('are on one floor alone at the very height between two', () => {
+        const cut = map().layers[0]?.yRange?.[1] ?? NaN;
+        const { layers } = blockMap('test-place', 'Test Place', floorOf(HALL, WALK, TOWER), [{ id: 1, position: [10, cut, 33], taken }]);
+        expect(layers.map(l => l.landmarks.filter(p => p.category === 'treasures').length)).toEqual([0, 1]);
+    });
+    it.each(EDGES)('hold one just past the ground, inside the drawing: %d, %d, %d', (x, y, z) => {
+        const { layers } = blockMap('test-place', 'Test Place', floorOf(HALL, WALK, TOWER), [{ id: 1, position: [x, y, z], taken }]);
+        const [found, ...more] = layers.flatMap(layer => layer.landmarks.filter(p => p.category === 'treasures').map(() => worldToMapPoint(layer, at(x, y, z))));
+        expect(more).toEqual([]);
+        expect(found?.u).toBeGreaterThan(50);
+        expect(found?.u).toBeLessThan(VIEW_W - 50);
+        expect(found?.v).toBeGreaterThan(50);
+        expect(found?.v).toBeLessThan(VIEW_H - 50);
+    });
+});

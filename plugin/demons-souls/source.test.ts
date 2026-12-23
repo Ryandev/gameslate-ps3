@@ -374,6 +374,7 @@ describe('counters', () => {
         tendency: ['characterTendency', 'worldTendency'],
         position: [],
         scenes: [],
+        treasures: [],
     };
     it.each(DES_EVIDENCE_GROUPS)('DES-03: leaves out exactly what group %s reads while it is off', group => {
         const all = Object.keys(decode().counters ?? {});
@@ -385,9 +386,9 @@ describe('counters', () => {
     it('DES-03: has no counters at all with every group off', () =>
         expect(decode({}, new Set()).counters).toBeUndefined());
 
-    it('ships souls, the pools, the stats, what is carried and worn, the demons beaten, the position and the scenes, the groups the README records evidence for', () => {
+    it('ships souls, the pools, the stats, what is carried and worn, the demons beaten, the position, the scenes and the treasures taken, the groups the README records evidence for', () => {
         expect([...DES_TRACKED].sort()).toEqual([
-            'demons', 'equipment', 'gear', 'hp', 'inventory', 'mp', 'position', 'scenes', 'souls', 'stamina', 'stats', 'worn',
+            'demons', 'equipment', 'gear', 'hp', 'inventory', 'mp', 'position', 'scenes', 'souls', 'stamina', 'stats', 'treasures', 'worn',
         ]);
         const state = desState(
             readDesRaw(

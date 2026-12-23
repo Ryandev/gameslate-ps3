@@ -3,6 +3,7 @@ import type { CatalogueSlot } from '@gameslate/sdk';
 import { DES_AMMO, DES_ARMOUR, DES_CONSUMABLES, DES_MATERIALS, DES_WEAPONS, type DesGear } from './gear.js';
 import { DES_KEYS, DES_RINGS, type DesItem } from './items.js';
 import { DES_MANUAL } from './manual.js';
+import { PIN_CATEGORIES } from './pin-categories.js';
 import { DES_PLACES } from './places.js';
 import {
     DES_GAME_ID,
@@ -18,6 +19,7 @@ import {
     weaponItemId,
     wornFlag,
 } from './source.js';
+import { TREASURE_SETS } from './treasures.js';
 
 const items = (list: readonly DesItem[], category: string) =>
     list.map(([, id, label]) => ({ id, label, category }));
@@ -73,7 +75,7 @@ const catalogue: Catalogue = {
         /* how many of each consumable, material and ammunition is carried: its slot's ×N */
         ...COUNTED.map(({ id, label }) => ({ id: countCounter(id), label, amount: true as const })),
     ],
-    flagSets: [],
+    flagSets: [...TREASURE_SETS],
     counterRow: [
         { kind: 'count', counter: 'soulLevel', label: 'Soul Level' },
         { kind: 'count', counter: 'souls', label: 'Souls' },
@@ -116,6 +118,7 @@ const catalogue: Catalogue = {
     reference: DES_MANUAL,
     chips: [],
     pinRules: [],
+    pinCategories: [{ id: PIN_CATEGORIES.treasures, label: 'Treasures', shownByDefault: true, icon: 'bonus', doneWord: 'Collected' }],
 };
 
 /* the rings worn, by name (a ring the catalogue lacks by its id), once the state reads them:

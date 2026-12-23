@@ -43,6 +43,9 @@ export const DES_EVIDENCE_GROUPS = [
     /* a cutscene playing (its player's slots) or a world loading (no character, no cutscene player), told
      * from play: the screen's scene and its NOW LOADING. While off, both read as play */
     'scenes',
+    /* the treasures taken in the world in play: each one's event flag (treasures.ts), set as the
+     * player examines what it lies on */
+    'treasures',
 ] as const;
 
 export type DesEvidenceGroup = (typeof DES_EVIDENCE_GROUPS)[number];
@@ -60,6 +63,7 @@ export const DES_TRACKED: ReadonlySet<DesEvidenceGroup> = new Set<DesEvidenceGro
     'demons',
     'position',
     'scenes',
+    'treasures',
 ]);
 
 /** Every group on: for decoder tests, and for the evidence runs that will lift them. */

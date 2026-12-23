@@ -24,10 +24,10 @@ map:
     rivalsOrPlayers: none
   pins:
     exits: false
-    collectiblesOrItems: false
+    collectiblesOrItems: true
     objectives: false
     pointsOfInterest: false
-    autoHideCollected: false
+    autoHideCollected: true
     customNotes: true
     wayfinding: false
 panels:
@@ -100,6 +100,8 @@ addresses are leads from them, each confirmed on the game's own screen (Verifica
   demon's flag in the handler that clears the block, and the shared script's count of demons
   beaten reads the same sixteen (read on the gaming PC, 2026-12-22; the flag numbers only, in
   `addresses.ts`, no script text). The manual names fifteen of them, so those are read.
+- The treasures taken: event flags in the same manager, each numbered as the thing the treasure lies on is in the part's `.msb`
+  (10,240 up in each world; the Tutorial's from 14,000).
 - Where the player stands: `[[[[0x01B3D960] + 0x1BC] + 0x20] + 0x10]`, the turn about the vertical in
   radians at +4 and x, y (up) and z at +0x10 (Soulbrandt's `kChrMan` in its European table, and its
   notes on the character's movement).
@@ -115,7 +117,7 @@ DemonSave-PS3's item ids with their names are used (`items.ts`, `gear.ts`, named
 
 **The maps** come from the player's own disc, an unpacked game folder (`PS3_GAME/USRDIR/map`), by the cog's
 build: for each part the walkable floor the game's own characters find their way by (`<part>/<part>.nvmbnd`,
-a mesh a piece) and the file that places the pieces (`mapstudio/<part>.msb`). `tools/files.ts` is
+a mesh a piece) and the file that places the pieces, and the treasures (`mapstudio/<part>.msb`). `tools/files.ts` is
 our own reader of the three layouts (BND3, NVM, MSB); the layout facts are from SoulsFormats' and
 soulstruct's descriptions of them (GPL-3.0 and no licence shown: facts only, no code), checked on all twenty
 parts. The build of all twenty took 45 seconds on the dev machine under load (`gameslate extract-assets`, several parts at once). No icons are built.
@@ -134,7 +136,9 @@ names only the world, so a part has a number, in the game's order: "Boletarian P
   hides where the player walks. The level's own edges are bright, the others' quiet.
 - **It shows the walkable floor, not the walls:** a table, a pillar or a wall is a gap in it, and the floor ends about half a
   metre short of a wall.
-- No pins yet: treasures, archstones, enemies and people aren't drawn.
+- **Treasures:** a pin on each thing the disc places to be taken, on the level it lies on, labelled "Treasure" and no more: what
+  one holds isn't said. One the player has taken is marked "Collected", read live, in the world the player is in.
+  Archstones, enemies and people have no pins yet.
 
 ## Vitals, Inventory, Missions & Reference
 
@@ -181,7 +185,8 @@ original, not the 2020 remake. People are told without their fates, and no part 
 | Soul level, stats, MP | the top row, the Vitals strip, the Character and Stats counters | read live |
 | Cutscene, or a world loading | the AI | read live; a load only in part (Caveats) |
 | Where the player stands and faces | the Map's arrow | read live |
-| Maps of the twenty parts, with levels | Map, once built from the disc (cog) | checked against the screen in seven of them; the rest untested there (Caveats) |
+| Treasures, and those taken | the Map's Treasures pins | read live; untested but for one (Caveats) |
+| Maps of the twenty parts, with levels | Map, once built from the disc (cog) | checked against the screen in nine of them; the rest untested there (Caveats) |
 | The manual: Backstory, The Story So Far, Characters, How to Play, Demons | Ref | written; past the opening, each part, the people met in it and every demon open on a demon beaten, read live (untested past Phalanx) |
 
 ## Caveats
@@ -193,13 +198,19 @@ What ships with a known gap, in a line or two each. [Limitations](#limitations) 
   screen, and the load of a save, read as play (or as a cutscene, when one follows).
 - **The in-game menu** reads as play: the app can't tell it apart yet.
 - **Most maps (untested against the screen):** short walks were held against the game's screen in the Nexus, the three
-  of the Tutorial, Boletarian Palace's part 1, Tower of Latria's part 3 and Stonefang Tunnel's part 3; none in the Shrine of
-  Storms or the Valley of Defilement.
+  of the Tutorial, Boletarian Palace's part 1, Tower of Latria's part 3, Stonefang Tunnel's part 3, the Valley of
+  Defilement's part 1 and the Shrine of Storms' part 1.
   The other parts are built by the same code and only looked at as drawings.
 - **Some ground still hides other ground:** in the Valley of Defilement's part 1, scaffolds and huts over one
   another, a good deal of it; much less in the Shrine of Storms' part 2 and Stonefang
   Tunnel's part 2.
 - **The Nexus's map** draws its hall and the galleries over it only.
+- **Treasure pins (untested but for one):** each is where the disc places it, and marked by the number of what it lies on; a run has stood at
+  one and seen the game set its flag. A pin doesn't say when the way to it is shut. A treasure the disc places on nothing (some in the Tower of Latria), or parks on a
+  dummy out of the world, or marks as not to be had, has no pin.
+- **Another world's treasures look not taken**, those the player took too, until the player is in that world: the game holds only the world in play's.
+- **A treasure too heavy to carry** is marked collected once its remains are examined, though the game leaves it on the ground: that is
+  when the game sets its flag.
 - **Most item names (untested):** the item names come from a save editor's tables; the runs'
   screens showed only the Verification's few against their ids (for weapons: the Long Sword+3,
   Mail Breaker, Kite Shield, Broadsword, Short Spear and Soldier's Shield).
@@ -210,12 +221,10 @@ What ships with a known gap, in a line or two each. [Limitations](#limitations) 
   game's own screen; every other demon's flag is the scripts' word alone (checked against them by
   `scripts.test.ts` with `DES_SCRIPTS` set). Each run loaded one profile from power-on: loading a
   second profile could show the first one's demons for a moment.
-- **HP's maximum in soul form (untested):** the app shows the maximum the game has in effect, but
-  no run has shown it in soul form, where it differs from the body's.
 
 ## Limitations
 
-- **Not shown:** pins on the map, and its walls, doors, lifts and ladders; the marks the game keeps on some of the floor
+- **Not shown:** archstones, enemies and people on the map, and its walls, doors, lifts and ladders; the marks the game keeps on some of the floor
   (its doors, say): ground it closes off is drawn as floor; the demons' souls carried (no run found their
   tab); spells; what's in storage; world and character tendency and missions.
   How to Play leaves out the directional buttons, Start and Select (no three sources named them
@@ -232,8 +241,7 @@ What ships with a known gap, in a line or two each. [Limitations](#limitations) 
   of it (Caveats), and so does the in-game menu; the place is set as soon as a save starts loading. Where the player is on ground a map doesn't draw, the arrow is still on
   it, at its lowest level or beside the drawing. An area word
   no part has reads as "an area not tracked yet". The disc's edition isn't checked when the maps are built: another
-  region's files would be drawn as they are. HP's maximum is the one in effect; the runs never showed soul form, where
-  it differs from the body's.
+  region's files would be drawn as they are. HP's maximum is the one in effect: lower in soul form.
 - **Not supported:** maps from a disc kept as one file (an `.iso` or `.pkg`): the build reads an unpacked folder; the US, Japanese and Asian discs, a game with an update installed, the
   PS5 remake.
 
@@ -521,7 +529,7 @@ What ships with a known gap, in a line or two each. [Limitations](#limitations) 
   - **des02**, **des03**, **des05** and **des10** are no evidence: they loaded a save placed for the 2026-12-15 runs
     (`66fbe62e…`), which the title offered no Load Game for. **des04** (an edit that didn't
     take, a talk with nobody there) and **des07** (stopped before it loaded) none either.
-- **The maps (2026-12-23), des13 to des16:** the Apollo save (`89ab311b…` and `716e90ad…` before) with only its world and part
+- **The maps (2026-12-23), des13 to des17 and des20:** the Apollo save (`89ab311b…` and `716e90ad…` before) with only its world and part
   changed (`tools/ps3-headless/ds-edit.mjs`), loaded and walked ahead, left, back and right
   (`verify/demons-souls-walks.seq`), the place read ten times a second and a screenshot after each walk. The track was then laid on the
   map built from the disc: the height read is the drawn floor's, mostly to a tenth or so of a metre (half a metre on some steps and beside Stonefang's altar; in the
@@ -533,10 +541,33 @@ What ships with a known gap, in a line or two each. [Limitations](#limitations) 
     the floor. The HUD says Stonefang Tunnel under `0x06020000`. The same change at the seam with part 2.
   - **des15** (`eb3bb1ad…`, `b8271930…`), the Tutorial's part 2: a straight corridor to a doorway narrower than it. The HUD says Tutorial under `0x08010000`.
   - **des16** (`95902316…`, `3ba98f63…`), the Tutorial's part 3: a rock passage widening to steps, recesses on its right. The HUD says Tutorial under `0x08020000`.
+  - **des17** (`218bbef3…`, `e16742af…`; its place edited too, which the game passed over for the part's own start), the Valley of
+    Defilement's part 1: a plank platform by a rock wall. Walking off the end the map draws for it, the player fell and died. The HUD says Valley of
+    Defilement under `0x05000000`.
+  - **des20** (`27fc5091…`, `51d23118…`), the Shrine of Storms' part 1: open ground, then boulders where the drawing ends. The HUD says Shrine of Storms under `0x03010000`.
   - The Tutorial's part 1 on des01's walk (a walled lane, a shut door at its end), Boletarian Palace's part 1 on des11's (the
     octagon's west edge) and the Nexus on des06's and des08's hold too.
   - The app itself (the core's daemon and web app, a copy, on the dev machine) found the disc's folder where the manifest names it, built all twenty, and drew
     the arrow on the level of the place it was given.
+- **The treasures (2026-12-23), des18 and des19** (`verify/demons-souls-treasure-valley.seq`, every event flag read ten times a second):
+  the walk from the Valley of Defilement part 1's start to the nearest pin, two saves with only the world and part edited.
+  - **des18** (Apollo, `6a5f5863…` and `ab15a00a…` after the edit): the game offers to search the remains at the pin. On Cross one flag was set, the number the disc
+    gives those remains (not their item lot's, another number). The save carries too much, so the game refused the item, which
+    stayed on the ground.
+  - **des19** (the own save, its `1USER.DAT` `ae1c9f9e…` before the edit and `85e84d33…` after): the same flag, and no other, was set as the item was taken: the screen names it, and
+    the inventory count went up by one. The prompt was gone after. The area word stayed at none all through this run, so the pack itself would
+    have read it as the title: this save has never been past the Tutorial but by the edit, and did the same in des22 (`45f993bb…`), which the game started in the Shrine of
+    Storms' part 1 and which took nothing. In every other run, the same save unedited (des01) among them, the word was the world's as the character appeared.
+  - **des22**, **des23** and **des24** are no evidence: walks in the Shrine of Storms that reached no treasure. No run has tried one in another world, or one
+    of two item lots.
+  - Not from a run made for it: the Apollo save finished the Tutorial, and of the numbers the Tutorial's three parts give their treasures, every
+    one is set in it.
+- **des21 (2026-12-23)** (the Apollo save, `6cfa7c3f…` and `81dc23b3…` after an edit setting every tendency to 0, the Nexial Binding as the quick item and the
+  place, the Valley of Defilement in body form; `verify/demons-souls-death.seq`): a death, then the warp to the Nexus.
+  - HP's maximum fell as the player came back in soul form, and the Status screen shows the maximum read, there and in the Nexus.
+  - The death lowered the player's own copy of the Valley's tendency at once. The World Tendency page didn't change in the Valley; in the Nexus the copy
+    in use had it too, and the page drew the Valley's stone darker, the others as before.
+  - On all three loads the new world's event flags came in the same sample as its character (as in des18 and des19).
 - Shipped from these (2026-12-23): **MP** (des08's spice; ds3's and ds6's Status screens), **the eight stats
   and the soul level** (des08's level bought; ds3, ds6), **where the player stands and faces** (des01, des06,
   des08, des11) and **cutscenes** (des01) and, in part, **loads** (des09, des11, des12; Caveats).
@@ -551,5 +582,5 @@ of them a change the game made itself (`.claude/rules/memory-offsets.md`, PS3).
 
 | Group | Fields left out | Why | What would lift it |
 |---|---|---|---|
-| `tendency` | `characterTendency`, `worldTendency` | Matched the World Tendency page for values set by an edit (des08); never changed by the game | A run where the game changes one: a death in body form in a world, then the page in the Nexus |
+| `tendency` | `characterTendency`, `worldTendency` | Matched the World Tendency page for values set by an edit (des08); the game's own change to a world's seen in des21, the character's never changed by the game | A run where the game changes the character's, or the two split into groups of their own |
 | (not a group) | the demons' souls carried | The records hold the Apollo save's two, 99 of each (an edited count; ds23 to ds31), but none of the inventory's seven tabs lists them (the first two scrolled to their ends in ds28 and ds29; the other five in ds26, ds30 and ds31); the own save has none | A save holding a demons' soul the game got itself, its inventory read |

@@ -1,4 +1,5 @@
-import type { FloorplanDrawing, FloorplanLayer, MapLandmark, MapLayer } from '@gameslate/sdk';
+import type { Condition, FloorplanDrawing, FloorplanLayer, MapLandmark, MapLayer } from '@gameslate/sdk';
+import { PIN_CATEGORIES } from '../pin-categories.js';
 import { bounds, cutFloors, groundAt, heightOf, partAt } from './floors.js';
 import type { Triangle, Vec3 } from './files.js';
 
@@ -46,9 +47,9 @@ export interface Frame {
     readonly ty: number;
 }
 
-/** The whole block, centred, at the largest scale that fits. */
-export function frameOf(floor: readonly Triangle[]): Frame {
-    const corners = floor.flatMap(t => t.at);
+/** The whole block and the `spots` pinned on it, centred, at the largest scale that fits. */
+export function frameOf(floor: readonly Triangle[], spots: readonly Vec3[] = []): Frame {
+    const corners = [...floor.flatMap(t => t.at), ...spots];
     const [x0, x1] = bounds(corners.map(p => p[0]));
     const [z0, z1] = bounds(corners.map(p => p[2]));
     if (x0 > x1) throw new Error('no ground to frame');
@@ -210,14 +211,32 @@ function calibration(f: Frame, y: number): MapLandmark[] {
     }));
 }
 
+/** A treasure to pin: its number, where it lies and when it has been taken. */
+export interface Treasure {
+    readonly id: number;
+    readonly position: Vec3;
+    readonly taken: Condition;
+}
+
+/* what it holds isn't said, nor how many a part has: the label is one word (DES-23) */
+const treasurePin = ({ id, position: [x, y, z], taken }: Treasure): MapLandmark => ({
+    /* its own number, not its place in the list: the player's marks are kept by this id */
+    id: `treasure-${id}`,
+    label: 'Treasure',
+    world: [round(x, 2), round(y, 2), round(z, 2)],
+    kind: 'poi',
+    category: PIN_CATEGORIES.treasures,
+    collectedBy: taken,
+});
+
 /* a jump off the top or a fall off the bottom is still that floor */
 const BEYOND = 100;
 
 /** A block's floors, lowest first, each with its drawing. */
-export function blockMap(id: string, name: string, whole: readonly Triangle[]): BlockMap {
+export function blockMap(id: string, name: string, whole: readonly Triangle[], treasures: readonly Treasure[] = []): BlockMap {
     const { cuts, unparted } = cutFloors(whole);
     const floor = cuts.reduce(partAt, whole);
-    const f = frameOf(floor);
+    const f = frameOf(floor, treasures.map(t => t.position));
     const sides = openSides(floor);
     const heights = floor.map(t => heightOf(t.at));
     const [low, high] = bounds(heights);
@@ -248,7 +267,11 @@ export function blockMap(id: string, name: string, whole: readonly Triangle[]): 
             /* a position's bearing is already the page's: up is z, clockwise (source.ts) */
             headingOffsetDeg: 0,
             headingSign: 1,
-            landmarks: calibration(f, ((bands[i] ?? []).map(t => heightOf(t.at))[0] ?? low)),
+            landmarks: [
+                ...calibration(f, (bands[i] ?? []).map(t => heightOf(t.at))[0] ?? low),
+                /* on the floor its height is in, as the player is */
+                ...treasures.map(treasurePin).filter(({ world: [, y] }) => y >= yRange[0] && y < yRange[1]),
+            ],
         })),
     };
 }
