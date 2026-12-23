@@ -4,6 +4,8 @@ import { describe, expect, it } from 'vitest';
 
 import type { DesBoss } from './manual-text.js';
 import { DEMON_FLAG } from './addresses.js';
+import { PART_DEMON } from './archstones.js';
+import { blockFile } from './tools/assets.js';
 
 /*
  * DEMON_FLAG copies flag ids from the game's own scripts (data-licensing.md: a table of what a
@@ -13,23 +15,7 @@ import { DEMON_FLAG } from './addresses.js';
 const SCRIPTS = process.env.DES_SCRIPTS;
 
 /* the area script whose block clear sets each demon's flag (README, Verification) */
-const SETTER: Readonly<Record<DesBoss, string>> = {
-    phalanx: 'm02_00_00_00',
-    'tower-knight': 'm02_01_00_00',
-    penetrator: 'm02_02_00_00',
-    adjudicator: 'm03_01_00_00',
-    'old-hero': 'm03_02_00_00',
-    'storm-king': 'm03_03_00_00',
-    'fools-idol': 'm04_00_00_00',
-    maneater: 'm04_01_00_00',
-    'old-monk': 'm04_02_00_00',
-    leechmonger: 'm05_00_00_00',
-    'dirty-colossus': 'm05_01_00_00',
-    'maiden-astraea': 'm05_02_00_00',
-    'armor-spider': 'm06_00_00_00',
-    flamelurker: 'm06_01_00_00',
-    'dragon-god': 'm06_02_00_00',
-};
+const SETTER: ReadonlyArray<readonly [DesBoss, string]> = [...PART_DEMON].map(([area, boss]) => [boss, blockFile(area)]);
 /* the palace's last demon: counted by the game, left out of the manual on purpose (manual.ts) */
 const PALACE_LAST = 4480;
 
@@ -47,9 +33,16 @@ describe.runIf(SCRIPTS)("DES-14: the demons' flags against the disc's scripts", 
         );
     });
 
-    it.each(Object.entries(SETTER))('%s: its area script sets its flag', (boss, file) => {
+    it.each(SETTER)('%s: its area script sets its flag', (boss, file) => {
         const flag = Object.entries(DEMON_FLAG).find(([b]) => b === boss)?.[1];
         expect(flag).toBeDefined();
         expect(script(file)).toMatch(new RegExp(`SetEventFlag\\(\\s*${flag}\\s*,\\s*(1|true)\\s*\\)`));
+    });
+
+    /* DES-25: the numbered archstone is drawn when the script finds the demon beaten or it falls, and hidden when it finds it alive */
+    it.each(SETTER)('%s: its area script draws the archstone it leaves, and hides it before', (_, file) => {
+        /* a world's parts count up from 0 in their files' names, and their stones' numbers from 1975 (archstones.ts) */
+        const stone = 1975 + Number(file.slice(4, 6));
+        for (const drawn of ['true', 'false']) expect(script(file)).toMatch(new RegExp(`SetDrawEnable\\(\\s*${stone}\\s*,\\s*${drawn}\\s*\\)`));
     });
 });

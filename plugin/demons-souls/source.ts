@@ -92,7 +92,7 @@ export interface DesStand {
 
 /** At the title (the area word AREA_NONE: no world loaded), or in a world: its area word, the
  * event flags (FLAGS_BYTES), the player's game data block (PGD_BYTES from its start), what they
- * carry, the tendencies (TENDENCY_BYTES; null while the group is off or they aren't set up), where they
+ * carry, the tendencies (TENDENCY_BYTES; null while both groups are off or they aren't set up), where they
  * stand and whether a cutscene plays. The last two are null while a world loads: the game drops the
  * character and the cutscene player, the area word still naming the world it leaves (run des09). */
 export type DesRaw =
@@ -305,7 +305,7 @@ export function readDesRaw(memory: GameMemory, tracked: ReadonlySet<DesEvidenceG
         const data = readPgd(memory, miss);
         if (data === null) return null;
         const { pgd, carried, root } = data;
-        const tendency = tracked.has('tendency') ? readTendency(memory, root, miss) : null;
+        const tendency = tracked.has('world-tendency') || tracked.has('character-tendency') ? readTendency(memory, root, miss) : null;
         const stand = readStand(memory, miss);
         const cutscene = readCutscene(memory, miss);
         const block = readBlock(memory, area, miss);
@@ -347,8 +347,9 @@ function statCounters(p: Bytes): Record<string, number> {
     return out;
 }
 
-/** A tendency's level: Pure Black, Black, Neutral, White, Pure White. */
 export type DesTendency = -2 | -1 | 0 | 1 | 2;
+/** A tendency's level in words. */
+export const TENDENCY_WORDS = { '-2': 'Pure Black', '-1': 'Black', '0': 'Neutral', '1': 'White', '2': 'Pure White' } as const;
 
 /* the bands follow the game's table of what each tendency brings about (QwcJudgeParam), whose last events
  * start at 180 and -180 and whose neutral ones span -49 to 49: named by Soulbrandt's `des_respec.cpp`,
@@ -356,8 +357,9 @@ export type DesTendency = -2 | -1 | 0 | 1 | 2;
 const TENDENCY_PURE = 180;
 const TENDENCY_NEUTRAL = 49;
 
-export function tendencyLevel(value: number): DesTendency {
-    if (!Number.isFinite(value)) throw new Error('a tendency that is no number');
+/** The band a tendency falls in; none for a value that is no number, a wrong read. */
+export function tendencyLevel(value: number): DesTendency | undefined {
+    if (!Number.isFinite(value)) return undefined;
     if (value >= TENDENCY_PURE) return 2;
     if (value > TENDENCY_NEUTRAL) return 1;
     if (value >= -TENDENCY_NEUTRAL) return 0;
@@ -365,20 +367,31 @@ export function tendencyLevel(value: number): DesTendency {
     return -2;
 }
 
-/* the areas whose tendency the game's own page draws: the five worlds, by the area word's top byte (the
- * Nexus, 1, has a value the page doesn't draw; the page's broken archstone is 7) */
-const WORLD_AREAS = { first: 2, last: 6 } as const;
+/** The worlds the game's World Tendency page draws, each by its area word's top byte, the way round it has them.
+ * (The Nexus, 1, has a value the page doesn't draw; its broken archstone is 7.) */
+export const TENDENCY_WORLDS = [
+    { area: 2, counter: 'palaceTendency', name: 'Boletarian Palace' },
+    { area: 6, counter: 'stonefangTendency', name: 'Stonefang Tunnel' },
+    { area: 4, counter: 'latriaTendency', name: 'Tower of Latria' },
+    { area: 3, counter: 'shrineTendency', name: 'Shrine of Storms' },
+    { area: 5, counter: 'valleyTendency', name: 'Valley of Defilement' },
+] as const;
 
-/* the character's tendency, and that of the world the player is in: no other world's, so none is named
- * before the player goes there */
-function tendencyCounters(tendency: Bytes, area: number): Record<string, number> {
-    const out: Record<string, number> = {
-        characterTendency: tendencyLevel(tendency.readFloatBE(TENDENCY.character)),
+/** The palace's top byte: the one world open from the start. */
+const PALACE = 2;
+
+/* the other worlds are named only once the palace's first demon is beaten, which opens them (DES-17): left out
+ * of the state, not only off the page, so the AI isn't told of them either */
+function tendencyCounters(tendency: Bytes, tracked: ReadonlySet<DesEvidenceGroup>, worldsOpen: boolean): Record<string, number> {
+    const level = (counter: string, at: number): Array<[string, number]> => {
+        const value = tendencyLevel(tendency.readFloatBE(at));
+        return value === undefined ? [] : [[counter, value]];
     };
-    const world = worldOf(area);
-    if (world >= WORLD_AREAS.first && world <= WORLD_AREAS.last)
-        out['worldTendency'] = tendencyLevel(tendency.readFloatBE(TENDENCY.worlds + (world - 1) * TENDENCY_STRIDE));
-    return out;
+    const worlds = tracked.has('world-tendency') ? TENDENCY_WORLDS.filter(w => worldsOpen || w.area === PALACE) : [];
+    return Object.fromEntries([
+        ...(tracked.has('character-tendency') ? level('characterTendency', TENDENCY.character) : []),
+        ...worlds.flatMap(w => level(w.counter, TENDENCY.worlds + (w.area - 1) * TENDENCY_STRIDE)),
+    ]);
 }
 
 /* the character faces (-sin yaw, -cos yaw) in (x, z) (the walks, README); as a bearing on the map, z up the page
@@ -616,7 +629,7 @@ export function desState(
     const flags = tracked.has('demons') ? { ...carried.flags, ...demonFlags(raw.eventFlags) } : carried.flags;
     const c = {
         ...counters(raw.pgd, tracked),
-        ...(tracked.has('tendency') && raw.tendency ? tendencyCounters(raw.tendency, raw.area) : {}),
+        ...(raw.tendency ? tendencyCounters(raw.tendency, tracked, flags[beatenFlag('phalanx')] === true) : {}),
         ...counts,
     };
     const loading = raw.stand === null || raw.cutscene === null;

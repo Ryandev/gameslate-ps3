@@ -211,32 +211,35 @@ function calibration(f: Frame, y: number): MapLandmark[] {
     }));
 }
 
-/** A treasure to pin: its number, where it lies and when it has been taken. */
-export interface Treasure {
-    readonly id: number;
-    readonly position: Vec3;
-    readonly taken: Condition;
-}
+const pinAt = ([x, y, z]: Vec3) => ({ world: [round(x, 2), round(y, 2), round(z, 2)] satisfies Vec3, kind: 'poi' as const });
 
-/* what it holds isn't said, nor how many a part has: the label is one word (DES-23) */
-const treasurePin = ({ id, position: [x, y, z], taken }: Treasure): MapLandmark => ({
-    /* its own number, not its place in the list: the player's marks are kept by this id */
+/** A treasure's pin, by its own number, not its place in the list: the player's marks are kept by this id.
+ * What it holds isn't said, nor how many a part has: the label is one word (DES-23). */
+export const treasurePin = (id: number, at: Vec3, taken: Condition): MapLandmark => ({
+    ...pinAt(at),
     id: `treasure-${id}`,
     label: 'Treasure',
-    world: [round(x, 2), round(y, 2), round(z, 2)],
-    kind: 'poi',
     category: PIN_CATEGORIES.treasures,
     collectedBy: taken,
+});
+
+/** An archstone's pin: not on the map while `hiddenWhen` holds (DES-25). */
+export const archstonePin = ({ id, hiddenWhen }: { readonly id: string; readonly hiddenWhen?: Condition }, at: Vec3): MapLandmark => ({
+    ...pinAt(at),
+    id,
+    label: 'Archstone',
+    category: PIN_CATEGORIES.archstones,
+    ...(hiddenWhen ? { hiddenWhen } : {}),
 });
 
 /* a jump off the top or a fall off the bottom is still that floor */
 const BEYOND = 100;
 
 /** A block's floors, lowest first, each with its drawing. */
-export function blockMap(id: string, name: string, whole: readonly Triangle[], treasures: readonly Treasure[] = []): BlockMap {
+export function blockMap(id: string, name: string, whole: readonly Triangle[], pins: readonly MapLandmark[] = []): BlockMap {
     const { cuts, unparted } = cutFloors(whole);
     const floor = cuts.reduce(partAt, whole);
-    const f = frameOf(floor, treasures.map(t => t.position));
+    const f = frameOf(floor, pins.map(p => p.world));
     const sides = openSides(floor);
     const heights = floor.map(t => heightOf(t.at));
     const [low, high] = bounds(heights);
@@ -270,7 +273,7 @@ export function blockMap(id: string, name: string, whole: readonly Triangle[], t
             landmarks: [
                 ...calibration(f, (bands[i] ?? []).map(t => heightOf(t.at))[0] ?? low),
                 /* on the floor its height is in, as the player is */
-                ...treasures.map(treasurePin).filter(({ world: [, y] }) => y >= yRange[0] && y < yRange[1]),
+                ...pins.filter(({ world: [, y] }) => y >= yRange[0] && y < yRange[1]),
             ],
         })),
     };

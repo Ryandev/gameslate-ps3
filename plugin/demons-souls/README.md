@@ -26,7 +26,7 @@ map:
     exits: false
     collectiblesOrItems: true
     objectives: false
-    pointsOfInterest: false
+    pointsOfInterest: true
     autoHideCollected: true
     customNotes: true
     wayfinding: false
@@ -102,12 +102,14 @@ addresses are leads from them, each confirmed on the game's own screen (Verifica
   `addresses.ts`, no script text). The manual names fifteen of them, so those are read.
 - The treasures taken: event flags in the same manager, each numbered as the thing the treasure lies on is in the part's `.msb`
   (10,240 up in each world; the Tutorial's from 14,000).
+- The archstones: the objects `o0301` (where the player arrives) and `o0300` (where a demon fell, numbered 1975 up by part) in the part's `.msb`. Each part's script
+  draws the second once its demon's flag is set and hides it before (`scripts.test.ts`, with `DES_SCRIPTS` set).
 - Where the player stands: `[[[[0x01B3D960] + 0x1BC] + 0x20] + 0x10]`, the turn about the vertical in
   radians at +4 and x, y (up) and z at +0x10 (Soulbrandt's `kChrMan` in its European table, and its
   notes on the character's movement).
 - A cutscene: the four slots at +0x28, +0x40, +0x58 and +0x70 into `[0x01B3A50C]` (Soulbrandt's
   `kRemoMan`, European table).
-- Tendency (Untracked): the object at `[[0x01B4F21C] + 0x24]` (Soulbrandt's `des_respec.cpp`, `kQwc`). The
+- Tendency (the character's is Untracked): the object at `[[0x01B4F21C] + 0x24]` (Soulbrandt's `des_respec.cpp`, `kQwc`). The
   same file names the game's own table (`qwcjudge.param`) and the bands its levels take from it, checked
   on the player's disc on 2026-12-23.
 
@@ -138,7 +140,9 @@ names only the world, so a part has a number, in the game's order: "Boletarian P
   metre short of a wall.
 - **Treasures:** a pin on each thing the disc places to be taken, on the level it lies on, labelled "Treasure" and no more: what
   one holds isn't said. One the player has taken is marked "Collected", read live, in the world the player is in.
-  Archstones, enemies and people have no pins yet.
+- **Archstones:** a pin on the one the player arrives at, in the first parts of Boletarian Palace, the Shrine of Storms, the
+  Valley of Defilement and Stonefang Tunnel (the disc places none in the Tower of Latria's), and one where a demon fell, on the map only once that demon is beaten.
+  The Nexus's, the Tutorial's and the one in Boletarian Palace's last part have none. Enemies and people have no pins yet.
 
 ## Vitals, Inventory, Missions & Reference
 
@@ -153,10 +157,12 @@ hands and the ammunition readied (In Hand), the armour (Armour Worn) and the two
 Worn, and the Status screen's "Rings"). The gear grids draw only what's carried or worn, and
 nothing at the title. Stamina goes below 0 when an action is started on a little of it, and the app shows
 that debt as the game holds it (the HUD draws it as an empty bar). Every value is shown as the game holds it, past what play allows too (a
-hacked save's HP over its maximum, stats past 99; decided 2026-12-17). Whether a cutscene plays is read too. The place is the Nexus, the Tutorial or the world the HUD names
+hacked save's HP over its maximum, stats past 99; decided 2026-12-17). World Tendency lists each world from Pure Black to
+Pure White, as the game's page of that name has it (but Boletarian Palace alone until Phalanx is beaten, which opens the others; the game's page names all five from the start): a change made in a world shows on both only back in the Nexus. The page
+shades each archstone and names no level; the five words are for the bands the game's own table sets its events by. Whether a cutscene plays is read too. The place is the Nexus, the Tutorial or the world the HUD names
 (Boletarian Palace, Shrine of Storms, Tower of Latria, Valley of Defilement, Stonefang Tunnel),
 with the number of the part the player stands in (Map),
-and Menus at the title, its menus and the profile list. The AI is told the place, the souls, HP, what's in hand, the armour and the rings worn.
+and Menus at the title, its menus and the profile list. The AI is told the place, the souls, HP, what's in hand, the armour and the rings worn, and each world's tendency.
 
 Ref is a manual, as the game's printed one would be (`manual.ts`, its text in `manual-text.ts`):
 Backstory (the Old One and the fog), The Story So Far (the opening from the start; the palace and
@@ -185,7 +191,9 @@ original, not the 2020 remake. People are told without their fates, and no part 
 | Soul level, stats, MP | the top row, the Vitals strip, the Character and Stats counters | read live |
 | Cutscene, or a world loading | the AI | read live; a load only in part (Caveats) |
 | Where the player stands and faces | the Map's arrow | read live |
-| Treasures, and those taken | the Map's Treasures pins | read live; untested but for one (Caveats) |
+| World Tendency, a line for each world | Inventory, World Tendency; the AI | read live |
+| Archstones, a demon's once it's beaten | the Map's Archstones pins | placed from the disc; the demon's flag read live; untested but for Phalanx's (Caveats) |
+| Treasures, and those taken | the Map's Treasures pins | read live; untested but for two (Caveats) |
 | Maps of the twenty parts, with levels | Map, once built from the disc (cog) | checked against the screen in nine of them; the rest untested there (Caveats) |
 | The manual: Backstory, The Story So Far, Characters, How to Play, Demons | Ref | written; past the opening, each part, the people met in it and every demon open on a demon beaten, read live (untested past Phalanx) |
 
@@ -205,10 +213,11 @@ What ships with a known gap, in a line or two each. [Limitations](#limitations) 
   another, a good deal of it; much less in the Shrine of Storms' part 2 and Stonefang
   Tunnel's part 2.
 - **The Nexus's map** draws its hall and the galleries over it only.
-- **Treasure pins (untested but for one):** each is where the disc places it, and marked by the number of what it lies on; a run has stood at
-  one and seen the game set its flag. A pin doesn't say when the way to it is shut. A treasure the disc places on nothing (some in the Tower of Latria), or parks on a
+- **Treasure pins (untested but for two):** each is where the disc places it, and marked by the number of what it lies on; runs have stood at
+  one in the Valley of Defilement and one in the Tower of Latria and seen the game set each one's flag. A pin doesn't say when the way to it is shut. A treasure the disc places on nothing (some in the Tower of Latria), or parks on a
   dummy out of the world, or marks as not to be had, has no pin.
-- **Another world's treasures look not taken**, those the player took too, until the player is in that world: the game holds only the world in play's.
+- **Archstone pins (untested but for one):** a run has stood at the one Phalanx leaves; the others are placed from the disc and shown by the
+  game's own scripts' word (checked by `scripts.test.ts` with `DES_SCRIPTS` set).
 - **A treasure too heavy to carry** is marked collected once its remains are examined, though the game leaves it on the ground: that is
   when the game sets its flag.
 - **Most item names (untested):** the item names come from a save editor's tables; the runs'
@@ -220,13 +229,13 @@ What ships with a known gap, in a line or two each. [Limitations](#limitations) 
   game's own scripts set at that demon's death, but a run has shown only Phalanx's beside the
   game's own screen; every other demon's flag is the scripts' word alone (checked against them by
   `scripts.test.ts` with `DES_SCRIPTS` set). Each run loaded one profile from power-on: loading a
-  second profile could show the first one's demons for a moment.
+  second profile could show the first one's demons, and the archstones they left, for a moment.
 
 ## Limitations
 
-- **Not shown:** archstones, enemies and people on the map, and its walls, doors, lifts and ladders; the marks the game keeps on some of the floor
+- **Not shown:** enemies and people on the map, and its walls, doors, lifts and ladders; the marks the game keeps on some of the floor
   (its doors, say): ground it closes off is drawn as floor; the demons' souls carried (no run found their
-  tab); spells; what's in storage; world and character tendency and missions.
+  tab); spells; what's in storage; the character's own tendency and missions.
   How to Play leaves out the directional buttons, Start and Select (no three sources named them
   alike) and online play (the PS3's servers are gone). Demons leaves out two
   whose names would give too much away.
@@ -558,10 +567,16 @@ What ships with a known gap, in a line or two each. [Limitations](#limitations) 
     the inventory count went up by one. The prompt was gone after. The area word stayed at none all through this run, so the pack itself would
     have read it as the title: this save has never been past the Tutorial but by the edit, and did the same in des22 (`45f993bb…`), which the game started in the Shrine of
     Storms' part 1 and which took nothing. In every other run, the same save unedited (des01) among them, the word was the world's as the character appeared.
-  - **des22**, **des23** and **des24** are no evidence: walks in the Shrine of Storms that reached no treasure. No run has tried one in another world, or one
-    of two item lots.
+  - **des22**, **des23** and **des24** are no evidence: walks in the Shrine of Storms that reached no treasure.
+  - **des26** (Apollo, `ed70ae58…` and `53f1a26a…` after the edit, Tower of Latria's part 3; `verify/demons-souls-treasure-latria.seq`): another
+    world, and remains that hold two item lots. The game offered to examine them at the pin, and on Cross set the one number the disc gives them, in
+    that world's own flags. The save carries too much, so the items stayed on the ground and weren't seen to be two.
   - Not from a run made for it: the Apollo save finished the Tutorial, and of the numbers the Tutorial's three parts give their treasures, every
     one is set in it.
+- **des27 (2026-12-23)** (Apollo, `a2f1b052…` and `ebac8561…` after an edit of the world and part; `verify/demons-souls-stone-back.seq`): from the start of Boletarian
+  Palace's part 2 straight back into part 1, to the archstone Phalanx left. It stands on the screen, and the game offers to touch it, where the pin is.
+- **des28 (2026-12-23)** (the own save, unedited, in the Tutorial; `verify/demons-souls-tendency-page.seq`): the World Tendency page names all five worlds before any is
+  open, their stones plain, and every value reads 0. (**des25**, the recipe before it, is no evidence: its presses only skipped the save's opening scene.)
 - **des21 (2026-12-23)** (the Apollo save, `6cfa7c3f…` and `81dc23b3…` after an edit setting every tendency to 0, the Nexial Binding as the quick item and the
   place, the Valley of Defilement in body form; `verify/demons-souls-death.seq`): a death, then the warp to the Nexus.
   - HP's maximum fell as the player came back in soul form, and the Status screen shows the maximum read, there and in the Nexus.
@@ -582,5 +597,5 @@ of them a change the game made itself (`.claude/rules/memory-offsets.md`, PS3).
 
 | Group | Fields left out | Why | What would lift it |
 |---|---|---|---|
-| `tendency` | `characterTendency`, `worldTendency` | Matched the World Tendency page for values set by an edit (des08); the game's own change to a world's seen in des21, the character's never changed by the game | A run where the game changes the character's, or the two split into groups of their own |
+| `character-tendency` | `characterTendency` | Matched the World Tendency page for a value set by an edit (des08); never changed by the game | A run where the game changes it, then the page |
 | (not a group) | the demons' souls carried | The records hold the Apollo save's two, 99 of each (an edited count; ds23 to ds31), but none of the inventory's seven tabs lists them (the first two scrolled to their ends in ds28 and ds29; the other five in ds26, ds30 and ds31); the own save has none | A save holding a demons' soul the game got itself, its inventory read |

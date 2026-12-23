@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { checkCatalogue, evaluate, layoutCounterIds, type GameState } from '@gameslate/sdk';
-import { CATEGORY, INVENTORY_RECORDS, NO_ITEM } from './addresses.js';
+import { checkCatalogue, createEvaluationContext, evaluate, getCounterView, layoutCounterIds, namesMatcher, unseenNames, type GameState } from '@gameslate/sdk';
+import { CATEGORY, DEMON_FLAG, INVENTORY_RECORDS, NO_ITEM } from './addresses.js';
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import { desPack } from './pack.js';
@@ -46,12 +46,12 @@ describe('the README', () => {
         expect(item(/^\*\*Most maps/)).toMatch(/\(untested/);
         expect(item(/^\*\*Some ground still hides/)).toMatch(/Valley of Defilement/);
         expect(item(/^\*\*The Nexus's map/)).toMatch(/only/);
-        expect(item(/^\*\*Another world's treasures look not taken/)).toMatch(/until the player is in that world/);
         expect(item(/^\*\*Items left in storage/)).toMatch(/not carried/);
         expect(item(/^\*\*Most item names/)).toMatch(/\(untested\)/);
         expect(item(/^\*\*Demons beaten/)).toMatch(/\(untested\)/);
         expect(item(/^\*\*Treasure pins/)).toMatch(/\(untested/);
         expect(item(/^\*\*A treasure too heavy/)).toMatch(/marked collected/);
+        expect(item(/^\*\*Archstone pins/)).toMatch(/\(untested/);
         expect(items).toHaveLength(11);
     });
 });
@@ -240,12 +240,14 @@ describe('DES-08, DES-09: the gear grids', () => {
             expect(drawn(id, state), id).toEqual([]);
     });
 
+    const TENDENCY_LINE = 'World Tendency: Boletarian Palace Neutral';
     it('tells the AI what is in hand and the armour worn, by name', () =>
         expect(desPack.describeState?.(ownState())).toEqual([
             'In Tutorial, part 1',
             'Soul level 15',
             '4321 souls',
             '480/520 HP',
+            TENDENCY_LINE,
             "In hand: Broadsword, Short Spear, Soldier's Shield, Bolt",
             'Armour: Plate Helmet, Coat of Plate, Plate Gauntlets, Plate Leggings',
             'Wearing no ring',
@@ -256,12 +258,12 @@ describe('DES-08, DES-09: the gear grids', () => {
             desPack.describeState?.(
                 ownState({ weapons: [100300, 100300, 100300, 100300, NO_ITEM, NO_ITEM], armour: [101700, 201700, 301500, 401500] }),
             ),
-        ).toEqual(['In Tutorial, part 1', 'Soul level 15', '4321 souls', '480/520 HP', 'Nothing in hand', 'No armour', 'Wearing no ring']));
+        ).toEqual(['In Tutorial, part 1', 'Soul level 15', '4321 souls', '480/520 HP', TENDENCY_LINE, 'Nothing in hand', 'No armour', 'Wearing no ring']));
 
     it('names to the AI a worn weapon or armour the catalogue lacks by its id', () =>
         expect(
             desPack.describeState?.(ownState({ weapons: [21101, 100300, 100300, 100300, NO_ITEM, NO_ITEM], armour: [190000, 201700, 301500, 401500] })),
-        ).toEqual(['In Tutorial, part 1', 'Soul level 15', '4321 souls', '480/520 HP', 'In hand: weapon #21101', 'Armour: armour #190000', 'Wearing no ring']));
+        ).toEqual(['In Tutorial, part 1', 'Soul level 15', '4321 souls', '480/520 HP', TENDENCY_LINE, 'In hand: weapon #21101', 'Armour: armour #190000', 'Wearing no ring']));
 
     it('says nothing of the hands or armour while the gear is not read', () =>
         expect(desPack.describeState?.(ownState({ pointers: [[FAKE_DES.PGD_AT + INVENTORY_RECORDS, 0]] }))).toEqual([
@@ -269,9 +271,44 @@ describe('DES-08, DES-09: the gear grids', () => {
             'Soul level 15',
             '4321 souls',
             '480/520 HP',
+            TENDENCY_LINE,
             'Wearing no ring',
         ]));
 
-    it('DES-23: shows the treasures until the player hides them', () =>
-        expect(desPack.catalogue.pinCategories).toEqual([{ id: 'treasures', label: 'Treasures', shownByDefault: true, icon: 'bonus', doneWord: 'Collected' }]));
+    it('DES-17: shows each world’s tendency in words, and none at the title', () => {
+        const raw = readDesRaw(fakeDesMemory(fakeDesGuest({ eventFlags: [DEMON_FLAG.phalanx], tendency: [0, [0, 200, 120, 0, -120, -200, 0]] })));
+        if (!raw) throw new Error('no read');
+        const shown = (state: GameState) => {
+            const layout = desPack.catalogue.inventoryLayouts.find(l => l.id === 'world-tendency');
+            if (layout?.kind !== 'counters') throw new Error('no World Tendency');
+            return layoutCounterIds(layout, state).map(id => {
+                const counter = desPack.catalogue.counters.find(c => c.id === id);
+                return `${counter?.label}: ${counter && getCounterView(counter, state)?.text}`;
+            });
+        };
+        expect(shown(desState(raw, 1))).toEqual([
+            'Boletarian Palace: Pure White', 'Stonefang Tunnel: Pure Black', 'Tower of Latria: Neutral', 'Shrine of Storms: White', 'Valley of Defilement: Black',
+        ]);
+        expect(shown(desState({ kind: 'title' }, 1))).toEqual([]);
+    });
+
+    it.each(['found', 'left'] as const)('DES-17: a world’s line isn’t held back as a name not yet seen at level "%s", nor the AI’s', level => {
+        const raw = readDesRaw(fakeDesMemory(fakeDesGuest({ eventFlags: [DEMON_FLAG.phalanx] })));
+        if (!raw) throw new Error('no read');
+        const state = desState(raw, 1);
+        const catalogue = desPack.catalogue;
+        const names = unseenNames({ catalogue, state, ctx: createEvaluationContext(catalogue, state), level, isRevealed: () => false, unvisitedAreas: [...DES_PLACES.values()].map(p => p.name) });
+        const unseen = namesMatcher(names);
+        expect(unseen('Into the Tower of Latria')).toBe(true);
+        expect(catalogue.counters.filter(c => c.id.endsWith('Tendency') && unseen(c.label)).map(c => c.label)).toEqual([]);
+        const line = desPack.describeState?.(state).find(l => l.startsWith('World Tendency')) ?? '';
+        expect(line).toContain('Valley of Defilement Neutral');
+        expect(unseen(line)).toBe(false);
+    });
+
+    it('DES-23, DES-25: shows the treasures and the archstones until the player hides them', () =>
+        expect(desPack.catalogue.pinCategories).toEqual([
+            { id: 'treasures', label: 'Treasures', shownByDefault: true, icon: 'bonus', doneWord: 'Collected' },
+            { id: 'archstones', label: 'Archstones', shownByDefault: true, icon: 'exit' },
+        ]));
 });

@@ -42,6 +42,7 @@ import {
     desState,
     eventFlagSet,
     readDesRaw,
+    TENDENCY_WORLDS,
     tendencyLevel,
     wornFlag,
 } from './source.js';
@@ -193,28 +194,37 @@ describe('DES-17: tendency', () => {
     it.each([
         [200, 2], [180, 2], [179, 1], [50, 1], [49, 0], [0, 0], [-49, 0], [-50, -1], [-179, -1], [-180, -2], [-200, -2],
     ])('a value of %s is level %s', (value, level) => expect(tendencyLevel(value)).toBe(level));
-    it('takes a value that is no number for a wrong read, never for Pure Black', () =>
-        expect(() => tendencyLevel(NaN)).toThrow(/no number/));
-    it.each([
-        [0x02000000, 2], [0x03010000, 1], [0x04000000, 0], [0x05000000, -1], [0x06000000, -2],
-    ])('in area %s reads that world and no other', (area, level) =>
-        expect(decode({ area, tendency: [-120, [0, 200, 120, 0, -120, -200, 0]] }).counters).toMatchObject({
-            characterTendency: -1,
-            worldTendency: level,
-        }));
-    it.each([0x01000000, 0x07000000, 0x08000000])('area %s has no world tendency', area => {
-        const counters = decode({ area, tendency: [200, [200, 200, 200, 200, 200, 200, 200]] }).counters;
-        expect(counters).toMatchObject({ characterTendency: 2 });
-        expect(counters).not.toHaveProperty('worldTendency');
+    it('leaves a value that is no number out, it alone, never as Pure Black', () => {
+        const state = decode({ souls: 77, eventFlags: [DEMON_FLAG.phalanx], tendency: [0, [0, 200, NaN, 0, 0, 0, 0]] });
+        expect(state.counters).toMatchObject({ souls: 77, palaceTendency: 2, latriaTendency: 0 });
+        expect(state.counters).not.toHaveProperty('shrineTendency');
     });
+    it('names no world but the palace until the demon that opens the others is beaten, whichever others are', () => {
+        const eventFlags = Object.values(DEMON_FLAG).filter(f => f !== DEMON_FLAG.phalanx);
+        const read = decode({ eventFlags, tendency: [0, [0, 200, 200, 200, 200, 200, 200]] }).counters ?? {};
+        expect(Object.keys(read).filter(k => /^(palace|stonefang|latria|shrine|valley)Tendency$/.test(k))).toEqual(['palaceTendency']);
+    });
+    it.each([0x01000000, 0x02000000, 0x05000000, 0x08000000])('in area %s reads each world the game’s page draws, each its own', area =>
+        expect(decode({ area, eventFlags: [DEMON_FLAG.phalanx], tendency: [-120, [55, 200, 120, 0, -120, -200, 55]] }).counters).toMatchObject({
+            characterTendency: -1,
+            palaceTendency: 2,
+            shrineTendency: 1,
+            latriaTendency: 0,
+            valleyTendency: -1,
+            stonefangTendency: -2,
+        }));
     it('leaves the rest of the state standing while the tendencies are not set up', () => {
-        const state = decode({ souls: 77, pointers: [[FAKE_DES.PGD_HOLDER + TENDENCY_OFFSET, 0]] });
+        const state = decode({ souls: 77, eventFlags: [DEMON_FLAG.phalanx], pointers: [[FAKE_DES.PGD_HOLDER + TENDENCY_OFFSET, 0]] });
         expect(state).toMatchObject({ phase: 'in_stage', counters: { souls: 77 } });
         expect(state.counters).not.toHaveProperty('characterTendency');
+        expect(state.counters).not.toHaveProperty('valleyTendency');
     });
-    it('does not follow its pointer while the group is off', () =>
-        expect(decode({ pointers: [[FAKE_DES.PGD_HOLDER + TENDENCY_OFFSET, 1]] }, DES_TRACKED).phase).toBe('in_stage'));
-    it('is left out until a run shows the game changing it', () => expect(DES_TRACKED.has('tendency')).toBe(false));
+    it('does not follow its pointer while both groups are off', () =>
+        expect(decode({ pointers: [[FAKE_DES.PGD_HOLDER + TENDENCY_OFFSET, 1]] }, new Set(['souls'])).phase).toBe('in_stage'));
+    it('is left out for the character until a run shows the game changing it', () => {
+        expect(DES_TRACKED.has('character-tendency')).toBe(false);
+        expect(decode({}, DES_TRACKED).counters).not.toHaveProperty('characterTendency');
+    });
 });
 
 describe('DES-02: place', () => {
@@ -324,7 +334,7 @@ describe('counters', () => {
             /* 95 - 80 */
             soulLevel: 15,
             characterTendency: 0,
-            worldTendency: 0,
+            palaceTendency: 0,
         }));
 
     /* a hacked save's values, past what play allows: shown as the game holds them */
@@ -370,25 +380,28 @@ describe('counters', () => {
         equipment: [],
         gear: [],
         worn: [],
-        demons: [],
-        tendency: ['characterTendency', 'worldTendency'],
+        /* the worlds past the palace are named on a demon beaten */
+        demons: TENDENCY_WORLDS.slice(1).map(w => w.counter),
+        'world-tendency': TENDENCY_WORLDS.map(w => w.counter),
+        'character-tendency': ['characterTendency'],
         position: [],
         scenes: [],
         treasures: [],
     };
     it.each(DES_EVIDENCE_GROUPS)('DES-03: leaves out exactly what group %s reads while it is off', group => {
-        const all = Object.keys(decode().counters ?? {});
+        const f = { eventFlags: [DEMON_FLAG.phalanx] };
+        const all = Object.keys(decode(f).counters ?? {});
         const without = new Set(DES_EVIDENCE_GROUPS.filter(g => g !== group));
-        const kept = Object.keys(decode({}, without).counters ?? {});
+        const kept = Object.keys(decode(f, without).counters ?? {});
         expect(kept.sort()).toEqual(all.filter(k => !groupKeys[group].includes(k)).sort());
     });
 
     it('DES-03: has no counters at all with every group off', () =>
         expect(decode({}, new Set()).counters).toBeUndefined());
 
-    it('ships souls, the pools, the stats, what is carried and worn, the demons beaten, the position, the scenes and the treasures taken, the groups the README records evidence for', () => {
+    it('ships souls, the pools, the stats, what is carried and worn, the demons beaten, the position, the scenes, the treasures taken and the worlds’ tendencies, the groups the README records evidence for', () => {
         expect([...DES_TRACKED].sort()).toEqual([
-            'demons', 'equipment', 'gear', 'hp', 'inventory', 'mp', 'position', 'scenes', 'souls', 'stamina', 'stats', 'treasures', 'worn',
+            'demons', 'equipment', 'gear', 'hp', 'inventory', 'mp', 'position', 'scenes', 'souls', 'stamina', 'stats', 'treasures', 'world-tendency', 'worn',
         ]);
         const state = desState(
             readDesRaw(
@@ -403,7 +416,7 @@ describe('counters', () => {
             1,
         );
         expect(Object.keys(state.counters ?? {}).sort()).toEqual(
-            ['count-consumable-1000', 'hp', 'hpMax', 'mp', 'mpMax', 'soulLevel', 'souls', 'stamina', 'staminaMax', ...DES_STATS].sort(),
+            ['count-consumable-1000', 'hp', 'hpMax', 'mp', 'mpMax', 'soulLevel', 'souls', 'stamina', 'staminaMax', ...DES_STATS, 'palaceTendency'].sort(),
         );
         expect(state.inventory?.sort()).toEqual(['cling-ring', 'consumable-1000', 'weapon-20203']);
         expect(state.flags[wornFlag('cling-ring')]).toBe(true);

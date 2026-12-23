@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { fakeBlock, inputFile, slab, type FakeMesh } from '../fixtures/fake-disc.js';
 import { DES_BLOCKS, type DesBlock } from '../places.js';
 import { blockFile, desExtractor, drawnFloor } from './assets.js';
+import { PART_DEMON } from '../archstones.js';
 import { isTreasureFlag } from '../treasures.js';
 import { PART_NAVMESH, readFloor, readMsb, readTreasures, type Triangle } from './files.js';
 import { bounds, cutFloors } from './floors.js';
@@ -28,6 +29,25 @@ describe('DES-23: the treasures on each map', () => {
         expect(outputs.every(isValidAssetOutput)).toBe(true);
         expect(treasuresOf(outputs)).toMatchObject([{ label: 'Treasure', world: [5, 0, 5], collectedBy: { bit: { set: `treasures-${block.area >>> 24}`, index: 1, mask: 4 } } }]);
     });
+});
+
+describe('DES-25: the archstones on each map', () => {
+    const stones = (outputs: readonly AssetOutput[]) =>
+        locationOf(outputs).flatMap(o => (o.location.map?.layers ?? []).flatMap(l => l.landmarks.filter(p => p.category === 'archstones')));
+    const built = (block: DesBlock) =>
+        stones(desExtractor().buildAsset(`map.${block.id}`, fakeBlock(blockFile(block.area), [FLOOR], [
+            { model: 'n0' }, { model: 'o0301', type: 1, position: [2, 0, 2] }, { model: 'o0300', type: 1, position: [5, 0, 5], id: 1_975 + ((block.area >>> 16) & 0xff) }, { model: 'o0300', type: 1, position: [7, 0, 7], id: 1_140 }, { model: 'o0300', type: 9, position: [6, 0, 6] }, { model: 'o0400', type: 1, position: [5, 0, 5] },
+        ])));
+    const unnamed = ['the-nexus', 'tutorial-1', 'tutorial-2', 'tutorial-3', 'boletarian-palace-4'];
+    it.each(DES_BLOCKS.filter(b => !unnamed.includes(b.id)))('$id: where the player arrives, and where its demon fell once it has', block => {
+        const boss = PART_DEMON.get(block.area);
+        expect(built(block)).toMatchObject([
+            { id: `archstone-arrival-${block.area.toString(16)}`, label: 'Archstone', world: [2, 0, 2] },
+            { id: `archstone-left-${block.area.toString(16)}`, label: 'Archstone', world: [5, 0, 5], hiddenWhen: { not: { flag: `beaten-${boss}` } } },
+        ]);
+        expect(built(block)[0]).not.toHaveProperty('hiddenWhen');
+    });
+    it.each(DES_BLOCKS.filter(b => unnamed.includes(b.id)))('$id: none', block => expect(built(block)).toEqual([]));
 });
 
 describe('DES-18: maps built from the player’s disc', () => {
@@ -134,6 +154,22 @@ describe.runIf(DES_MAP)('DES-18, DES-19: the maps of the disc', () => {
         expect(refused).toHaveLength(1);
         /* each its own flag: two that shared one would be marked together */
         expect(new Set(taken).size).toBe(taken.length);
+    }, 300_000);
+    it('DES-25: pins the archstone each demon leaves, by its ground, and the ones to arrive at in the parts the README names', () => {
+        const arrivals: string[] = [];
+        const ids: string[] = [];
+        for (const b of DES_BLOCKS.filter(x => PART_DEMON.has(x.area))) {
+            const pins = locationOf(desExtractor().buildAsset(`map.${b.id}`, fromDisc(b))).flatMap(o => (o.location.map?.layers ?? []).flatMap(l => l.landmarks));
+            const stones = pins.filter(p => p.category === 'archstones');
+            expect(stones.filter(p => p.id.startsWith('archstone-left-')).map(p => p.hiddenWhen !== undefined), b.id).toEqual([true]);
+            const corners = drawnFloor(b, floorOf(b)).flatMap(t => t.at);
+            for (const { world } of stones) expect(Math.min(...corners.map(c => Math.hypot(...c.map((v, i) => v - (world[i] ?? NaN))))), b.id).toBeLessThan(50);
+            arrivals.push(...stones.filter(p => p.id.startsWith('archstone-arrival-')).map(() => b.name));
+            ids.push(...stones.map(p => p.id));
+        }
+        expect(arrivals.sort()).toEqual(['Boletarian Palace, part 1', 'Shrine of Storms, part 1', 'Stonefang Tunnel, part 1', 'Valley of Defilement, part 1']);
+        /* a waypoint is kept by the id alone, so two parts' stones never share one */
+        expect(new Set(ids).size).toBe(ids.length);
     }, 300_000);
     it('has ground over ground on a level only in the parts the README names', () => {
         const some = DES_BLOCKS.filter(b => cutFloors(drawnFloor(b, floorOf(b))).unparted > 0.025);

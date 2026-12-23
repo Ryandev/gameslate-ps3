@@ -1,10 +1,11 @@
 import type { AssetList, AssetOutput, InputFile } from '@gameslate/sdk';
 import type { AssetExtractor } from '@gameslate/sdk/plugin';
+import { archstoneOf } from '../archstones.js';
 import { DES_BLOCKS, type DesBlock } from '../places.js';
 import { isTreasureFlag, takenWhen } from '../treasures.js';
-import { readFloor, readTreasures, type Triangle } from './files.js';
+import { PART_OBJECT, readFloor, readMsb, readTreasures, type Triangle } from './files.js';
 import { aboveTheDrop } from './floors.js';
-import { blockMap, MAP_HYSTERESIS_MS, VIEW_H, VIEW_W } from './maps.js';
+import { archstonePin, blockMap, treasurePin, MAP_HYSTERESIS_MS, VIEW_H, VIEW_W } from './maps.js';
 
 /*
  * Demon's Souls' maps, built in the core's sandbox from the player's own disc: one asset a block, from
@@ -38,8 +39,12 @@ function buildBlock(block: DesBlock, inputs: readonly InputFile[]): AssetOutput[
     const msb = read(files.msb);
     const treasures = readTreasures(msb)
         .filter(t => isTreasureFlag(t.id))
-        .map(({ position, id }) => ({ id, position, taken: takenWhen(block.area, id) }));
-    const map = blockMap(block.id, block.name, drawnFloor(block, readFloor(msb, read(files.nvm))), treasures);
+        .map(({ position, id }) => treasurePin(id, position, takenWhen(block.area, id)));
+    const archstones = readMsb(msb).flatMap(part => {
+        const stone = part.type === PART_OBJECT ? archstoneOf(block.area, part) : undefined;
+        return stone ? [archstonePin(stone, part.position)] : [];
+    });
+    const map = blockMap(block.id, block.name, drawnFloor(block, readFloor(msb, read(files.nvm))), [...treasures, ...archstones]);
     return [
         ...map.drawings.map(({ id, drawing }): AssetOutput => ({ kind: 'floorplan', id, drawing })),
         {

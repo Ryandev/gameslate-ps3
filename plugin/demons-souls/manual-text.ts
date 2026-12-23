@@ -103,22 +103,22 @@ export const DES_STORY: Readonly<Record<DesStoryStage, DesStoryText>> = {
         ],
     },
     stonefang: {
-        title: 'Stonefang Tunnel',
+        title: 'Into Stonefang Tunnel',
         summary: 'The kingdom’s mines, where soulless miners still dig.',
         notes: ['Its miners have lost their souls but not their picks, and they attack strangers.'],
     },
     latria: {
-        title: 'Tower of Latria',
+        title: 'Into the Tower of Latria',
         summary: 'A prison tower beyond Boletaria’s borders, full of captives.',
         notes: ['Its jailers are monsters, and its cells are full.'],
     },
     shrine: {
-        title: 'Shrine of Storms',
+        title: 'Into the Shrine of Storms',
         summary: 'An island of tombs and ruins where the dead have risen.',
         notes: [],
     },
     valley: {
-        title: 'Valley of Defilement',
+        title: 'Into the Valley of Defilement',
         summary: 'A poisoned swamp of plague and outcasts.',
         notes: ['Expect poison and plague underfoot. Its people live in squalor at the bottom of the kingdom.'],
     },

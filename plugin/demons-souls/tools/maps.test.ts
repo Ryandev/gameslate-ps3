@@ -2,7 +2,7 @@ import { MapLayerSchema, floorplanToSvg, isValidAssetOutput, selectMapLayer, wor
 import { describe, expect, it } from 'vitest';
 import { fakeBnd, fakeMsb, fakeNvm, slab, type FakeMesh } from '../fixtures/fake-disc.js';
 import { readFloor } from './files.js';
-import { ABOVE_SHADE, BELOW_SHADES, FLOOR_EDGE, FLOOR_SHADES, OTHER_EDGE, VIEW_H, VIEW_W, blockMap, frameOf, openSides, outline } from './maps.js';
+import { ABOVE_SHADE, BELOW_SHADES, FLOOR_EDGE, FLOOR_SHADES, OTHER_EDGE, VIEW_H, VIEW_W, blockMap, frameOf, openSides, outline, treasurePin } from './maps.js';
 
 const floorOf = (...meshes: FakeMesh[]) =>
     readFloor(fakeMsb(meshes.map((_, i) => ({ model: `n${i}` }))), fakeBnd(meshes.map((m, i) => [`n${i}.nvm`, fakeNvm(m)])));
@@ -151,7 +151,7 @@ describe('the outline and the edges', () => {
 describe('DES-23: the treasure pins', () => {
     const taken = { flag: 'taken' };
     const pinned = (...positions: Array<readonly [number, number, number]>) =>
-        blockMap('test-place', 'Test Place', floorOf(HALL, WALK, TOWER), positions.map((position, i) => ({ id: 10_300 + i, position, taken }))).layers.map(l =>
+        blockMap('test-place', 'Test Place', floorOf(HALL, WALK, TOWER), positions.map((at, i) => treasurePin(10_300 + i, at, taken))).layers.map(l =>
             l.landmarks.filter(p => p.kind !== 'calibration'),
         );
     it('are on the floor they lie on alone, where they lie, and say only that they are a treasure', () => {
@@ -162,7 +162,7 @@ describe('DES-23: the treasure pins', () => {
         ]);
     });
     it('are on the floor the app puts a player there on', () => {
-        const { layers } = blockMap('test-place', 'Test Place', floorOf(HALL, WALK, TOWER), [0.4, 5.9, 6.1, 12].map((y, id) => ({ id, position: [10, y, 33] as const, taken })));
+        const { layers } = blockMap('test-place', 'Test Place', floorOf(HALL, WALK, TOWER), [0.4, 5.9, 6.1, 12].map((y, id) => treasurePin(id, [10, y, 33], taken)));
         const placed = layers.flatMap(l => l.landmarks.filter(p => p.kind !== 'calibration').map(p => ({ floor: l.id, y: p.world[1] })));
         expect(placed).toHaveLength(4);
         for (const { floor, y } of placed) expect(selectMapLayer({ viewBox: [VIEW_W, VIEW_H], hysteresisMs: 0, layers }, at(10, y, 33), null, 0).layerId).toBe(floor);
@@ -171,11 +171,11 @@ describe('DES-23: the treasure pins', () => {
     const EDGES = [[-49, 0, 20], [109, 0, 20], [20, 0, -49], [20, 0, 89], [20, -4, 20], [20, 61, 20]] as const;
     it('are on one floor alone at the very height between two', () => {
         const cut = map().layers[0]?.yRange?.[1] ?? NaN;
-        const { layers } = blockMap('test-place', 'Test Place', floorOf(HALL, WALK, TOWER), [{ id: 1, position: [10, cut, 33], taken }]);
+        const { layers } = blockMap('test-place', 'Test Place', floorOf(HALL, WALK, TOWER), [treasurePin(1, [10, cut, 33], taken)]);
         expect(layers.map(l => l.landmarks.filter(p => p.category === 'treasures').length)).toEqual([0, 1]);
     });
     it.each(EDGES)('hold one just past the ground, inside the drawing: %d, %d, %d', (x, y, z) => {
-        const { layers } = blockMap('test-place', 'Test Place', floorOf(HALL, WALK, TOWER), [{ id: 1, position: [x, y, z], taken }]);
+        const { layers } = blockMap('test-place', 'Test Place', floorOf(HALL, WALK, TOWER), [treasurePin(1, [x, y, z], taken)]);
         const [found, ...more] = layers.flatMap(layer => layer.landmarks.filter(p => p.category === 'treasures').map(() => worldToMapPoint(layer, at(x, y, z))));
         expect(more).toEqual([]);
         expect(found?.u).toBeGreaterThan(50);

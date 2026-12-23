@@ -35,9 +35,10 @@ export const DES_EVIDENCE_GROUPS = [
     /* the demons beaten: each one's event flag (addresses.ts, DEMON_FLAG), set by the game's own
      * scripts at its death; the Nexus archstone lists a world's places as its demons fall */
     'demons',
-    /* the character's tendency and the tendency of the world the player is in: the pause menu's World
-     * Tendency page */
-    'tendency',
+    /* each world's tendency, as the game has it in use: the archstones on the pause menu's World Tendency page */
+    'world-tendency',
+    /* the character's own: the figure in the middle of that page */
+    'character-tendency',
     /* where the player stands and faces: a walk on the screen against the read */
     'position',
     /* a cutscene playing (its player's slots) or a world loading (no character, no cutscene player), told
@@ -61,6 +62,7 @@ export const DES_TRACKED: ReadonlySet<DesEvidenceGroup> = new Set<DesEvidenceGro
     'gear',
     'worn',
     'demons',
+    'world-tendency',
     'position',
     'scenes',
     'treasures',

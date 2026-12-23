@@ -72,10 +72,11 @@ screen shipped as not tracked.
   for a load.
 - **DES-16** The app knows where the player stands and which way they face, live, in the game's own
   units, for the map's arrow (the same brief: "the player's place and facing"); none while a world loads.
-- **DES-17** The app reads the character's tendency and that of the world the player is in, from Pure
-  Black to Pure White; it shows them once a run has shown the game changing one (the same brief), and
-  until then the README says it doesn't. It names no
-  world the player isn't in, and shows no world's tendency in the Nexus or the Tutorial.
+- **DES-17** The app shows each world's tendency, from Pure Black to Pure White, as the game's own World Tendency page has it
+  (the lead's brief of 2026-12-23: "a counter or a status line per world"), wherever the player is, and a change made in a
+  world only once the page has it. The palace's alone until its first demon is beaten, which opens the other four:
+  no line names a world the player can't go to yet. Nothing at the title. The character's own is read but
+  not shown until a run has shown the game changing it.
 - **DES-18** The app builds a map of each of the twenty parts on the player's PC from their own disc's files, when
   they press the cog's build; nothing of the disc is in the repo or the plugin (the lead's brief of 2026-12-23:
   "maps for all 20 blocks, built on the player's PC from their own disc through the cog"). A file missing or
@@ -91,4 +92,7 @@ screen shipped as not tracked.
   A treasure the game keeps off the part isn't pinned. No pin says what it holds.
 - **DES-24** A treasure the player has taken is marked so, from the event flag the game sets as its remains are examined. Most of
   those flags are the world in play's alone, so the state says another world's treasures, and all of them while there is no
-  character in the world, are unknown, never "not taken". (The core's Map draws an unknown pin as it does one not taken: README, Caveats.)
+  character in the world, are unknown, never "not taken".
+
+- **DES-25** The maps pin the worlds' archstones: the one the player arrives at, where the disc places one, and the one a beaten demon leaves, which is not on
+  the map, nor told to the AI, until that demon is beaten (the lead's brief of 2026-12-23: "so no pin gives away a boss").

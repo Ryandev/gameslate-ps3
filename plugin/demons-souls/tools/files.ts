@@ -89,6 +89,8 @@ export function readNvm(bytes: Uint8Array): Array<[Vec3, Vec3, Vec3]> {
 export interface MsbPart {
     readonly type: number;
     readonly model: string;
+    /** its number, which the part's script calls it by; most have none (0xffffffff) */
+    readonly id: number;
     readonly position: Vec3;
     /** degrees */
     readonly rotation: Vec3;
@@ -96,6 +98,8 @@ export interface MsbPart {
 }
 
 export const PART_NAVMESH = 8;
+/** A part that is an object. The game parks what isn't there to be taken, or not yet, on a dummy, another type. */
+export const PART_OBJECT = 1;
 const SECTION = { name: 4, count: 8, offsets: 12 } as const;
 const PART = { type: 4, model: 0xc, position: 0x14, rotation: 0x20, scale: 0x2c } as const;
 const MODELS = 'model_param_st';
@@ -107,8 +111,6 @@ const TREASURE = { type: 4, part: 4 } as const;
 const ENTITY = { data: 0x58, id: 0 } as const;
 /** No part. */
 const NONE = 0xffffffff;
-/** A part that is an object. The game parks what isn't there to be taken, or not yet, on a dummy, another type. */
-const OBJECT = 1;
 
 function sections(r: Reader): Map<string, number[]> {
     const out = new Map<string, number[]>();
@@ -125,6 +127,8 @@ function sections(r: Reader): Map<string, number[]> {
     return out;
 }
 
+const entityId = (r: Reader, part: number): number => r.u32(part + r.u32(part + ENTITY.data) + ENTITY.id);
+
 /** The parts an MSB places. */
 export function readMsb(bytes: Uint8Array): MsbPart[] {
     const r = new Reader(bytes, 'MSB');
@@ -138,6 +142,7 @@ export function readMsb(bytes: Uint8Array): MsbPart[] {
         return {
             type: r.u32(at + PART.type),
             model,
+            id: entityId(r, at),
             position: r.vec3(at + PART.position),
             rotation: r.vec3(at + PART.rotation),
             scale: r.vec3(at + PART.scale),
@@ -163,8 +168,8 @@ export function readTreasures(bytes: Uint8Array): MsbTreasure[] {
         if (index === NONE) return [];
         const part = parts[index];
         if (part === undefined) throw new Error('MSB: a treasure on a part the block has not');
-        if (r.u32(part + PART.type) !== OBJECT) return [];
-        return [{ position: r.vec3(part + PART.position), id: r.u32(part + r.u32(part + ENTITY.data) + ENTITY.id) }];
+        if (r.u32(part + PART.type) !== PART_OBJECT) return [];
+        return [{ position: r.vec3(part + PART.position), id: entityId(r, part) }];
     });
 }
 

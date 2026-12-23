@@ -10,6 +10,8 @@ import {
     WORN_UNNAMED,
     WORN_UNNAMED_ARMOUR,
     WORN_UNNAMED_WEAPON,
+    TENDENCY_WORDS,
+    TENDENCY_WORLDS,
     WORN_READ,
     ammoItemId,
     armourItemId,
@@ -72,6 +74,7 @@ const catalogue: Catalogue = {
         { id: 'magic', label: 'Magic' },
         { id: 'faith', label: 'Faith' },
         { id: 'luck', label: 'Luck' },
+        ...TENDENCY_WORLDS.map(({ counter, name }) => ({ id: counter, label: name, display: TENDENCY_WORDS, amount: true as const })),
         /* how many of each consumable, material and ammunition is carried: its slot's ×N */
         ...COUNTED.map(({ id, label }) => ({ id: countCounter(id), label, amount: true as const })),
     ],
@@ -93,6 +96,8 @@ const catalogue: Catalogue = {
             title: 'Stats',
             counters: ['vitality', 'intelligence', 'endurance', 'strength', 'dexterity', 'magic', 'faith', 'luck'],
         },
+        /* as the pause menu's page of that name: nothing at the title, where no save is loaded */
+        { kind: 'counters', id: 'world-tendency', title: 'World Tendency', counters: TENDENCY_WORLDS.map(w => w.counter), hideMissing: true },
         { kind: 'slotGrid', id: 'in-hand', title: 'In Hand', columns: 4, slots: wornSlots([...WEAPONS, ...AMMO]) },
         { kind: 'slotGrid', id: 'armour-worn', title: 'Armour Worn', columns: 4, slots: wornSlots(ARMOUR) },
         {
@@ -118,7 +123,10 @@ const catalogue: Catalogue = {
     reference: DES_MANUAL,
     chips: [],
     pinRules: [],
-    pinCategories: [{ id: PIN_CATEGORIES.treasures, label: 'Treasures', shownByDefault: true, icon: 'bonus', doneWord: 'Collected' }],
+    pinCategories: [
+        { id: PIN_CATEGORIES.treasures, label: 'Treasures', shownByDefault: true, icon: 'bonus', doneWord: 'Collected' },
+        { id: PIN_CATEGORIES.archstones, label: 'Archstones', shownByDefault: true, icon: 'exit' },
+    ],
 };
 
 /* the rings worn, by name (a ring the catalogue lacks by its id), once the state reads them:
@@ -154,6 +162,13 @@ function gearWorn(state: GameState): string[] {
     ];
 }
 
+/* the worlds' tendencies, once the state has them */
+function worldTendencies(c: Readonly<Record<string, number>>): string[] {
+    const words = new Map<string, string>(Object.entries(TENDENCY_WORDS));
+    const read = TENDENCY_WORLDS.flatMap(({ counter, name }) => (c[counter] === undefined ? [] : [`${name} ${words.get(String(c[counter])) ?? c[counter]}`]));
+    return read.length > 0 ? [`World Tendency: ${read.join(', ')}`] : [];
+}
+
 /** Where the player is, for the AI: the place, then what the state holds. */
 function describeState(state: GameState): string[] {
     const c = state.counters ?? {};
@@ -167,6 +182,7 @@ function describeState(state: GameState): string[] {
         ...(c['soulLevel'] !== undefined ? [`Soul level ${c['soulLevel']}`] : []),
         ...(c['souls'] !== undefined ? [`${c['souls']} souls`] : []),
         ...(c['hp'] !== undefined && c['hpMax'] !== undefined ? [`${c['hp']}/${c['hpMax']} HP`] : []),
+        ...worldTendencies(c),
         ...gearWorn(state),
         ...ringsWorn(state),
     ];

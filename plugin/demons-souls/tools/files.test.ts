@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { fakeBnd, fakeMsb, fakeNvm, MSB_SECTIONS, type FakeEvent, slab } from '../fixtures/fake-disc.js';
 import { readBnd, readFloor, readMsb, readNvm, readTreasures, type Vec3 } from './files.js';
 
+const NO_ID = 0xffffffff;
 const floorOf = (msb: Uint8Array, files: ReadonlyArray<readonly [string, Uint8Array]>) => readFloor(msb, fakeBnd(files));
 const close = (got: Vec3 | undefined, want: Vec3) => want.forEach((v, i) => expect(got?.[i]).toBeCloseTo(v, 4));
 
@@ -17,10 +18,10 @@ describe("DES-18: the disc's map files", () => {
         ]));
     it('reads each part with its own model, kind and place, past a section with none', () =>
         expect(
-            readMsb(fakeMsb([{ model: 'A', type: 0 }, { model: 'B', position: [1, 2, 3], rotation: [4, 5, 6], scale: [7, 8, 9] }])),
+            readMsb(fakeMsb([{ model: 'A', type: 0 }, { model: 'B', position: [1, 2, 3], rotation: [4, 5, 6], scale: [7, 8, 9], id: 1_975 }])),
         ).toEqual([
-            { type: 0, model: 'a', position: [0, 0, 0], rotation: [0, 0, 0], scale: [1, 1, 1] },
-            { type: 8, model: 'b', position: [1, 2, 3], rotation: [4, 5, 6], scale: [7, 8, 9] },
+            { type: 0, model: 'a', id: NO_ID, position: [0, 0, 0], rotation: [0, 0, 0], scale: [1, 1, 1] },
+            { type: 8, model: 'b', id: 1_975, position: [1, 2, 3], rotation: [4, 5, 6], scale: [7, 8, 9] },
         ]));
     /* where the corner (1, 0, 0) or (0, 0, 1) of a mesh goes */
     it.each<[string, { position?: Vec3; rotation?: Vec3; scale?: Vec3 }, Vec3, Vec3]>([
