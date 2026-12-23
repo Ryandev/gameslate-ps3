@@ -1,0 +1,51 @@
+# The Map's people and enemies in Stonefang Tunnel's part 1, beside the released plugin in the app: from the archstone up the stair to the
+# Filthy Man (23 m of walkable floor), then towards the nearest enemy, 18 m on, and a few blows. A save placed there by ds-edit.mjs.
+wait 90              # the save list is read about 75 s in
+press Cross          # the auto-save notice: OK
+wait 35
+press Start          # skip the intro movie
+wait 10
+press Start          # the title's menu
+wait 8
+shot title-menu
+press Cross          # Load Game
+wait 4
+press Cross          # the server can't be reached: OK
+wait 4
+press Cross          # offline mode: OK
+wait 6
+trace demons-souls.trace 10
+press Cross          # the first profile
+wait 14
+shot start
+key s 0.7            # back from the archstone, to the wall
+key a 0.9            # left, to the stair's foot
+shot foot
+key w 1.5            # up the stair
+shot stair
+key w 2.6            # and on to the landing: he stands to its end
+shot man1
+wait 3
+shot man2
+key a 0.4            # turn towards the enemy's side
+press R3             # the camera behind the player, or on a target
+wait 1
+key w 3.5
+shot enemy1
+press R3
+wait 1
+shot enemy2
+key w 2
+shot enemy3
+press R1
+wait 1.5
+press R1
+wait 1.5
+shot blow2
+press R1
+wait 1.5
+press R1
+wait 1.5
+shot blow4
+wait 2
+shot end

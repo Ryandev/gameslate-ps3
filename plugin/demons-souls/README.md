@@ -220,7 +220,7 @@ What ships with a known gap, in a line or two each. [Limitations](#limitations) 
   screen, and the load of a save, read as play (or as a cutscene, when one follows). Until the game has set up the inventory, it shows as empty.
 - **The in-game menu** reads as play: the app can't tell it apart yet.
 - **Most maps (untested against the screen):** short walks were held against the game's screen in the Nexus, the three
-  of the Tutorial, Boletarian Palace's part 1, Tower of Latria's part 3, Stonefang Tunnel's part 3, the Valley of
+  of the Tutorial, Boletarian Palace's part 1, Tower of Latria's part 3, Stonefang Tunnel's parts 1 and 3, the Valley of
   Defilement's part 1 and the Shrine of Storms' part 1.
   The other parts are built by the same code and only looked at as drawings.
 - **Some ground still hides other ground:** in the Valley of Defilement's part 1, scaffolds and huts over one
@@ -234,7 +234,7 @@ What ships with a known gap, in a line or two each. [Limitations](#limitations) 
   game's own scripts' word (checked by `scripts.test.ts` with `DES_SCRIPTS` set).
 - **People met are forgotten when the game or GameSlate restarts:** the game keeps no list of them that a run has found, so each shows
   again once the player comes near.
-- **Most people (untested):** runs saw the Maiden in Black, Stockpile Thomas, Blacksmith Boldwin and the Crestfallen Warrior where the game's list has them; the others' names are the disc's own tables' word, and no run has freed someone and seen them move.
+- **Most people (untested):** runs saw the Maiden in Black, Stockpile Thomas, Blacksmith Boldwin, the Crestfallen Warrior and the Filthy Man where the game's list has them; the others' names are the disc's own tables' word, and no run has freed someone and seen them move.
 - **At the seam of two parts,** the next part's people and enemies don't show until the player is in it, nor does someone met count a
   wall between: near is near.
 - **Enemies' dots:** dragons and a few others of no side aren't shown, nor is what an enemy is.
@@ -608,6 +608,11 @@ What ships with a known gap, in a line or two each. [Limitations](#limitations) 
 - **desb06 (2026-12-23)** (the Apollo save, unedited; `verify/demons-souls-people-struck.seq`): one blow landed on the Crestfallen Warrior. His line that he won't take
   it was on the screen, his health was read lower and his place a step nearer; Boldwin sat at his anvil beside the player, where he was read. It took too little to turn
   him: his side stayed a friend's, and the World Tendency page as it was. A run after it (desb07) landed none.
+- **mlive01 (2026-12-23)** (Apollo, `689af811…` and `2a7e8371…` after an edit of the world and part; `verify/demons-souls-people-met.seq`): the released
+  0.2.14 in the app itself, on a daemon of its own, its Map pictured at phone and iPad size beside the game's screen. Stonefang's part 1, from the archstone up the stair: the
+  arrow stayed on the stair and the landing the map draws. The Filthy Man wasn't named or shown until the player had come up to him, then was drawn ahead and to
+  the right, as he sat on the screen; one enemy, drawn ahead and to the left, was a small glowing creature seen there. A camera four metres behind the player, facing as
+  they did, puts both places read where the two stood on the screen (its distance and angle of view are guessed). The enemy ran off and its dot went with it. Nobody else was named. The blows hit nothing, so no dot was seen to go at a death.
 - **des21 (2026-12-23)** (the Apollo save, `6cfa7c3f…` and `81dc23b3…` after an edit setting every tendency to 0, the Nexial Binding as the quick item and the
   place, the Valley of Defilement in body form; `verify/demons-souls-death.seq`): a death, then the warp to the Nexus.
   - HP's maximum fell as the player came back in soul form, and the Status screen shows the maximum read, there and in the Nexus.
