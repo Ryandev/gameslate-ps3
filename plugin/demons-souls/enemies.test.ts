@@ -26,7 +26,7 @@ const PALACE = 0x02000000;
 const [NEUTRAL_LEVEL, HARD_LEVEL] = [7001, 7006];
 const EFFECTS = fakeEffects([
     [NEUTRAL_LEVEL, 1],
-    [HARD_LEVEL, 1.85],
+    [HARD_LEVEL, 1.5],
 ]);
 const npcs = (of: (row: number) => FakeNpc = () => ({})) => fakeNpcs(DES_KINDS.flatMap(k => k.rows).map(row => [row, { level: NEUTRAL_LEVEL, ...of(row) }]));
 const built = (of?: (row: number) => FakeNpc) => ActorNotesFileSchema.parse(enemyNotes(npcs(of), EFFECTS)).actors;
@@ -61,13 +61,13 @@ describe('DES-40: the list of enemies', () => {
         for (const row of [723000, 400000]) expect(findKind(row)).toBeUndefined();
     });
     it('gives health and souls as the tables have them: the level’s rate, cut to a whole number', () => {
-        const actors = built(row => (row === 202070 ? { hp: 210, level: HARD_LEVEL, souls: 2070 } : { hp: 78, souls: 6 }));
-        expect(actors['hoplite']).toMatchObject({ name: 'Hoplite', hp: 78, stats: [{ label: 'Souls', value: '6' }] });
-        /* 210 at 1.85 is 388.5 */
+        const actors = built(row => (row === 202070 ? { hp: 101, level: HARD_LEVEL, souls: 40 } : { hp: 50, souls: 7 }));
+        expect(actors['hoplite']).toMatchObject({ name: 'Hoplite', hp: 50, stats: [{ label: 'Souls', value: '7' }] });
+        /* 101 at 1.5 is 151.5 */
         expect(actors['red_eye_knight']?.hp).toBeUndefined();
         expect(actors['red_eye_knight']?.stats).toEqual([
-            { label: 'HP', value: '78 to 388' },
-            { label: 'Souls', value: '6 to 2070' },
+            { label: 'HP', value: '50 to 151' },
+            { label: 'Souls', value: '7 to 40' },
         ]);
     });
     it('leaves out souls a row has none of, and says what does nothing only where it does nothing to any of them', () => {
@@ -75,6 +75,18 @@ describe('DES-40: the list of enemies', () => {
         expect(actors['phalanx']).not.toHaveProperty('stats');
         expect(actors['phalanx']?.immuneTo).toEqual(['Poison', 'Plague']);
         expect(actors['dregling']?.immuneTo).toEqual(['Poison']);
+    });
+    it('reads the health of the opening’s, which have no level, as the row has it', () => {
+        const actors = built(row => (row === 200000 ? { hp: 50, level: 0 } : { hp: 50 }));
+        expect(actors['dregling']?.hp).toBe(50);
+    });
+    it('rounds as the console’s floats do: 10 at 0.7 is 7, not a hair less', () => {
+        const effects = fakeEffects([[7005, 0.7]]);
+        expect(readKindNumbers(fakeNpcs([[1, { hp: 10, level: 7005 }]]), effects)(1).hp).toBe(7);
+        expect(10 * Math.fround(0.7)).toBeLessThan(7);
+    });
+    it('gives the souls of those that have any', () => {
+        expect(built(row => ({ hp: 50, souls: row === 103000 ? 0 : 40 }))['vanguard']?.stats).toEqual([{ label: 'Souls', value: '40' }]);
     });
     it('has no number for the demon another fights for', () => {
         expect(built()['old_monk']).toMatchObject({ name: 'Old Monk', where: ['Tower of Latria, part 3'] });
@@ -151,6 +163,10 @@ describe('DES-42: an enemy is named once met, a demon once beaten', () => {
         for (const boss of DES_BOSSES) expect(MEETABLE.some(k => k.boss === boss)).toBe(false);
         expect(JSON.stringify(state)).not.toContain(metFlag(kind('Phalanx')));
     });
+    it('names the Vanguard as an enemy is: once met', () => {
+        const near = played({ characters: [at(2, { param: 103000 })] })[0];
+        expect([seen('Vanguard', near), seen('Vanguard', played({})[0])]).toEqual(['met', 'unmet']);
+    });
     it('waits for a demon’s own flag', () => {
         for (const k of DES_KINDS) if (k.boss !== undefined && k.boss !== 'vanguard') expect(seenWhen(k)).toEqual({ flag: beatenFlag(k.boss) });
     });
@@ -215,6 +231,7 @@ describe.runIf(DES_PARAM)('DES-40: the list of the disc', () => {
             const health = a.hp ?? a.stats?.find(s => s.label === 'HP');
             if (key === 'old_monk') expect(health).toBeUndefined();
             else expect(health, key).toBeTruthy();
+            for (const { label, value } of a.stats ?? []) expect(value, `${key} ${label}`).toMatch(/^[1-9]/);
         }
     });
     it('has the black phantoms apart: rows with the phantoms’ own effect, and no other', () => {

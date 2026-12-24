@@ -235,8 +235,8 @@ original, not the 2020 remake. People are told without their fates, and no part 
 Each demon and six of the eight people have a picture (Builds), seen only once the entry is named.
 
 After it, once built, Ref lists the Enemies: sixteen demons, then the other kinds the disc's map files place, each with its health, its souls, what does nothing to it, where it is met and, for the
-fifteen demons Ref tells of, a line on how to beat it. An enemy is named once the player has come within eight metres of one or hurt one this play, or has beaten the demon of a part it lives in; a demon
-once it is beaten. The rest are a count.
+fifteen demons Ref tells of, a line on how to beat it. An enemy is named once the player has come within eight metres of one or hurt one this play, or has beaten the demon of a part it lives in; one of the
+fifteen once it is beaten. The rest are a count.
 
 ### Feature checks
 
@@ -315,7 +315,7 @@ What ships with a known gap, in a line or two each. [Limitations](#limitations) 
   not shown: the app's bars come with a later GameSlate.
 - **Enemies in Ref (untested in play):** the health is a first game's with the world tendency neutral; a whiter or blacker world changes it a little, and a second game a lot. Souls are the
   character table's. Black phantoms, which have more of both, aren't in the numbers. No run has watched a name open; which enemies the player has met is forgotten when the game or GameSlate restarts, but
-  for the parts whose demon is beaten.
+  for the parts whose demon is beaten. One hurt within forty metres counts as met whoever hurt it, a dragon's fire too.
 - **A treasure too heavy to carry** is marked collected once its remains are examined, though the game leaves it on the ground: that is
   when the game sets its flag.
 - **Most item names (untested):** the item names come from a save editor's tables; the runs'
@@ -715,8 +715,8 @@ What ships with a known gap, in a line or two each. [Limitations](#limitations) 
   and 60,000 souls; `verify/demons-souls-level-costs.seq`): 23 levels bought from the Maiden in Black, one at a time, the screen's "Souls Required" and "Souls" pictured before each.
   Every one of the 24 costs, levels 1 to 24, is the sum's, and the souls held fell by it each time. des08's two, past level 100, are the sum's too.
 - **dslv02 (2026-12-24)** (a save placed in Boletarian Palace's part 1, `1USER.DAT` `66fbe62e…`; `verify/demons-souls-enemies.seq` up to its first snapshot): the palace's whole list against its four map files, in their order. The word at
-  +0x5C is the character table's row the files give, for all 319 that have one. Of those, every one's full health is that row's, times the rate of the level its row names, times one
-  factor for the whole world (0.95: the save's palace is white), the three bosses' and both dragons' too; for the black phantoms, twice that. Health left equals full but for six already dead. desb06 saw health left fall at a blow.
+  +0x5C is the character table's row the files give, for each that has one. Of those, every one's full health is that row's, times the rate of the level its row names, times one
+  factor for the whole world, a little under one (the save's palace is white), the three bosses' and both dragons' too; for the black phantoms, twice that. Health left equals full but for the few already dead. desb06 saw health left fall at a blow.
 - Shipped from these (2026-12-23): **MP** (des08's spice; ds3's and ds6's Status screens), **the eight stats
   and the soul level** (des08's level bought; ds3, ds6), **where the player stands and faces** (des01, des06,
   des08, des11) and **cutscenes** (des01) and, in part, **loads** (des09, des11, des12; Caveats).
@@ -727,8 +727,8 @@ What ships with a known gap, in a line or two each. [Limitations](#limitations) 
   no demon beaten, Phalanx alone and all fifteen. Each demon's model is held to the disc's map files, and all the pictures to its other two folders, by
   `tools/pictures.test.ts` with `DES_MAP`, `DES_CHR` and `DES_MENU` set.
 - **The list of enemies (2026-12-24, no run made for it):** the health it gives, a row's by its level's rate, is the printed guide's for the demons it was compared on (Phalanx, Tower Knight, Penetrator, Armor
-  Spider, Dragon God, Fool's Idol, Storm King) and for three others (the Red Eye Knight of the palace, the Reaper, the Storm Beast), whose souls match too; in dslv02 it is what the game held, less the
-  tendency's twentieth. The game holding a kind by its table row is dslv02's.
+  Spider, Flamelurker, Dragon God, Fool's Idol, Maneater, Storm King; one is a point off, the Tower Knight's) and for three others (the Red Eye Knight of the palace, the Reaper, the Storm Beast), whose souls match too; in dslv02 it is what the game held, less the
+  tendency's part. The game holding a kind by its table row is dslv02's.
 - Unit tests: `source.test.ts` (the decoder on hand-made memory), `pack.test.ts`, and `tools/*.test.ts` (the maps and pictures, on a hand-made disc: `fixtures/fake-disc.ts`, `fixtures/fake-chr.ts`).
 
 ### Untracked

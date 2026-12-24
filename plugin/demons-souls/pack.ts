@@ -119,7 +119,7 @@ const catalogue: Catalogue = {
         reference: {
             id: 'enemies',
             title: 'Enemies',
-            intro: 'Each is named once you have met it, a demon once it is beaten. HP is for a first game with the world tendency neutral.',
+            intro: 'Each is named once you have met it, or beaten the demon of a part it lives in; the great demons only once beaten. HP is for a first game with the world tendency neutral.',
         },
     },
     chips: [],

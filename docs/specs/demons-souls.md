@@ -138,6 +138,6 @@ screen shipped as not tracked.
   with the world tendency neutral, and the list says so. The palace's last demon and the Nexus's are not in it, as in Ref (DES-10). (The maintainer, 2026-12-24, asked for an enemy list
   that can be filtered by bosses and area; the filter is the core's, gameslate#458.)
 - **DES-41** Each says where it is met, a line a world with its parts, as the disc's map files have it, checked against them.
-- **DES-42** An enemy is named once the player has come near one or hurt one since the save was loaded, or has beaten the demon of a part it lives in; a demon only once it is beaten, as in Ref
-  (DES-12). Until then it is only counted.
+- **DES-42** An enemy is named once the player has come near one or hurt one since the save was loaded, or has beaten the demon of a part it lives in; a demon Ref tells of only once it is beaten, as there
+  (DES-12). The Vanguard, which Ref leaves out and the opening puts in the player's way, is named as an enemy is. Until then it is only counted.
 - **DES-43** Each of the fifteen demons has a line on how to beat it, in our own words, held by three sources, that names no enemy, person or place.

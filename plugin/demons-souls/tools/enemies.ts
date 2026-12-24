@@ -23,6 +23,7 @@ function readParam(bytes: Uint8Array, name: string): { r: Reader; at: ReadonlyMa
 
 /** Where a character's row keeps what the list says. */
 export const NPC = { hp: 0x2c, souls: 0x3c, poison: 0x6a, plague: 0x6c, bleeding: 0x6e, level: 0x80 } as const;
+const NO_LEVEL = 0;
 /** Where an effect's row keeps what it makes of the full health. */
 export const EFFECT_HP_RATE = 0x20;
 /** A resistance no blow can wear through. */
@@ -44,10 +45,13 @@ export function readKindNumbers(npcparam: Uint8Array, speffectparam: Uint8Array)
         if (at === undefined) throw new Error(`the character table has no row ${row}`);
         const level = npc.r.u32(at + NPC.level);
         const effect = effects.at.get(level);
-        if (effect === undefined) throw new Error(`the effect table has no row ${level}, the level of character ${row}`);
+        if (level !== NO_LEVEL && effect === undefined) throw new Error(`the effect table has no row ${level}, the level of character ${row}`);
+        /* the opening's have no level: their health is the row's own */
+        const rate = level === NO_LEVEL || effect === undefined ? 1 : effects.r.f32(effect + EFFECT_HP_RATE);
         const never = (offset: number): boolean => npc.r.u16(at + offset) >= IMMUNE;
         return {
-            hp: Math.trunc(npc.r.u32(at + NPC.hp) * effects.r.f32(effect + EFFECT_HP_RATE)),
+            /* in the console's 32-bit floats, which round a whole number up where 64 bits fall just short of it */
+            hp: Math.trunc(Math.fround(npc.r.u32(at + NPC.hp) * rate)),
             souls: npc.r.u32(at + NPC.souls),
             immuneTo: [...(never(NPC.poison) ? ['Poison'] : []), ...(never(NPC.plague) ? ['Plague'] : []), ...(never(NPC.bleeding) ? ['Bleeding'] : [])],
         };
@@ -66,10 +70,11 @@ function numbersOf(rows: readonly KindNumbers[]): Pick<ActorFacts, 'hp' | 'stats
     /* one whose fight is another's, with no row to its name */
     if (!first) return {};
     const oneHp = rows.every(r => r.hp === first.hp);
+    const souls = rows.map(r => r.souls).filter(n => n > 0);
     const stats = [
         ...(oneHp ? [] : [{ label: 'HP', value: range(rows.map(r => r.hp)) }]),
         /* a demon's row holds none: its souls come by another way, not read here */
-        ...(rows.some(r => r.souls > 0) ? [{ label: 'Souls', value: range(rows.map(r => r.souls)) }] : []),
+        ...(souls.length > 0 ? [{ label: 'Souls', value: range(souls) }] : []),
     ];
     /* only what does nothing to any of them */
     const immuneTo = first.immuneTo.filter(what => rows.every(r => r.immuneTo.includes(what)));

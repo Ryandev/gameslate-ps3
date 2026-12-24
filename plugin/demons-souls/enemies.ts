@@ -45,7 +45,7 @@ const BOSSES: readonly DesKind[] = [
         boss: 'tower-knight',
         rows: [501000],
         parts: [0x02010000],
-        tip: 'Clear the crossbowmen off the walls first. Then stay behind it and cut at its ankles until it topples, and go for the head while it is down.',
+        tip: 'Its back is its blind side, and its ankles are what you can reach there: enough cuts and it falls over, leaving the head open. Deal with the crossbowmen on the walls before you begin.',
     },
     {
         name: 'Penetrator',
@@ -66,14 +66,14 @@ const BOSSES: readonly DesKind[] = [
         boss: 'flamelurker',
         rows: [405000],
         parts: [0x06010000],
-        tip: 'Fire is no use here; magic is. Step or roll back from each attack, then strike once in the opening it leaves. It turns wilder as its health runs low.',
+        tip: 'Magic hurts it most, and fire not at all. Give ground from each rush and answer with one blow, no more. Expect it to go wild near the end.',
     },
     {
         name: 'Dragon God',
         boss: 'dragon-god',
         rows: [605001],
         parts: [0x06020000],
-        tip: 'Hide behind a pillar and move only while it looks elsewhere. Break the rubble in your way, fire both ballistae, then hit it on the chin once it is down.',
+        tip: 'This is a puzzle more than a fight: two ballistae bring it down, and one blow to the chin ends it. Its fists only come for what its eyes find, so go from pillar to pillar and smash the rubble between them out of its sight.',
     },
     {
         name: "Fool's Idol",
@@ -101,35 +101,35 @@ const BOSSES: readonly DesKind[] = [
         boss: 'adjudicator',
         rows: [504000],
         parts: [0x03010000],
-        tip: 'Hit the wound where a cleaver is stuck in its side until it falls, then go for the bird on its head. From the floors above you can shoot the bird instead, moving clear of the tongue.',
+        tip: 'The bird riding on its head is what you have to kill. Archers and casters can reach it from the upper floors, wary of the tongue; with a blade, open up the old wound low on its body to make it drop its head to you.',
     },
     {
         name: 'Old Hero',
         boss: 'old-hero',
         rows: [602000],
         parts: [0x03020000],
-        tip: 'It is blind, and finds you when you run or strike. Walk up behind it, hit it, then step away until it stops lashing out.',
+        tip: 'Take your time: walking makes no sound it can follow, while running and each blow of yours give you away. One or two hits from behind, then slip off until its rage passes.',
     },
     {
         name: 'Storm King',
         boss: 'storm-king',
         rows: [503000],
         parts: [0x03030000],
-        tip: 'Look for the sword stuck in the ground: swung here, it reaches the sky. Wait out the barbs inside the ruined house, then step out and swing as it passes over.',
+        tip: 'Your own weapon will hardly reach. A sword lying on this field does: its swing carries into the clouds, so claim it before anything else, and practise on the small rays. The broken hut is your roof between passes.',
     },
     {
         name: 'Leechmonger',
         boss: 'leechmonger',
         rows: [509000],
         parts: [0x05000000],
-        tip: 'It heals as you fight, so do your damage quickly. Fire works best. You can shoot it from high on the walkway, and the leeches it throws only slow you down.',
+        tip: 'Bring fire, and enough of it to outpace its healing. The high walkway you come in by is the place to throw or shoot from. Down below, a hit from its leeches weighs you down, so keep moving.',
     },
     {
         name: 'Dirty Colossus',
         boss: 'dirty-colossus',
         rows: [508000],
         parts: [0x05010000],
-        tip: 'Fire hurts it most. If its flies settle on you, brush past one of the burning torches to be rid of them.',
+        tip: 'Stay close to a lit torch: its flame clears off the biting flies. Fire is what the giant itself fears most, on your blade or thrown.',
     },
     {
         name: 'Maiden Astraea',
@@ -197,7 +197,8 @@ export const findKind = (row: number): DesKind | undefined => kindOfRow.get(row)
 /** The flag that says one has been met since the save was loaded; the game itself keeps no such record. */
 export const metFlag = (kind: DesKind): string => `met-${kindSlug(kind)}`;
 
-/** The kinds a play session can meet. A demon isn't one: it is named once beaten, as the manual has it (DES-14). */
+/** The kinds a play session can meet. A demon of the manual's isn't one: it is named once
+ * beaten, as there (DES-14). The Vanguard is: the opening puts it in the player's way, and no flag read here says it fell. */
 export const MEETABLE: readonly DesKind[] = DES_KINDS.filter(k => k.boss === undefined || k.boss === 'vanguard');
 
 /** When a kind is named: met, or the demon beaten of a part it is in, which can't be reached without walking that part. */
