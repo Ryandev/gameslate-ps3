@@ -1,16 +1,25 @@
-import type { AssetList, AssetOutput, InputFile } from '@gameslate/sdk';
+import { actorLabelToSlug, type AssetList, type AssetOutput, type InputFile } from '@gameslate/sdk';
 import type { AssetExtractor } from '@gameslate/sdk/plugin';
 import { archstoneOf } from '../archstones.js';
+import { DES_BOSSES } from '../manual.js';
+import { DES_PEOPLE_NAMES, type PersonId } from '../people.js';
 import { DES_BLOCKS, type DesBlock } from '../places.js';
+import { demonModels, demonPictureId, DEMON_PICTURES, FACE_PICTURES, PERSON_PICTURES, personPictureId, type ScreenPicture } from '../ref-pictures.js';
 import { isTreasureFlag, takenWhen } from '../treasures.js';
 import { PART_OBJECT, readFloor, readMsb, readTreasures, type Triangle } from './files.js';
 import { aboveTheDrop } from './floors.js';
+import { demonStill, FACE_SIDE, imageOutput, modelFile, screenFile, wholeOf } from './pictures.js';
+import { screenPicture } from './screens.js';
+import { STILL_HEIGHT, STILL_WIDTH } from './still.js';
 import { archstonePin, blockMap, treasurePin, MAP_HYSTERESIS_MS, VIEW_H, VIEW_W } from './maps.js';
 
 /*
- * Demon's Souls' maps, built in the core's sandbox from the player's own disc: one asset a block, from
- * what the block places (`mapstudio/<block>.msb`) and its walkable floor (`<block>/<block>.nvmbnd`).
- * Nothing here is committed: the drawings and their frames are the disc's (data-licensing.md).
+ * Demon's Souls' maps and pictures, built in the core's sandbox from the player's own disc. A map is one asset a
+ * block, from what the block places (`mapstudio/<block>.msb`) and its walkable floor (`<block>/<block>.nvmbnd`).
+ * Ref's demons are drawn from their models (`chr`), one asset each; its people and the faces of the
+ * Map's dots are cut from the loading screens (`menu`). The three folders are three sources, as a
+ * manifest's pattern reaches one folder down: each lists what it can build.
+ * Nothing here is committed: the drawings, their frames and the pictures are the disc's (data-licensing.md).
  */
 
 const MAP = 'map.';
@@ -35,8 +44,7 @@ export const drawnFloor = (block: DesBlock, floor: readonly Triangle[]): readonl
 function buildBlock(block: DesBlock, inputs: readonly InputFile[]): AssetOutput[] {
     const files = filesOf(block, inputs);
     if (!files) throw new Error(`${block.name}: no ${blockFile(block.area)} among ${inputs.length} files`);
-    const read = (f: InputFile): Uint8Array => f.read(0, f.size);
-    const msb = read(files.msb);
+    const msb = wholeOf(files.msb);
     const treasures = readTreasures(msb)
         .filter(t => isTreasureFlag(t.id))
         .map(({ position, id }) => treasurePin(id, position, takenWhen(block.area, id)));
@@ -44,7 +52,7 @@ function buildBlock(block: DesBlock, inputs: readonly InputFile[]): AssetOutput[
         const stone = part.type === PART_OBJECT ? archstoneOf(block.area, part) : undefined;
         return stone ? [archstonePin(stone, part.position)] : [];
     });
-    const map = blockMap(block.id, block.name, drawnFloor(block, readFloor(msb, read(files.nvm))), [...treasures, ...archstones]);
+    const map = blockMap(block.id, block.name, drawnFloor(block, readFloor(msb, wholeOf(files.nvm))), [...treasures, ...archstones]);
     return [
         ...map.drawings.map(({ id, drawing }): AssetOutput => ({ kind: 'floorplan', id, drawing })),
         {
@@ -59,18 +67,97 @@ function buildBlock(block: DesBlock, inputs: readonly InputFile[]): AssetOutput[
     ];
 }
 
+/** An asset of pictures: what it is called on the cog, which names nobody, and the files it is made from. */
+interface PictureAsset {
+    readonly id: string;
+    readonly label: string;
+    readonly files: readonly string[];
+    readonly build: (read: (name: string) => Uint8Array) => AssetOutput[];
+}
+
+const screensOf = (pictures: readonly ScreenPicture[]): string[] => [...new Set(pictures.map(p => screenFile(p.screen)))];
+
+const isPerson = (id: string): id is PersonId => id in DES_PEOPLE_NAMES;
+const FACES = Object.entries(FACE_PICTURES).flatMap(([id, picture]) => (isPerson(id) ? [{ slug: actorLabelToSlug(DES_PEOPLE_NAMES[id]), picture }] : []));
+
+export const PICTURE_ASSETS: readonly PictureAsset[] = [
+    ...DES_BOSSES.map((boss, i): PictureAsset => {
+        const picture = DEMON_PICTURES[boss];
+        return {
+            id: `pictures.demon-${i + 1}`,
+            label: `Ref pictures: demons, ${i + 1} of ${DES_BOSSES.length}`,
+            files: demonModels(picture).map(modelFile),
+            build: read => [imageOutput(demonPictureId(boss), 'icon', demonStill(picture, model => read(modelFile(model))))],
+        };
+    }),
+    {
+        id: 'pictures.characters',
+        label: 'Ref pictures: characters',
+        files: screensOf(Object.values(PERSON_PICTURES)),
+        build: read =>
+            Object.entries(PERSON_PICTURES).map(([id, p]) =>
+                imageOutput(personPictureId(id), 'icon', screenPicture(p, read(screenFile(p.screen)), STILL_WIDTH, STILL_HEIGHT)),
+            ),
+    },
+    {
+        id: 'pictures.faces',
+        label: 'Map: faces for the people met',
+        files: screensOf(FACES.map(f => f.picture)),
+        build: read => FACES.map(({ slug, picture }) => imageOutput(slug, 'actor', screenPicture(picture, read(screenFile(picture.screen)), FACE_SIDE, FACE_SIDE))),
+    },
+];
+
+function buildPictures(asset: PictureAsset, inputs: readonly InputFile[]): AssetOutput[] {
+    return asset.build(name => {
+        const file = find(inputs, name);
+        if (!file) throw new Error(`${asset.label}: no ${name} among ${inputs.length} files`);
+        return wholeOf(file);
+    });
+}
+
+/* of one folder's assets, those whose files are all there; a folder that has some says what the rest lack */
+function listMaps(inputs: readonly InputFile[]): AssetList {
+    const found = DES_BLOCKS.filter(b => filesOf(b, inputs));
+    if (found.length === 0) return { assets: [], notes: [] };
+    return {
+        assets: found.map(b => ({ id: `${MAP}${b.id}`, label: `Map: ${b.name}`, locations: [b.id] })),
+        notes: DES_BLOCKS.filter(b => !found.includes(b)).map(b => `${b.name}: its files are missing, so no map`),
+    };
+}
+
+function listPictures(inputs: readonly InputFile[]): AssetList {
+    const has = (name: string): boolean => find(inputs, name) !== undefined;
+    const some = PICTURE_ASSETS.filter(a => a.files.some(has));
+    const found = some.filter(a => a.files.every(has));
+    /* a folder of demons' models says which demons it lacks, not that it lacks the loading screens */
+    const wanted = new Set(some.flatMap(a => a.files.map(folderKind)));
+    return {
+        assets: found.map(({ id, label }) => ({ id, label })),
+        notes: PICTURE_ASSETS.filter(a => !found.includes(a) && a.files.some(f => wanted.has(folderKind(f)))).map(
+            a => `${a.label}: no ${a.files.filter(f => !has(f)).join(', ')}, so no picture`,
+        ),
+    };
+}
+
+/* the disc's folder a file is from, by its ending: every model is `chr`'s, every loading screen `menu`'s */
+const folderKind = (file: string): string => file.slice(file.lastIndexOf('.'));
+
 export function desExtractor(): AssetExtractor {
     return {
         listAssets(inputs: readonly InputFile[]): AssetList {
-            const found = DES_BLOCKS.filter(b => filesOf(b, inputs));
-            if (found.length === 0)
-                return { assets: [], notes: ["no Demon's Souls map files here: the folder is the unpacked disc's PS3_GAME/USRDIR/map"] };
-            return {
-                assets: found.map(b => ({ id: `${MAP}${b.id}`, label: `Map: ${b.name}`, locations: [b.id] })),
-                notes: DES_BLOCKS.filter(b => !found.includes(b)).map(b => `${b.name}: its files are missing, so no map`),
-            };
+            /* the pictures last: a map is what a player waits for */
+            const lists = [listMaps(inputs), listPictures(inputs)];
+            const assets = lists.flatMap(l => l.assets);
+            if (assets.length === 0)
+                return {
+                    assets,
+                    notes: ["none of Demon's Souls' files here: the maps need the unpacked disc's PS3_GAME/USRDIR/map folder, the pictures its chr and menu folders"],
+                };
+            return { assets, notes: lists.flatMap(l => l.notes) };
         },
         buildAsset(id: string, inputs: readonly InputFile[]): AssetOutput[] {
+            const picture = PICTURE_ASSETS.find(a => a.id === id);
+            if (picture) return buildPictures(picture, inputs);
             const block = DES_BLOCKS.find(b => `${MAP}${b.id}` === id);
             if (!block) throw new Error(`no asset ${id}`);
             return buildBlock(block, inputs);

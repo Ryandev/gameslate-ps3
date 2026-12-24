@@ -111,3 +111,8 @@ screen shipped as not tracked.
   MAP-92): their height a mid grey, higher lighter, lower darker. A level's heights hold its own ground and that of the levels below; the
   ground above stays out of them and is an outline, seen only where no ground is drawn under it, so it never covers the player. A device
   that can't shade shows DES-20's drawing, with a thin quiet rim round it. (the maintainer, 2026-12-23, of the same on Sonic Adventure's maps: "massively cleaner")
+- **DES-30** Ref shows a picture of each demon beside its name, a still of the demon's own model in a natural pose, all about one
+  size (the maintainer, 2026-12-24: no graphics for "the characters, enemies"; the lead's brief: "one row per entry with a picture beside it"). It shows only once
+  the entry names the demon, so once beaten. The two demons Ref doesn't name have none.
+- **DES-31** Ref's people have a picture, cut from the loading screen that introduces them, seen only where the entry is
+  named; the README names those the game has no such picture of. On the Map, the dot of a person met wears their face where a loading screen shows it.

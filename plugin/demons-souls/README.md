@@ -20,7 +20,7 @@ map:
     roomOrFloor: true
   actors:
     enemies: dots
-    npcs: dots
+    npcs: tokens
     rivalsOrPlayers: none
   pins:
     exits: false
@@ -36,7 +36,7 @@ panels:
     items: partial
     equipment: true
     counters: true
-    icons: none
+    icons: rom
   missions:
     main: false
     side: false
@@ -129,7 +129,18 @@ build: for each part the walkable floor the game's own characters find their way
 a mesh a piece) and the file that places the pieces, and the treasures (`mapstudio/<part>.msb`). `tools/files.ts` is
 our own reader of the three layouts (BND3, NVM, MSB); the layout facts are from SoulsFormats' and
 soulstruct's descriptions of them (GPL-3.0 and no licence shown: facts only, no code), checked on all twenty
-parts. The build of all twenty took 45 seconds on the dev machine under load (`gameslate extract-assets`, several parts at once). No icons are built.
+parts. The build of all twenty took 45 seconds on the dev machine under load (`gameslate extract-assets`, several parts at once).
+
+**Ref's pictures** come from the same disc's `chr` and `menu` folders, each with a build of its own in the cog (Limitations):
+
+- **The demons** (`chr/<model>/<model>.chrbnd`): a still of each one's own model, in the textures of its own archive, stood in a natural pose
+  where it is modelled with its arms out, turned and cut to show who it is. `tools/flver.ts` and `tools/textures.ts` are our own readers of the two
+  layouts (FLVER, TPF), from the same two projects' descriptions as the maps' (facts only, no code); `tools/still.ts` draws.
+  Which model is whose is the disc's word: the one each part's map file places under a demon's number, named in the game's character table (`ref-pictures.ts`).
+- **The people** (`menu/<nn>.tpf`): cut from the loading screens that introduce them by name. The two smiths share a screen, whose caption names both:
+  Boldwin is the white-bearded one, as the model the Nexus places is.
+- They took 29 seconds (the demons) and 8 (the people) on the dev machine through `gameslate extract-assets` (2026-12-24): in the
+  sandbox, 2 to 9 seconds a demon, 2 for Ref's people and 1 for the Map's faces.
 
 ## Map
 
@@ -156,7 +167,7 @@ names only the world, so a part has a number, in the game's order: "Boletarian P
   Valley of Defilement and Stonefang Tunnel (the disc places none in the Tower of Latria's), and one where a demon fell, on the map only once that demon is beaten.
   The Nexus's, the Tutorial's and the one in Boletarian Palace's last part have none.
 - **People:** everyone the game has in play by name (merchants, the Maiden in Black, those the player freed), a dot where each stands,
-  live. Someone shows once the player has come within eight metres of them, on their floor, and from then on, in the Nexus too when they
+  live, with their face where a loading screen shows it (twelve of them). Someone shows once the player has come within eight metres of them, on their floor, and from then on, in the Nexus too when they
   move there; the dead and the gone aren't in play, so they go. Nobody else is named, on the Map or to the AI. Only the part the player is in shows its people and enemies. "NPCs" in the Map's options hides them.
 - **Enemies:** a dot for each living one within forty metres, live, with the way it faces, and "Enemy" for a name. "Enemies" in the
   Map's options hides them. Treasure pins are drawn over them.
@@ -189,6 +200,7 @@ the start; Blacksmith Ed, Sage Freke and Saint Urbain once their world's part op
 World and Character Tendency) and Demons (each once beaten). Each demon beaten is read live from
 the flag its death sets (untested past Phalanx: Caveats); the text is written for the PS3
 original, not the 2020 remake. People are told without their fates, and no part tells the ending.
+Each demon and six of the eight people have a picture (Builds), seen only once the entry is named.
 
 ### Feature checks
 
@@ -267,6 +279,13 @@ What ships with a known gap, in a line or two each. [Limitations](#limitations) 
   How to Play leaves out the directional buttons, Start and Select (no three sources named them
   alike) and online play (the PS3's servers are gone). Demons leaves out two
   whose names would give too much away.
+- **Not shown:** pictures of the Crestfallen Warrior and Stockpile Thomas in Ref, and the faces of the others on the Map: the first two wear a
+  player's face, which the game shapes from numbers in files the build can't reach together, and no loading screen has them. Ostrava,
+  Yuria, Patches, Scirvir, Selen Vinland and Old King Doran keep a plain dot, as their screens hide their faces. The lining of the Dragon God's mouth is
+  missing from its picture (its texture is in another archive).
+- **Not shown:** Ref's pictures until they're built, by their own two builds in the cog: "chr folder" for the demons, "menu folder" for the people. Build the maps
+  first: the game's start builds them only while nothing of this game's is built, and it makes no pictures. Every folder's button
+  reads "Rebuild maps" once anything is built: the map folder's drops the pictures, so build the two again after it; the other two drop nothing.
 - **Can be wrong:** a demon beaten past Phalanx: its flag is the one the game's scripts set at its
   death and count among the demons beaten, but no run has loaded a save that beat it (no shared
   save past Phalanx could be fetched; Verification, ccds1 to ccds3).
@@ -277,7 +296,7 @@ What ships with a known gap, in a line or two each. [Limitations](#limitations) 
   it, at its lowest level or beside the drawing. An area word
   no part has reads as "an area not tracked yet". The disc's edition isn't checked when the maps are built: another
   region's files would be drawn as they are. HP's maximum is the one in effect: lower in soul form.
-- **Not supported:** maps from a disc kept as one file (an `.iso` or `.pkg`): the build reads an unpacked folder; the US, Japanese and Asian discs, a game with an update installed, the
+- **Not supported:** maps and pictures from a disc kept as one file (an `.iso` or `.pkg`): the builds read an unpacked folder alone; the US, Japanese and Asian discs, a game with an update installed, the
   PS5 remake.
 
 ## Verification
@@ -633,7 +652,10 @@ What ships with a known gap, in a line or two each. [Limitations](#limitations) 
 - **Shading by height (2026-12-23, no run made for it):** looked at in the app at phone and iPad size, on maps built from the disc: Boletarian Palace's part 1 and the
   Nexus with positions, people and enemies recorded in desb02 and desb01; Stonefang Tunnel's and the Tower of Latria's part 1 from places picked on their
   ground, not recorded ones. The Valley of Defilement's part 2, the largest, ran at 60 frames a second on a laptop's own graphics.
-- Unit tests: `source.test.ts` (the decoder on hand-made memory), `pack.test.ts`, and `tools/*.test.ts` (the maps, on a hand-made disc: `fixtures/fake-disc.ts`).
+- **Ref's pictures (2026-12-24, no run made for it):** built from the disc, each looked at beside its name, and in the app at phone and iPad size on hand-made saves with
+  no demon beaten, Phalanx alone and all fifteen. Each demon's model is held to the disc's map files, and all the pictures to its other two folders, by
+  `tools/pictures.test.ts` with `DES_MAP`, `DES_CHR` and `DES_MENU` set.
+- Unit tests: `source.test.ts` (the decoder on hand-made memory), `pack.test.ts`, and `tools/*.test.ts` (the maps and pictures, on a hand-made disc: `fixtures/fake-disc.ts`, `fixtures/fake-chr.ts`).
 
 ### Untracked
 

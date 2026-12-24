@@ -9,6 +9,7 @@ import {
     type DesPerson,
     type DesStoryStage,
 } from './manual-text.js';
+import { demonPictureId, PERSON_PICTURES, personPictureId } from './ref-pictures.js';
 
 /*
  * The Ref page read like a game's manual (the maintainer, 2026-12-21: "think of [the Ref page] a
@@ -20,7 +21,8 @@ import {
  * people first met in it, and each demon wait on a demon beaten: the palace's part on its first
  * demon, each other world's part on that world's first. The source reads each demon beaten from
  * the event flag its death sets (addresses.ts, DEMON_FLAG); with that read off (the title, or the
- * `demons` group left out) each such entry reads unknown, a "?" with a Reveal.
+ * `demons` group left out) each such entry reads unknown, a "?" with a Reveal. Its picture (ref-pictures.ts) waits with
+ * it: the app draws none on a "?".
  */
 
 /** The demons the manual names, in the order of their worlds and parts. Two are left out
@@ -78,6 +80,7 @@ function personEntry(p: DesPerson): ReferenceEntry {
         summary: p.summary,
         where: p.where,
         ...(p.notes ? { notes: [...p.notes] } : {}),
+        ...(PERSON_PICTURES[p.id] ? { icon: personPictureId(p.id) } : {}),
         ...withReveal(reachOf(p.metIn)),
     };
 }
@@ -90,6 +93,7 @@ function bossEntry(boss: DesBoss): ReferenceEntry {
         summary: t.summary,
         where: t.where,
         ...(t.notes ? { notes: [...t.notes] } : {}),
+        icon: demonPictureId(boss),
         revealWhen: beaten(boss),
     };
 }

@@ -13,7 +13,8 @@ export interface Triangle {
     readonly piece: number;
 }
 
-class Reader {
+/** Reads a file big-endian; past its end throws, naming the file's kind. */
+export class Reader {
     private readonly view: DataView;
     constructor(
         readonly bytes: Uint8Array,
@@ -27,6 +28,18 @@ class Reader {
     u32(at: number): number {
         this.within(at, 4);
         return this.view.getUint32(at);
+    }
+    u16(at: number): number {
+        this.within(at, 2);
+        return this.view.getUint16(at);
+    }
+    i16(at: number): number {
+        this.within(at, 2);
+        return this.view.getInt16(at);
+    }
+    u8(at: number): number {
+        this.within(at, 1);
+        return this.view.getUint8(at);
     }
     f32(at: number): number {
         this.within(at, 4);
@@ -45,25 +58,42 @@ class Reader {
             .join('')
             .toLowerCase();
     }
+    /** as `name`, two bytes a letter */
+    wideName(at: number): string {
+        let out = '';
+        for (let i = at; this.u16(i) !== 0; i += 2) out += String.fromCharCode(this.u16(i));
+        return out.toLowerCase();
+    }
     slice(at: number, length: number): Uint8Array {
         this.within(at, length);
         return this.bytes.subarray(at, at + length);
     }
 }
 
-const BND = { count: 0x10, entries: 0x20, stride: 0x18, size: 4, data: 8, name: 16 } as const;
+const BND = { flags: 0xc, count: 0x10, entries: 0x20, size: 4, data: 8, name: 16 } as const;
+/* what an entry takes, by the archive's flags: with its size said twice, or once */
+const BND_STRIDE: Readonly<Record<number, number>> = { 0x2e: 0x18, 0x0e: 0x14 };
 
-/** A BND3 archive's files by name: the last part of the path, without its extension. */
-export function readBnd(bytes: Uint8Array): Map<string, Uint8Array> {
+/** A BND3 archive's files, each by the last part of its path, and where its bytes are. */
+export function listBnd(bytes: Uint8Array): Array<{ name: string; bytes: Uint8Array }> {
     const r = new Reader(bytes, 'BND3 archive');
     if (r.name(0).slice(0, 4) !== 'bnd3') throw new Error('not a BND3 archive');
-    const files = new Map<string, Uint8Array>();
-    for (let i = 0; i < r.u32(BND.count); i++) {
-        const at = BND.entries + i * BND.stride;
+    const stride = BND_STRIDE[r.u8(BND.flags)];
+    if (stride === undefined) throw new Error(`BND3 archive: flags 0x${r.u8(BND.flags).toString(16)}`);
+    return Array.from({ length: r.u32(BND.count) }, (_, i) => {
+        const at = BND.entries + i * stride;
         const path = r.name(r.u32(at + BND.name));
-        const name = path.slice(path.lastIndexOf('\\') + 1).replace(/\.[a-z0-9]+$/, '');
+        return { name: path.slice(path.lastIndexOf('\\') + 1), bytes: r.slice(r.u32(at + BND.data), r.u32(at + BND.size)) };
+    });
+}
+
+/** A BND3 archive's files by name, without its extension. */
+export function readBnd(bytes: Uint8Array): Map<string, Uint8Array> {
+    const files = new Map<string, Uint8Array>();
+    for (const f of listBnd(bytes)) {
+        const name = f.name.replace(/\.[a-z0-9]+$/, '');
         if (files.has(name)) throw new Error('BND3 archive: two files of one name');
-        files.set(name, r.slice(r.u32(at + BND.data), r.u32(at + BND.size)));
+        files.set(name, f.bytes);
     }
     return files;
 }

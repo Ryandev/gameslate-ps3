@@ -2,46 +2,56 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { buildPlugin } from '@gameslate/sdk/build';
+import type { InputFile } from '@gameslate/sdk';
 import { AssetSandbox, InputSet, loadQuickJs, readPluginManifest } from '@gameslate/sdk/host';
-import { expect, it } from 'vitest';
-import { fakeBlock, slab } from './demons-souls/fixtures/fake-disc.js';
+import { afterAll, beforeAll, expect, it } from 'vitest';
+import { board, colour, fakeChr, fakeFlver, fakeScreen, flat } from './demons-souls/fixtures/fake-chr.js';
+import { fakeBlock, inputFile, slab } from './demons-souls/fixtures/fake-disc.js';
 
 /* This test isn't about the sandbox's time budgets: a clock that never moves (the core holds each budget). */
 const stillClock = (): number => 0;
 const BUILD_AND_SANDBOX_TIMEOUT_MS = 60_000;
 
-/* The extractor as the core runs it: bundled, in the asset sandbox, on a hand-made disc folder. */
+/* The extractors as the core runs them: bundled, in the asset sandbox, on a hand-made disc's folders. */
+let out = '';
+beforeAll(async () => {
+    out = fs.mkdtempSync(path.join(os.tmpdir(), 'ps3-assets-'));
+    await buildPlugin({ srcDir: path.resolve(__dirname), outDir: out, testedWith: ['test'] });
+}, BUILD_AND_SANDBOX_TIMEOUT_MS);
+afterAll(() => fs.rmSync(out, { recursive: true, force: true }));
+
+/* a sandbox given the files the patterns of the manifest's `which`th folder find among these */
+async function sandboxOn(which: number, disc: readonly InputFile[]): Promise<AssetSandbox> {
+    const read = readPluginManifest(out);
+    if ('problem' in read) throw new Error(read.problem);
+    const assetsFile = read.manifest.assets?.file;
+    const input = read.manifest.games[0]?.inputs?.[which];
+    if (assetsFile === undefined || !input) throw new Error('the manifest names no assets bundle or no such folder');
+    const wanted = (input.files ?? []).map(p => new RegExp(`^${p.replaceAll('.', '\\.').replaceAll('*', '[^/]*')}$`));
+    const folder = fs.mkdtempSync(path.join(out, 'disc-'));
+    const files = disc.filter(f => wanted.some(w => w.test(f.name))).map(f => {
+        const file = path.join(folder, f.name);
+        fs.mkdirSync(path.dirname(file), { recursive: true });
+        fs.writeFileSync(file, f.read(0, f.size));
+        return file;
+    });
+    return new AssetSandbox(await loadQuickJs(), {
+        name: 'ps3',
+        code: fs.readFileSync(path.join(out, assetsFile), 'utf8'),
+        inputs: new InputSet(files, folder),
+        log: () => {},
+        now: stillClock,
+    });
+}
+
 it(
     'DES-18: lists and builds a map in the sandbox from the disc’s folder',
     async () => {
-        const out = fs.mkdtempSync(path.join(os.tmpdir(), 'ps3-assets-'));
-        await buildPlugin({ srcDir: path.resolve(__dirname), outDir: out, testedWith: ['test'] });
         const read = readPluginManifest(out);
         if ('problem' in read) throw new Error(read.problem);
-        const assetsFile = read.manifest.assets?.file;
-        if (assetsFile === undefined) throw new Error('the build made no assets bundle');
-
-        /* the files the manifest's own patterns find in the disc's folder */
-        const input = read.manifest.games[0]?.inputs?.[0];
-        if (!input) throw new Error('the manifest names no files');
-        for (const folder of input.folders ?? []) expect(folder).toMatch(/^~\/.*\/PS3_GAME\/USRDIR\/map$/);
-        const wanted = (input.files ?? []).map(p => new RegExp(`^${p.replaceAll('.', '\\.').replaceAll('*', '[^/]*')}$`));
-
+        for (const folder of read.manifest.games[0]?.inputs?.[0]?.folders ?? []) expect(folder).toMatch(/^~\/.*\/PS3_GAME\/USRDIR\/map$/);
         /* a hall and a walk over it */
-        const gameDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ps3-disc-'));
-        const files = fakeBlock('m02_01_00_00', [slab(0, 0, 40, 40, 0), slab(0, 30, 40, 36, 12)]).filter(f => wanted.some(w => w.test(f.name))).map(f => {
-            const file = path.join(gameDir, f.name);
-            fs.mkdirSync(path.dirname(file), { recursive: true });
-            fs.writeFileSync(file, f.read(0, f.size));
-            return file;
-        });
-        const sandbox = new AssetSandbox(await loadQuickJs(), {
-            name: 'ps3',
-            code: fs.readFileSync(path.join(out, assetsFile), 'utf8'),
-            inputs: new InputSet(files, gameDir),
-            log: () => {},
-            now: stillClock,
-        });
+        const sandbox = await sandboxOn(0, fakeBlock('m02_01_00_00', [slab(0, 0, 40, 40, 0), slab(0, 30, 40, 36, 12)]));
         try {
             expect(sandbox.games()).toEqual(['demons-souls']);
             expect(sandbox.list('demons-souls', 'folder').assets.map(a => a.id)).toEqual(['map.boletarian-palace-2']);
@@ -53,6 +63,29 @@ it(
             ]);
         } finally {
             sandbox.dispose();
+        }
+    },
+    BUILD_AND_SANDBOX_TIMEOUT_MS,
+);
+
+it(
+    'DES-30, DES-31: draws a demon and cuts the faces in the sandbox, each from its own folder',
+    async () => {
+        const model = fakeFlver([{ name: 'root' }], [board('skin')]);
+        const demon = inputFile('c5030/c5030.chrbnd', fakeChr(model, [{ name: 'skin', width: 4, height: 4, data: flat(colour(10, 20, 10)) }]));
+        const screens = ['01', '03', '05', '06', '08', '09', '10', '13', '14', '15', '16'].map(n => inputFile(`${n}.tpf`, fakeScreen(n, () => colour(10, 20, 10))));
+        for (const [which, disc, asset, first] of [
+            [1, [demon], 'pictures.demon-12', 'ref-demon-storm-king'],
+            [2, screens, 'pictures.faces', 'the_maiden_in_black'],
+        ] as const) {
+            const sandbox = await sandboxOn(which, disc);
+            try {
+                expect(sandbox.list('demons-souls', 'folder').assets.map(a => a.id)).toContain(asset);
+                const { outputs } = sandbox.build('demons-souls', asset);
+                expect(outputs[0]).toMatchObject({ kind: 'image', id: first });
+            } finally {
+                sandbox.dispose();
+            }
         }
     },
     BUILD_AND_SANDBOX_TIMEOUT_MS,

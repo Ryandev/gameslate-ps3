@@ -45,10 +45,10 @@ export const slab = (x0: number, z0: number, x1: number, z1: number, y: number, 
     ],
 });
 
-const ascii = (text: string): number[] => [...text].map(c => c.charCodeAt(0));
+export const ascii = (text: string): number[] => [...text].map(c => c.charCodeAt(0));
 
 /* big-endian bytes, written at any place */
-class Writer {
+export class Writer {
     private bytes: number[] = [];
     get length(): number {
         return this.bytes.length;
@@ -91,13 +91,16 @@ export function fakeNvm({ vertices, triangles }: FakeMesh): Uint8Array {
     return w.done();
 }
 
-export function fakeBnd(files: ReadonlyArray<readonly [string, Uint8Array]>): Uint8Array {
+/** An archive; `flags` says how long an entry is (0x0e, a shorter one). */
+export function fakeBnd(files: ReadonlyArray<readonly [string, Uint8Array]>, flags = 0x2e): Uint8Array {
     const w = new Writer();
+    const stride = flags === 0x0e ? 0x14 : 0x18;
     w.put(0, ascii('BND3'));
+    w.put(0xc, [flags]);
     w.word(0x10, files.length);
-    w.put(0x20, Array.from({ length: files.length * 0x18 }, () => 0));
+    w.put(0x20, Array.from({ length: files.length * stride }, () => 0));
     files.forEach(([name, data], i) => {
-        const entry = 0x20 + 0x18 * i;
+        const entry = 0x20 + stride * i;
         w.word(entry + 4, data.length);
         w.word(entry + 16, w.text(name));
         const at = w.align();

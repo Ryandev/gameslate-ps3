@@ -13,7 +13,7 @@ export interface DesPersonHere {
     readonly name: string;
 }
 
-const NAMES = {
+export const DES_PEOPLE_NAMES = {
     maiden: 'The Maiden in Black',
     monumental: 'The Monumental',
     crestfallen: 'Crestfallen Warrior',
@@ -45,7 +45,7 @@ const NAMES = {
     'filthy-man': 'Filthy Man',
     scirvir: 'Scirvir, the Wanderer',
 } as const;
-type PersonId = keyof typeof NAMES;
+export type PersonId = keyof typeof DES_PEOPLE_NAMES;
 
 /** World number (an area word's top byte) → entity id → who. */
 export const DES_PEOPLE_HERE: Readonly<Record<number, Readonly<Record<number, PersonId>>>> = {
@@ -98,5 +98,5 @@ export const DES_PEOPLE_HERE: Readonly<Record<number, Readonly<Record<number, Pe
 /** The person a character of this world is, or undefined for anyone else. */
 export function personHere(world: number, entity: number): DesPersonHere | undefined {
     const id = DES_PEOPLE_HERE[world]?.[entity];
-    return id === undefined ? undefined : { id, name: NAMES[id] };
+    return id === undefined ? undefined : { id, name: DES_PEOPLE_NAMES[id] };
 }
