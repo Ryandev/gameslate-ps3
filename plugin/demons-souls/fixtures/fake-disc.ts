@@ -21,6 +21,8 @@ export interface FakePart {
     readonly scale?: Vec3;
     /** its number, which the game's flags and scripts know it by; -1, none, by default */
     readonly id?: number;
+    /** what a collision (type 5) is solid to; 0, everything, by default */
+    readonly filter?: number;
     /** the model's place in the list, where it isn't the model's own */
     readonly modelAt?: number;
 }
@@ -98,6 +100,59 @@ export function fakeNvm({ vertices, triangles }: FakeMesh): Uint8Array {
     return w.done();
 }
 
+/** An upright rectangle from (x0, z0) to (x1, z1), `y0` to `y1`. */
+export const upright = (x0: number, z0: number, x1: number, z1: number, y0: number, y1: number): FakeMesh => ({
+    vertices: [
+        [x0, y0, z0],
+        [x1, y0, z1],
+        [x1, y1, z1],
+        [x0, y1, z0],
+    ],
+    triangles: [
+        [0, 1, 2],
+        [0, 2, 3],
+    ],
+});
+
+/** A Havok packfile of some meshes, each a list of corners and one of triangles behind fix-ups, after an object of another class. */
+export function fakeHavok(meshes: readonly FakeMesh[], other = 'hkClass'): Uint8Array {
+    const [head, sectionBytes] = [0x40, 0x30];
+    const names = head + 3 * sectionBytes;
+    const w = new Writer();
+    [0x57e0e057, 0x10c0c010, 0, 5, 0x04000101, 3].forEach((v, i) => w.word(4 * i, v));
+    w.word(names - 4, 0);
+    const classes = [other, 'hkpStorageExtendedMeshShapeMeshSubpartStorage'].map(name => w.text(name) - names);
+    const data = w.align();
+    const local: Array<readonly number[]> = [];
+    const virtual: Array<readonly number[]> = [];
+    const object = (name: number, words: readonly number[]): number => {
+        const at = w.align();
+        words.forEach((v, i) => w.word(at + 4 * i, v));
+        virtual.push([at - data, 0, classes[name] ?? 0]);
+        return at;
+    };
+    /* read as a subpart, it would have wide triangles */
+    object(0, [0, 0, 0, 0, 0, 0, 0, 0, 0, 1]);
+    for (const { vertices, triangles } of meshes) {
+        const at = object(1, [0, 0, 0, vertices.length, 0, 0, triangles.length * 4, 0, 0, 0]);
+        local.push([at + 8 - data, w.align() - data]);
+        vertices.forEach(v => [...v, 0].forEach(n => w.word(w.length, n, true)));
+        local.push([at + 0x14 - data, w.align() - data]);
+        triangles.forEach(t => w.put(w.length, [...t, 0].flatMap(n => [n >> 8, n & 0xff])));
+    }
+    const ended = [0xffffffff, 0xffffffff, 0xffffffff];
+    const lists = [local, [], [...virtual, ended]].map((list: ReadonlyArray<readonly number[]>) => {
+        const at = w.align();
+        list.flat().forEach((v, i) => w.word(at + 4 * i, v));
+        return at - data;
+    });
+    /* where each section starts, then its lists' and its end's places from there */
+    w.word(head + 0x14, names);
+    w.word(head + 2 * sectionBytes + 0x14, data);
+    [...lists, w.length - data].forEach((v, i) => w.word(head + 2 * sectionBytes + 0x18 + 4 * i, v));
+    return w.done();
+}
+
 /** An archive; `flags` says how long an entry is (0x0e, a shorter one). */
 export function fakeBnd(files: ReadonlyArray<readonly [string, Uint8Array]>, flags = 0x2e): Uint8Array {
     const w = new Writer();
@@ -169,11 +224,15 @@ export function fakeMsb(
         w.word(e + 0xc, part.modelAt ?? models.indexOf(part.model));
         const vectors = [part.position ?? [0, 0, 0], part.rotation ?? [0, 0, 0], part.scale ?? [1, 1, 1]];
         vectors.flat().forEach((v, k) => w.word(e + 0x14 + 4 * k, v, true));
-        const data = 0x5c + 4 * i;
+        const data = 0x60 + 4 * i;
         w.word(e + 0x58, data);
         w.word(e + data, part.id ?? -1);
         w.word(e, data + 4);
         w.put(e + data + 4, [...ascii(`part${i}`), 0]);
+        if (part.type !== 5) return;
+        const own = w.align();
+        w.word(e + 0x5c, own - e);
+        w.put(own, [part.filter ?? 0]);
     });
     return w.done();
 }
@@ -197,12 +256,26 @@ export function fakeWays(block: string): { parts: FakePart[]; regions: FakeRegio
     };
 }
 
-/** A block's two files, one part a mesh. */
-export function fakeBlock(block: string, meshes: readonly FakeMesh[], parts?: readonly FakePart[], events?: readonly FakeEvent[]): InputFile[] {
+/** What a block bumps into, a part a mesh, as its map file calls them (`h…`), and the archive that keeps them (`l…`). */
+export const fakeCollision = (solids: ReadonlyArray<FakeMesh & { readonly filter?: number }>): { parts: FakePart[]; archive: Uint8Array } => ({
+    parts: solids.map(({ filter }, i) => ({ model: `h${i}`, type: 5, filter })),
+    archive: fakeBnd(solids.map((m, i) => [`N:\\map\\l${i}.hkx`, fakeHavok([m])])),
+});
+
+/** A block's three files, one part a mesh; what it bumps into is its floor, unless said. */
+export function fakeBlock(
+    block: string,
+    meshes: readonly FakeMesh[],
+    parts?: readonly FakePart[],
+    events?: readonly FakeEvent[],
+    solids: ReadonlyArray<FakeMesh & { readonly filter?: number }> = meshes,
+): InputFile[] {
     const name = (i: number): string => `n${i}`;
     const ways = fakeWays(block);
+    const collision = fakeCollision(solids);
     return [
-        inputFile(`mapstudio/${block}.msb`, fakeMsb([...(parts ?? meshes.map((_, i) => ({ model: name(i) }))), ...ways.parts], MSB_SECTIONS, events, ways.regions)),
+        inputFile(`mapstudio/${block}.msb`, fakeMsb([...(parts ?? meshes.map((_, i) => ({ model: name(i) }))), ...ways.parts, ...collision.parts], MSB_SECTIONS, events, ways.regions)),
         inputFile(`${block}/${block}.nvmbnd`, fakeBnd(meshes.map((m, i) => [`N:\\map\\${name(i).toUpperCase()}.nvm`, fakeNvm(m)]))),
+        inputFile(`${block}/${block}.hkxfilebnd`, collision.archive),
     ];
 }

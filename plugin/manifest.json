@@ -74,7 +74,8 @@
           ],
           "files": [
             "mapstudio/*.msb",
-            "*/*.nvmbnd"
+            "*/*.nvmbnd",
+            "*/*.hkxfilebnd"
           ]
         },
         {

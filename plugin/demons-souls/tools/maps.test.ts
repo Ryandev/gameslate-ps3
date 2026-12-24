@@ -2,7 +2,8 @@ import { MapLayerSchema, decodeHeights, floorplanToSvg, isValidAssetOutput, sele
 import { describe, expect, it } from 'vitest';
 import { fakeBnd, fakeMsb, fakeNvm, slab, type FakeMesh } from '../fixtures/fake-disc.js';
 import { readFloor } from './files.js';
-import { ABOVE_SHADE, BELOW_SHADES, FLOOR_EDGE, FLOOR_SHADES, OTHER_EDGE, SHADED_EDGE, VIEW_H, VIEW_W, blockMap, frameOf, openSides, outline, treasurePin, wayPin } from './maps.js';
+import type { End } from './collision.js';
+import { ABOVE_SHADE, BELOW_SHADES, FLOOR_EDGE, FLOOR_SHADES, OTHER_EDGE, SHADED_EDGE, TICK_EVERY, TICK_LONG, VIEW_H, VIEW_W, WALL_THICK, blockMap, frameOf, linesOf, openSides, outline, treasurePin, wayPin } from './maps.js';
 
 const floorOf = (...meshes: FakeMesh[]) =>
     readFloor(fakeMsb(meshes.map((_, i) => ({ model: `n${i}` }))), fakeBnd(meshes.map((m, i) => [`n${i}.nvm`, fakeNvm(m)])));
@@ -140,7 +141,7 @@ describe('DES-29: the ground handed over with its heights', () => {
     it('leaves only outlines, under what the app shades instead: the ground above, then this and the floors below', () => {
         for (const [i, strokes] of [[0, [[OTHER_EDGE, 0.8], [SHADED_EDGE, 2]]], [1, [[SHADED_EDGE, 2]]]] as const) {
             const layers = map().drawings[i]?.drawing.layers ?? [];
-            const kept = layers.filter(l => !l.ground);
+            const kept = layers.filter(l => !l.ground && !l.walls);
             expect(kept.map(l => [l.stroke, l.strokeWidth])).toEqual(strokes);
             expect(kept.some(l => l.fill)).toBe(false);
             expect(layers.slice(0, kept.length)).toEqual(kept);
@@ -151,6 +152,65 @@ describe('DES-29: the ground handed over with its heights', () => {
         const { drawings } = blockMap('x', 'x', floorOf(slab(0, 0, 40, 40, 0), slab(0, 0, 40, 10, 12), slab(0, 0, 40, 5, 24)));
         const sides = drawings.map(({ drawing }) => [OTHER_EDGE, SHADED_EDGE].map(c => drawing.layers.filter(l => !l.ground && l.stroke === c).flatMap(l => l.paths).join('').match(/M/g)?.length ?? 0));
         expect(sides).toEqual([[8, 4], [4, 8], [0, 12]]);
+    });
+});
+
+describe('DES-36: walls, drops and what can’t be told, each its own lines', () => {
+    const end = (kind: End['kind'], x0: number, x1: number, z = 0): End => ({ kind, side: [[x0, 5, z], [x1, 5, z], [0, 1]] });
+    const flat = (scale: number, ...ends: End[]) => linesOf(scale, ends).map(line => line.map(([x, y, z]) => [x, y, z].map(v => Math.round(v * 100) / 100)));
+    it('draws a wall as two lines, the second behind the first and never far', () => {
+        expect(flat(10, end('wall', 0, 8))).toEqual([[[0, 5, 0], [8, 5, 0]], [[0, 5, WALL_THICK / 10], [8, 5, WALL_THICK / 10]]]);
+        expect(flat(1, end('wall', 0, 8))[1]).toEqual([[0, 5, 0.45], [8, 5, 0.45]]);
+    });
+    it('draws a drop as a line with ticks off the ground, as far apart on the map whatever its scale', () => {
+        for (const scale of [1, 4]) {
+            const [edge, ...ticks] = flat(scale, end('drop', 0, 60));
+            expect(edge).toEqual([[0, 5, 0], [60, 5, 0]]);
+            expect(ticks).toHaveLength((60 * scale) / TICK_EVERY);
+            for (const [foot, tip] of ticks) expect(tip).toEqual([foot?.[0], 5, Math.round((TICK_LONG / scale) * 100) / 100]);
+        }
+    });
+    it('goes on with a drop’s ticks round its corners, and gives a short one a tick in its middle', () => {
+        const pieces = Array.from({ length: 12 }, (_, i) => end('drop', i, i + 1));
+        expect(linesOf(1, pieces)).toHaveLength(12 + 1);
+        /* whichever way round each piece was given */
+        const turned = pieces.map((e, i): End => (i % 2 ? { ...e, side: [e.side[1], e.side[0], e.side[2]] } : e));
+        expect(linesOf(1, [...turned].reverse())).toHaveLength(12 + 1);
+        expect(flat(1, end('drop', 0, 2))[1]).toEqual([[1, 5, 0], [1, 5, TICK_LONG]]);
+    });
+    it('draws what can’t be told, and a drop under a metre long, as a line alone', () => {
+        expect(flat(1, end('unknown', 0, 8))).toEqual([[[0, 5, 0], [8, 5, 0]]]);
+        expect(flat(1, end('drop', 0, 0.8))).toEqual([[[0, 5, 0], [0.8, 5, 0]]]);
+    });
+    it('knows the way off the ground, whichever way its triangle runs', () => {
+        const mesh = slab(0, 0, 10, 10, 0);
+        for (const triangles of [mesh.triangles, mesh.triangles.map(([a, b, c]) => [c, b, a] as const)]) {
+            const sides = [...openSides(floorOf({ ...mesh, triangles })).values()].flat();
+            expect(sides).toHaveLength(4);
+            for (const [a, b, off] of sides) {
+                const [x, z] = [(a[0] + b[0]) / 2 - 5, (a[2] + b[2]) / 2 - 5];
+                expect(off[0] * x + off[1] * z).toBeCloseTo(5);
+                expect(Math.hypot(...off)).toBeCloseTo(1);
+            }
+        }
+    });
+    it('gives a triangle seen edge-on no way off it, and no number that isn’t one', () => {
+        const upright: FakeMesh = { vertices: [[0, 0, 0], [5, 0, 0], [10, 4, 0]], triangles: [[0, 1, 2]] };
+        for (const [, , off] of [...openSides(floorOf(upright)).values()].flat()) expect(off).toEqual([0, 0]);
+        expect([...openSides(floorOf(upright)).values()].flat().length).toBeGreaterThan(0);
+    });
+    it('hands the app the same lines for the shaded map and the flat one', () => {
+        const kinds = (kind: End['kind']) => blockMap('x', 'x', floorOf(slab(0, 0, 40, 40, 0)), [], [], () => ({ sorted: sides => sides.map(side => ({ kind, side })), closed: [] }));
+        const counts = (['unknown', 'wall', 'drop'] as const).map(kind => {
+            const drawing = kinds(kind).drawings[0]?.drawing;
+            if (!drawing?.heights) throw new Error('no heights');
+            const flatLines = drawing.layers.filter(l => l.walls).flatMap(l => l.paths).join('').match(/M/g)?.length;
+            expect(flatLines).toBe(decodeHeights(drawing.heights.data).walls.length / 6);
+            return flatLines;
+        });
+        expect(counts[0]).toBe(4);
+        expect(counts[1]).toBe(8);
+        expect(counts[2]).toBeGreaterThan(8);
     });
 });
 

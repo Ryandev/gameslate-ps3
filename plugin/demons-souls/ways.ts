@@ -63,6 +63,13 @@ const afterFlag = (placedBy: number, way: Way): Way => ({ ...way, placedBy });
 const ladder = (top: number, bottom: number): Ladder => ({ top, bottom });
 const part = (ways: readonly Way[], ladders: readonly Ladder[] = []): PartWays => ({ ways, ladders });
 
+/** The walls that aren't there: struck, each breaks and is a way through. Until then the map draws a wall, as the player sees
+ * one, and it has no pin (DES-37). Objects, so the part's collision doesn't have them; by number, by the part's area word. */
+export const FALSE_WALLS: ReadonlyMap<number, readonly number[]> = new Map([
+    [0x03010000, [1270, 1271]],
+    [0x03020000, [1520]],
+]);
+
 /** Each part's, by its area word. A part not here has none (the Nexus, the Tutorial's first and last). */
 export const PART_WAYS: ReadonlyMap<number, PartWays> = new Map([
     [

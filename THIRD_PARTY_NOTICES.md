@@ -12,7 +12,7 @@ with no licence, is never ported (`.claude/rules/data-licensing.md`).
 
 No code is derived from another project yet. Soulbrandt (MIT, its own code only) is followed for
 facts (addresses, object layouts, the tendency bands), which need no notice. SoulsFormats (GPL-3.0) and
-soulstruct (no licence shown) are followed for file-layout facts only (`files.ts`, `flver.ts` and `textures.ts` in
+soulstruct (GPL-3.0-or-later, by its pyproject.toml) are followed for file-layout facts only (`files.ts`, `collision.ts`, `flver.ts` and `textures.ts` in
 `plugin/demons-souls/tools/`, our own readers): no code of theirs is here.
 
 ## DemonSave-PS3

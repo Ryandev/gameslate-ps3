@@ -1,16 +1,17 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { isValidAssetOutput, worldToMapPoint, type AssetOutput, type InputFile } from '@gameslate/sdk';
+import { decodeHeights, isValidAssetOutput, worldToMapPoint, type AssetOutput, type InputFile } from '@gameslate/sdk';
 import { describe, expect, it } from 'vitest';
-import { fakeBlock, fakeBnd, fakeMsb, fakeNvm, fakeWays, inputFile, MSB_SECTIONS, slab, WAY_AT, type FakeMesh } from '../fixtures/fake-disc.js';
+import { fakeBlock, fakeBnd, fakeMsb, fakeNvm, fakeWays, inputFile, MSB_SECTIONS, slab, upright, WAY_AT, type FakeMesh } from '../fixtures/fake-disc.js';
 import { DES_BLOCKS, type DesBlock } from '../places.js';
 import { blockFile, desExtractor, drawnFloor } from './assets.js';
 import { PART_DEMON } from '../archstones.js';
 import { isTreasureFlag } from '../treasures.js';
-import { PART_WAYS } from '../ways.js';
+import { FALSE_WALLS, PART_WAYS } from '../ways.js';
+import { readCollision } from './collision.js';
 import { PART_NAVMESH, readFloor, readMsb, readTreasures, type Triangle } from './files.js';
 import { bounds, cutFloors } from './floors.js';
-import { VIEW_H, VIEW_W } from './maps.js';
+import { openSides, VIEW_H, VIEW_W } from './maps.js';
 
 const FLOOR = slab(0, 0, 20, 20, 0);
 const disc = (): InputFile[] => DES_BLOCKS.flatMap(b => fakeBlock(blockFile(b.area), [FLOOR]));
@@ -86,6 +87,62 @@ describe('DES-32: the ways on each map', () => {
     });
 });
 
+describe('DES-36: a map whose collision can’t be had', () => {
+    const [block] = DES_BLOCKS;
+    if (!block) throw new Error('no block');
+    const name = blockFile(block.area);
+    const HKX = `${name}/${name}.hkxfilebnd`;
+    const whole = fakeBlock(name, [FLOOR], undefined, undefined, [FLOOR, upright(20.5, 0, 20.5, 20, 0, 3)]);
+    const lines = (inputs: readonly InputFile[]) =>
+        desExtractor().buildAsset(`map.${block.id}`, inputs).flatMap(o => (o.kind === 'floorplan' && o.drawing.heights ? [decodeHeights(o.drawing.heights.data).walls.length / 6] : []));
+    const notes = (inputs: readonly InputFile[]) => desExtractor().listAssets(inputs, 'folder').notes.filter(n => n.includes('.hkxfilebnd'));
+    const without = whole.filter(f => f.name !== HKX);
+    const broken = [...without, inputFile(HKX, new Uint8Array(400).fill(7))];
+    it('is drawn with its walls where the file is there', () => {
+        expect(lines(whole)).toEqual([5]);
+        expect(notes(whole)).toEqual([]);
+    });
+    it('is still drawn, its edges plain lines, where the file is missing or no collision', () => {
+        for (const inputs of [without, broken]) expect(lines(inputs)).toEqual([4]);
+    });
+    it('says so, once for a folder that has none', () => {
+        const others = disc().filter(f => !f.name.includes(name));
+        const map = "so its map doesn't tell walls from drops";
+        expect(notes([...without, ...others])).toEqual([`${block.name}: its collision file (.hkxfilebnd) is missing, ${map}`]);
+        expect(notes([...broken, ...others])).toEqual([`${block.name}: its collision file (.hkxfilebnd) can't be read, ${map}`]);
+        expect(notes(disc().filter(f => !f.name.endsWith('.hkxfilebnd')))).toEqual(["no collision files (.hkxfilebnd) here, so the maps don't tell walls from drops"]);
+    });
+});
+
+describe('DES-37: the walls that aren’t there', () => {
+    /* a lane three wide, walled on both sides, whose floor goes on through the wall that isn't there */
+    const LANE = slab(0, 0, 20, 3, 0);
+    const solids = [LANE, upright(0, -0.4, 20, -0.4, 0, 3), upright(0, 3.4, 20, 3.4, 0, 3)];
+    const built = (block: DesBlock, id: number) =>
+        desExtractor().buildAsset(`map.${block.id}`, fakeBlock(blockFile(block.area), [LANE], [{ model: 'n0' }, { model: 'wall', type: 1, id, position: [10, 0, 1.5] }], undefined, solids));
+    /* the lines that lie across the lane at the object, on the shaded map; its own ends are at 0 and 20 */
+    const across = (outputs: readonly AssetOutput[]): number => {
+        const [sx, , tx] = locationOf(outputs)[0]?.location.map?.layers[0]?.affine ?? [];
+        return outputs.flatMap(o => {
+            if (o.kind !== 'floorplan' || !o.drawing.heights) return [];
+            const { walls } = decodeHeights(o.drawing.heights.data);
+            return Array.from({ length: walls.length / 6 }, (_, i) => [walls[i * 6], walls[i * 6 + 2]].map(u => ((u ?? NaN) - (tx ?? NaN)) / (sx ?? NaN)));
+        }).filter(xs => xs.every(x => x > 9 && x < 11)).length;
+    };
+    const known = [...FALSE_WALLS].flatMap(([area, ids]) => ids.map(id => ({ area, id })));
+    it.each(known)('object $id is drawn as a wall across its passage, with no pin', ({ area, id }) => {
+        const block = DES_BLOCKS.find(b => b.area === area);
+        if (!block) throw new Error('no block');
+        const outputs = built(block, id);
+        expect(across(outputs)).toBe(2);
+        const pins = locationOf(outputs).flatMap(o => (o.location.map?.layers ?? []).flatMap(l => l.landmarks));
+        expect(pins.filter(p => p.world[0] === 10 && !p.id.startsWith('ref_'))).toEqual([]);
+        expect(JSON.stringify(outputs)).not.toMatch(/false wall|hidden|illus|secret/i);
+        /* any other object there is none */
+        expect(across(built(block, 999))).toBe(0);
+    });
+});
+
 describe('DES-18: maps built from the player’s disc', () => {
     it('names a block’s files by its area word', () => expect(blockFile(0x02010000)).toBe('m02_01_00_00'));
     it('lists a map a block, each saying its place', () => {
@@ -149,7 +206,7 @@ describe('DES-18: maps built from the player’s disc', () => {
 const DES_MAP = process.env.DES_MAP;
 describe.runIf(DES_MAP)('DES-18, DES-19: the maps of the disc', () => {
     const fromDisc = (block: DesBlock): InputFile[] =>
-        ['mapstudio/%.msb', '%/%.nvmbnd'].map(p => p.replaceAll('%', blockFile(block.area))).map(name => inputFile(name, fs.readFileSync(path.join(DES_MAP ?? '', name))));
+        ['mapstudio/%.msb', '%/%.nvmbnd', '%/%.hkxfilebnd'].map(p => p.replaceAll('%', blockFile(block.area))).map(name => inputFile(name, fs.readFileSync(path.join(DES_MAP ?? '', name))));
     const floorOf = (block: DesBlock) => {
         const [msb, nvm] = fromDisc(block);
         if (!msb || !nvm) throw new Error('no files');
@@ -157,6 +214,26 @@ describe.runIf(DES_MAP)('DES-18, DES-19: the maps of the disc', () => {
     };
     it('builds all twenty, each output one the core takes', () => {
         for (const b of DES_BLOCKS) expect(desExtractor().buildAsset(`map.${b.id}`, fromDisc(b)).every(isValidAssetOutput), b.id).toBe(true);
+    }, 300_000);
+    it('DES-36: has nothing to say of any file, and tells walls and drops apart in every part', () => {
+        expect(desExtractor().listAssets(DES_BLOCKS.flatMap(fromDisc), 'folder').notes).toEqual([]);
+        const drops: string[] = [];
+        for (const b of DES_BLOCKS) {
+            const [msb, , hkx] = fromDisc(b);
+            if (!msb || !hkx) throw new Error('no files');
+            const sides = [...openSides(drawnFloor(b, floorOf(b))).values()].flat();
+            const shut = readMsb(msb.read(0, msb.size)).filter(p => (FALSE_WALLS.get(b.area) ?? []).includes(p.id));
+            const { sorted, closed } = readCollision(msb.read(0, msb.size), hkx.read(0, hkx.size), sides, shut.map(p => p.position));
+            const kinds = new Set(sorted(sides).map(e => e.kind));
+            expect(kinds, b.id).toContain('wall');
+            if (kinds.has('drop')) drops.push(b.id);
+            /* DES-37: each of the walls that aren't there is placed once, and shut */
+            expect(shut.map(p => p.id).sort(), b.id).toEqual([...(FALSE_WALLS.get(b.area) ?? [])].sort());
+            expect(closed, b.id).toHaveLength(shut.length);
+        }
+        /* a level that is known for its falls, and not one that has none */
+        expect(drops).toContain('valley-of-defilement-1');
+        expect(drops).toContain('tower-of-latria-2');
     }, 300_000);
     it('pins treasures on every part, by its ground, with no text but the one word', () => {
         const taken: string[] = [];

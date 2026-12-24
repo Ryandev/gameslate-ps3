@@ -6,7 +6,8 @@ import { DES_PEOPLE_NAMES, type PersonId } from '../people.js';
 import { DES_BLOCKS, type DesBlock } from '../places.js';
 import { demonModels, demonPictureId, DEMON_PICTURES, FACE_PICTURES, PERSON_PICTURES, personPictureId, type ScreenPicture } from '../ref-pictures.js';
 import { isTreasureFlag, takenWhen } from '../treasures.js';
-import { PART_WAYS, absentWhen, openedWhen, type Spot } from '../ways.js';
+import { FALSE_WALLS, PART_WAYS, absentWhen, openedWhen, type Spot } from '../ways.js';
+import { isCollision, readCollision, type Collision, type Side } from './collision.js';
 import { PART_OBJECT, readFloor, readMsb, readRegions, readTreasures, type MsbPart, type Triangle, type Vec3 } from './files.js';
 import { aboveTheDrop } from './floors.js';
 import { demonStill, FACE_SIDE, imageOutput, modelFile, screenFile, wholeOf } from './pictures.js';
@@ -33,10 +34,10 @@ export const blockFile = (area: number): string =>
 /* the last folder and the name, as the manifest's patterns hand a file */
 const find = (inputs: readonly InputFile[], name: string): InputFile | undefined => inputs.find(f => f.name.toLowerCase() === name);
 
-function filesOf(block: DesBlock, inputs: readonly InputFile[]): { msb: InputFile; nvm: InputFile } | undefined {
+function filesOf(block: DesBlock, inputs: readonly InputFile[]): { msb: InputFile; nvm: InputFile; hkx: InputFile | undefined } | undefined {
     const name = blockFile(block.area);
     const [msb, nvm] = [find(inputs, `mapstudio/${name}.msb`), find(inputs, `${name}/${name}.nvmbnd`)];
-    return msb && nvm ? { msb, nvm } : undefined;
+    return msb && nvm ? { msb, nvm, hkx: find(inputs, `${name}/${name}.hkxfilebnd`) } : undefined;
 }
 
 /** The ground a block's map draws: the Nexus's is its hall and the galleries over it (DES-22). */
@@ -79,7 +80,19 @@ function buildBlock(block: DesBlock, inputs: readonly InputFile[]): AssetOutput[
         return stone ? [archstonePin(stone, part.position)] : [];
     });
     const { pins, ladders } = waysOf(block.area, parts, msb);
-    const map = blockMap(block.id, block.name, drawnFloor(block, readFloor(msb, wholeOf(files.nvm))), [...treasures, ...archstones, ...pins], ladders);
+    const { hkx } = files;
+    const collisionOf = (sides: readonly Side[]): Collision | undefined => {
+        if (!hkx) return undefined;
+        const shut = parts.filter(p => p.type === PART_OBJECT && (FALSE_WALLS.get(block.area) ?? []).includes(p.id)).map(p => p.position);
+        try {
+            return readCollision(msb, wholeOf(hkx), sides, shut);
+        } catch {
+            /* recovers: the walkable floor still makes a map, its edges plain lines, as where the file is missing. A build has no way
+             * to say so; `listMaps` does, for a file that isn't a collision archive at all */
+            return undefined;
+        }
+    };
+    const map = blockMap(block.id, block.name, drawnFloor(block, readFloor(msb, wholeOf(files.nvm))), [...treasures, ...archstones, ...pins], ladders, collisionOf);
     return [
         ...map.drawings.map(({ id, drawing }): AssetOutput => ({ kind: 'floorplan', id, drawing })),
         {
@@ -142,13 +155,25 @@ function buildPictures(asset: PictureAsset, inputs: readonly InputFile[]): Asset
     });
 }
 
+/* what the maps lose where the collision can't be had: a map is built all the same */
+function collisionNotes(found: ReadonlyArray<{ readonly name: string; readonly hkx: InputFile | undefined }>): string[] {
+    if (found.every(b => !b.hkx)) return ["no collision files (.hkxfilebnd) here, so the maps don't tell walls from drops"];
+    return found.flatMap(({ name, hkx }) => {
+        if (hkx && isCollision(hkx)) return [];
+        return [`${name}: its collision file (.hkxfilebnd) ${hkx ? "can't be read" : 'is missing'}, so its map doesn't tell walls from drops`];
+    });
+}
+
 /* of one folder's assets, those whose files are all there; a folder that has some says what the rest lack */
 function listMaps(inputs: readonly InputFile[]): AssetList {
     const found = DES_BLOCKS.filter(b => filesOf(b, inputs));
     if (found.length === 0) return { assets: [], notes: [] };
     return {
         assets: found.map(b => ({ id: `${MAP}${b.id}`, label: `Map: ${b.name}`, locations: [b.id] })),
-        notes: DES_BLOCKS.filter(b => !found.includes(b)).map(b => `${b.name}: its files are missing, so no map`),
+        notes: [
+            ...DES_BLOCKS.filter(b => !found.includes(b)).map(b => `${b.name}: its files are missing, so no map`),
+            ...collisionNotes(found.map(b => ({ name: b.name, hkx: filesOf(b, inputs)?.hkx }))),
+        ],
     };
 }
 

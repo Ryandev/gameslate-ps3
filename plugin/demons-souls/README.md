@@ -131,10 +131,15 @@ DemonSave-PS3's item ids with their names are used (`items.ts`, `gear.ts`, named
 
 **The maps** come from the player's own disc, an unpacked game folder (`PS3_GAME/USRDIR/map`), by the cog's
 build: for each part the walkable floor the game's own characters find their way by (`<part>/<part>.nvmbnd`,
-a mesh a piece) and the file that places the pieces, and the treasures (`mapstudio/<part>.msb`). `tools/files.ts` is
-our own reader of the three layouts (BND3, NVM, MSB); the layout facts are from SoulsFormats' and
-soulstruct's descriptions of them (GPL-3.0 and no licence shown: facts only, no code), checked on all twenty
-parts. The build of all twenty took 45 seconds on the dev machine under load (`gameslate extract-assets`, several parts at once).
+a mesh a piece), the file that places the pieces, and the treasures (`mapstudio/<part>.msb`), and what the game bumps the
+player into (`<part>/<part>.hkxfilebnd`), which tells a wall from a drop. `tools/files.ts` is
+our own reader of the first three layouts (BND3, NVM, MSB); the layout facts are from SoulsFormats' and
+soulstruct's descriptions of them (both GPL-3.0: facts only, no code), checked on all twenty
+parts. `tools/havok.ts` is our own reader of the fourth's meshes (Havok 5.5): where a mesh keeps its corners and triangles was worked out from the
+disc's own files, which name their classes, and what each is solid to is from soulstruct's table (facts only). A part whose collision file is missing or can't be read still gets its map,
+its edges all plain lines; the cog's list says so for a file that is missing or isn't one.
+The build of all twenty takes 24 to 30 seconds on the dev machine (`gameslate extract-assets`, several parts at once, 2026-12-24), 10 to 14 of them without the collision, and
+18 MB, 2 of them the lines'.
 
 **Ref's pictures** come from the same disc's `chr` and `menu` folders, each with a build of its own in the cog (Limitations):
 
@@ -164,10 +169,17 @@ names only the world, so a part has a number, in the game's order: "Boletarian P
   above a level is only a thin outline, seen where no ground is drawn under it. Where ground lies over ground on one level, the one nearest the player's height shows. The build
   hands over the walkable floor's own triangles, and their open sides (`heightsOf` in `tools/maps.ts`); the grey stops changing 30 metres away. A device that can't shade
   shows the drawing above instead. Maps built before this must be rebuilt from the cog.
-- **Edges:** where the ground near the player's height ends, at a wall or a drop, is a light line, and it moves with them as they climb: it tells the walk they are on from the
-  others. A device that can't shade has every edge of the level so.
-- **It shows the walkable floor, not the walls:** a table, a pillar or a wall is a gap in it, and the floor ends about half a
+- **Edges:** where the ground near the player's height ends is a light line, and it moves with them as they climb: it tells the walk they are on from the
+  others. A device that can't shade has every edge of the level so. What the ground ends at is drawn (`tools/collision.ts`, `linesOf` in `tools/maps.ts`):
+  - **a wall** is a double line, as on a floor plan;
+  - **a drop** has ticks pointing out over it, as a map draws a cliff: a fall of five metres or more, with nothing in the way. Five metres is our choice, not the game's
+    number: how far a fall kills wasn't found for this game;
+  - **a plain line** is one the map can't tell, or that is neither: a ledge lower than that, a way on over ground the game's characters don't use, an edge on a bridge or a platform that is an
+    object, one at the end of the part's own files, or a drop under a metre wide. Caveats says how many there are.
+- **It shows the walkable floor:** a table, a pillar or a wall is a gap in it, and the floor ends about half a
   metre short of a wall.
+- **A wall that isn't there** (three, all in the Shrine of Storms) is drawn as the wall the player sees, with no pin and no word of it. It stays a wall on the map once it is broken. The floor
+  behind it is drawn, as every other's is.
 - **Treasures:** a pin on each thing the disc places to be taken, on the level it lies on, labelled "Treasure" and no more: what
   one holds isn't said. One the player has taken is marked "Collected", read live, in the world the player is in.
 - **Archstones:** a pin on the one the player arrives at, in the first parts of Boletarian Palace, the Shrine of Storms, the
@@ -245,6 +257,17 @@ Each demon and six of the eight people have a picture (Builds), seen only once t
 
 What ships with a known gap, in a line or two each. [Limitations](#limitations) has the detail.
 
+- **Some edges on the Map stay a plain line:** what the ground ends at there can't be told, or is neither a wall nor a drop, so a plain line isn't a promise that an edge is safe.
+  How much of each area's edges stays plain, measured on the disc (2026-12-24, `readCollision` on all twenty parts):
+  - **the Nexus** and **the Tutorial**: little, most of the Tutorial's in its part 1;
+  - **Boletarian Palace**: little, in every part;
+  - **Shrine of Storms**: about a fifth of parts 1 and 2, and more than a third of part 3, the most of any;
+  - **Tower of Latria**: hardly any of parts 1 and 3, about a quarter of part 2;
+  - **Valley of Defilement**: between a quarter and a third of every part;
+  - **Stonefang Tunnel**: about a quarter of part 1, less of part 2 and little of part 3.
+
+  A drop is marked from the disc's files alone (untested in play). Where a neighbouring part's ground could be compared, a few of the stretches marked have ground there after all. A railing, a crate or
+  a gate isn't read, so an edge behind one can be marked a drop.
 - **Loading screens read as loading only in part:** the app says loading while the game has no
   character in the world, about half a second of a warp; the rest of the
   screen, and the load of a save, read as play (or as a cutscene, when one follows). Until the game has set up the inventory, it shows as empty.
@@ -289,7 +312,7 @@ What ships with a known gap, in a line or two each. [Limitations](#limitations) 
 
 ## Limitations
 
-- **Not shown:** the walls themselves (the disc's own collision isn't read, so an edge doesn't say whether it is a wall or a drop); the doors of the Tower of Latria's seventy or so cells, most of which need a key, which would bury the rest (the doors between its corridors and stairs are pinned); a door that springs open on
+- **Not shown:** railings, crates, gates and bridges as walls or edges (they are objects, whose collision isn't read: an edge with only a railing on it can read as a drop); the doors of the Tower of Latria's seventy or so cells, most of which need a key, which would bury the rest (the doors between its corridors and stairs are pinned); a door that springs open on
   the player, a trapdoor, floor switches, collapsing bridges, a stair a jailer lets down and moving platforms, on purpose or as no place says where they stop; a ladder
   that is there in one world tendency only; whether the last demon's fog in Boletarian Palace's part 4 is gone (the app leaves that demon out); which key a door wants; the marks the game keeps on some of the floor
   (its doors, say): ground it closes off is drawn as floor; the demons' souls carried (no run found their

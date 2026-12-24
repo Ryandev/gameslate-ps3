@@ -6,8 +6,9 @@ import type { DesBoss } from './manual-text.js';
 import { DEMON_FLAG } from './addresses.js';
 import { PART_DEMON } from './archstones.js';
 import { loadPart } from './fixtures/lua-init.js';
+import { DES_BLOCKS } from './places.js';
 import { blockFile } from './tools/assets.js';
-import { PART_WAYS, type Opened, type Way } from './ways.js';
+import { FALSE_WALLS, PART_WAYS, type Opened, type Way } from './ways.js';
 
 /*
  * DEMON_FLAG copies flag ids from the game's own scripts (data-licensing.md: a table of what a
@@ -24,6 +25,18 @@ const PALACE_LAST = 4480;
 function script(name: string): string {
     return new TextDecoder('shift_jis').decode(fs.readFileSync(path.join(SCRIPTS ?? '', `${name}.lua`)));
 }
+
+describe.runIf(SCRIPTS)("DES-37: the walls that aren't there against the disc's scripts", () => {
+    it('lists every one the scripts have break when struck, and no other', () => {
+        const found = DES_BLOCKS.flatMap(({ area }) => {
+            const lua = script(blockFile(area));
+            /* the scripts head each such event with its number and what it is, a "magic wall" */
+            const events = new Set([...lua.matchAll(/^--\D*(\d+)\D*\u9b54\u6cd5\u58c1/gm)].map(m => m[1]));
+            return [...lua.matchAll(/OnObjectDestroy\(\s*(\d+)\s*,\s*(\d+)/g)].flatMap(([, event, object]) => (events.has(event) ? [[area, Number(object)]] : []));
+        });
+        expect(found).toEqual([...FALSE_WALLS].flatMap(([area, ids]) => ids.map(id => [area, id])));
+    });
+});
 
 describe.runIf(SCRIPTS)("DES-14: the demons' flags against the disc's scripts", () => {
     it("lists the same flags as the game's own count of demons beaten", () => {

@@ -2,6 +2,7 @@ import { encodeHeights, type Condition, type FloorplanDrawingOutput, type Floorp
 import { PIN_CATEGORIES } from '../pin-categories.js';
 import type { WayKind } from '../ways.js';
 import { bounds, cutFloors, groundAt, heightOf, partAt } from './floors.js';
+import type { Collision, EdgeKind, End, Side } from './collision.js';
 import type { Triangle, Vec3 } from './files.js';
 
 /*
@@ -124,7 +125,7 @@ const cross = (a: Vec3, b: Vec3, x: number, z: number): number => (b[0] - a[0]) 
 const STRETCH = 0.5;
 
 /** Each triangle's sides where the ground ends: no other triangle shares them or goes on past them. */
-export function openSides(floor: readonly Triangle[]): Map<Triangle, Array<readonly [Vec3, Vec3]>> {
+export function openSides(floor: readonly Triangle[]): Map<Triangle, Side[]> {
     const corner = (p: Vec3): string => p.map(v => Math.round(v * SAME)).join();
     const side = (a: Vec3, b: Vec3): string => [corner(a), corner(b)].sort().join('|');
     const shared = new Map<string, number>();
@@ -155,20 +156,23 @@ export function openSides(floor: readonly Triangle[]): Map<Triangle, Array<reado
         });
     };
     /* the stretches of a side with nothing past them */
-    const open = (t: Triangle, side: readonly [Vec3, Vec3, Vec3]): Array<readonly [Vec3, Vec3]> => {
-        const [a, b] = side;
+    const open = (t: Triangle, side: readonly [Vec3, Vec3, Vec3]): Side[] => {
+        const [a, b, inside] = side;
+        const long = Math.hypot(b[0] - a[0], b[2] - a[2]) * Math.sign(cross(a, b, inside[0], inside[2]));
+        /* a triangle seen edge-on from above has no way off it: what its sides end at can't be told */
+        const off = long === 0 ? ([0, 0] as const) : ([(b[2] - a[2]) / long, (a[0] - b[0]) / long] as const);
         const parts = Math.ceil(Math.hypot(b[0] - a[0], b[2] - a[2]) / STRETCH); /* 0 for an upright side: no line from above */
         const at = (i: number): Vec3 => {
             const share = i / parts;
             return [a[0] + share * (b[0] - a[0]), a[1] + share * (b[1] - a[1]), a[2] + share * (b[2] - a[2])];
         };
-        const out: Array<readonly [Vec3, Vec3]> = [];
+        const out: Side[] = [];
         let from: number | null = null;
         for (let i = 0; i <= parts; i++) {
             const isOpen = i < parts && !goesOn(t, side, (i + 0.5) / parts);
             if (isOpen) from ??= i;
             else if (from !== null) {
-                out.push([at(from), at(i)]);
+                out.push([at(from), at(i), off]);
                 from = null;
             }
         }
@@ -180,33 +184,107 @@ export function openSides(floor: readonly Triangle[]): Map<Triangle, Array<reado
 interface Group {
     readonly triangles: Triangle[];
     readonly fill: string;
-    readonly edge: string;
-    readonly edgeWidth: number;
+    /** the shown floor's own has its lines over all of it instead */
+    readonly edge?: string;
 }
 
 /* bottom to top: the floors above, the highest first; those below, the lowest first; then this one */
 function groupsFor(bands: readonly Triangle[][], shown: number): Group[] {
-    const other = (fill: string) => (triangles: Triangle[]): Group => ({ triangles, fill, edge: OTHER_EDGE, edgeWidth: OTHER_EDGE_WIDTH });
+    const other = (fill: string) => (triangles: Triangle[]): Group => ({ triangles, fill, edge: OTHER_EDGE });
     const above = bands.slice(shown + 1).reverse().map(other(ABOVE_SHADE));
     const below = bands.slice(0, shown).map((triangles, i) => other(BELOW_SHADES[Math.min(shown - i, BELOW_SHADES.length) - 1] ?? BELOW_SHADES[0])(triangles));
     const own = bands[shown] ?? [];
     const heights = own.map(t => heightOf(t.at));
     const [low, high] = bounds(heights);
     const shade = (y: number): number => (high > low ? Math.min(FLOOR_SHADES.length - 1, Math.floor(((y - low) / (high - low)) * FLOOR_SHADES.length)) : FLOOR_SHADES.length >> 1);
-    const shades = FLOOR_SHADES.map((fill, i): Group => ({ triangles: own.filter(t => shade(heightOf(t.at)) === i), fill, edge: FLOOR_EDGE, edgeWidth: FLOOR_EDGE_WIDTH }));
+    const shades = FLOOR_SHADES.map((fill, i): Group => ({ triangles: own.filter(t => shade(heightOf(t.at)) === i), fill }));
     return [...above, ...below, ...shades].filter(g => g.triangles.length > 0);
 }
 
-type Side = readonly [Vec3, Vec3];
+type Line = readonly [Vec3, Vec3];
 
-/** The ground as the app shades it: x and y in the drawing's units, heights in metres. Its open sides go as the walls, which
- * the app draws as a light line where they are near the player's height (the core's MAP-69): where the ground they are on ends. */
-export function heightsOf(f: Frame, ground: readonly Triangle[], ends: readonly Side[]): NonNullable<FloorplanDrawingOutput['heights']> {
+/* Lengths of the drawing, not of the world: a whole part's map on a phone has about 2.5 of them to a pixel. */
+/** A drop's ticks: how far apart, and how long. */
+export const TICK_EVERY = 10;
+export const TICK_LONG = 7;
+/** A wall's second line, this far behind the first, and never further than WALL_DEEP metres: a thin wall has ground behind it. */
+export const WALL_THICK = 2.4;
+const WALL_DEEP = 0.45;
+/** A drop shorter than this, in metres, is a gap between two things: it stays a plain line. */
+const SHORTEST_DROP = 1;
+
+const moved = (p: Vec3, [dx, dz]: Side[2], by: number): Vec3 => [p[0] + dx * by, p[1], p[2] + dz * by];
+const lengthOf = ([a, b]: Side): number => Math.hypot(b[0] - a[0], b[2] - a[2]);
+
+/** Sides that go on from one another, in order, each run from one end to the other. */
+export function runsOf(sides: readonly Side[]): Side[][] {
+    const corner = (p: Vec3): string => p.map(v => Math.round(v * SAME)).join();
+    const ends = new Map<string, number[]>();
+    sides.forEach(([a, b], i) => [a, b].forEach(p => ends.set(corner(p), [...(ends.get(corner(p)) ?? []), i])));
+    const left = new Set(sides.keys());
+    /* the run from a side's end `b` on, each side turned to follow the last */
+    const onFrom = (from: Vec3): Side[] => {
+        const run: Side[] = [];
+        for (let at = from; ; ) {
+            const next = (ends.get(corner(at)) ?? []).find(i => left.has(i));
+            const side = next === undefined ? undefined : sides[next];
+            if (next === undefined || !side) return run;
+            left.delete(next);
+            const [a, b, off] = side;
+            const turned: Side = corner(a) === corner(at) ? side : [b, a, off];
+            run.push(turned);
+            at = turned[1];
+        }
+    };
+    return sides.flatMap((side, i) => {
+        if (!left.delete(i)) return [];
+        const after = onFrom(side[1]);
+        const before = onFrom(side[0]).map(([a, b, off]): Side => [b, a, off]).reverse();
+        return [[...before, side, ...after]];
+    });
+}
+
+/** The marks of a drop: its edge, and ticks off it, as a map draws a cliff. */
+function dropLines(scale: number, run: readonly Side[]): Line[] {
+    const whole = run.reduce((sum, side) => sum + lengthOf(side), 0);
+    const every = TICK_EVERY / scale;
+    const ticks = Math.max(1, Math.round(whole / every));
+    const lines: Line[] = run.map(([a, b]) => [a, b]);
+    let [done, before] = [0, 0];
+    for (const side of run) {
+        const [a, b, off] = side;
+        const long = lengthOf(side);
+        for (; done < ticks && ((done + 0.5) * whole) / ticks <= before + long; done++) {
+            const share = (((done + 0.5) * whole) / ticks - before) / long;
+            const foot: Vec3 = [a[0] + share * (b[0] - a[0]), a[1] + share * (b[1] - a[1]), a[2] + share * (b[2] - a[2])];
+            lines.push([foot, moved(foot, off, TICK_LONG / scale)]);
+        }
+        before += long;
+    }
+    return lines;
+}
+
+/** What each end of the ground is drawn as: a wall is two lines, as a floor plan's are, a drop a line with ticks off it, as a
+ * map's cliff, and one that can't be told a line alone. */
+export function linesOf(scale: number, ends: readonly End[]): Line[] {
+    const of = (kind: EdgeKind): Side[] => ends.flatMap(e => (e.kind === kind ? [e.side] : []));
+    const deep = Math.min(WALL_THICK / scale, WALL_DEEP);
+    const drops = runsOf(of('drop')).flatMap(run => (run.reduce((sum, side) => sum + lengthOf(side), 0) < SHORTEST_DROP ? run.map(([a, b]): Line => [a, b]) : dropLines(scale, run)));
+    return [
+        ...of('unknown').map(([a, b]): Line => [a, b]),
+        ...of('wall').flatMap(([a, b, off]): Line[] => [[a, b], [moved(a, off, deep), moved(b, off, deep)]]),
+        ...drops,
+    ];
+}
+
+/** The ground as the app shades it: x and y in the drawing's units, heights in metres. The lines at its ends go as the walls,
+ * which the app draws where they are near the player's height (the core's MAP-69): where the ground they are on ends. */
+export function heightsOf(f: Frame, ground: readonly Triangle[], lines: readonly Line[]): NonNullable<FloorplanDrawingOutput['heights']> {
     const onPage = ([x, , z]: Vec3): [number, number] => [f.scale * x + f.tx, f.ty - f.scale * z];
     return {
         data: encodeHeights({
             triangles: ground.map(({ at }) => at.flatMap(p => [...onPage(p), p[1]])),
-            walls: ends.map(([a, b]) => [...onPage(a), ...onPage(b), Math.min(a[1], b[1]), Math.max(a[1], b[1])]),
+            walls: lines.map(([a, b]) => [...onPage(a), ...onPage(b), Math.min(a[1], b[1]), Math.max(a[1], b[1])]),
         }),
         reach: HEIGHTS_REACH,
     };
@@ -287,11 +365,21 @@ function ladderPins({ id, top, bottom }: LadderEnds, levelOf: (y: number) => num
 const BEYOND = 100;
 
 /** A block's floors, lowest first, each with its drawing. */
-export function blockMap(id: string, name: string, whole: readonly Triangle[], placed: readonly MapLandmark[] = [], ladders: readonly LadderEnds[] = []): BlockMap {
+export function blockMap(
+    id: string,
+    name: string,
+    whole: readonly Triangle[],
+    placed: readonly MapLandmark[] = [],
+    ladders: readonly LadderEnds[] = [],
+    collisionOf?: (sides: readonly Side[]) => Collision | undefined,
+): BlockMap {
     const { cuts, unparted } = cutFloors(whole);
     const floor = cuts.reduce(partAt, whole);
     const f = frameOf(floor, [...placed.map(p => p.world), ...ladders.flatMap(l => [l.top, l.bottom])]);
     const sides = openSides(floor);
+    const collision = collisionOf?.([...sides.values()].flat());
+    const ends = new Map(floor.map(t => [t, collision ? collision.sorted(sides.get(t) ?? []) : (sides.get(t) ?? []).map((side): End => ({ kind: 'unknown', side }))]));
+    const closed = (collision?.closed ?? []).map((side): End => ({ kind: 'wall', side }));
     const heights = floor.map(t => heightOf(t.at));
     const [low, high] = bounds(heights);
     const edges = [low - BEYOND, ...cuts, high + BEYOND];
@@ -303,12 +391,17 @@ export function blockMap(id: string, name: string, whole: readonly Triangle[], p
         const line = triangles.flatMap(t => sides.get(t) ?? []).map(([a, b]) => `M${text(onMap(f, a))}L${text(onMap(f, b))}`).join('');
         return line ? [{ stroke, strokeWidth, lineCap: 'round', paths: [line] }] : [];
     };
-    const layersFor = ({ triangles, fill, edge, edgeWidth }: Group): FloorplanLayer[] => {
+    const linesFrom = (triangles: readonly Triangle[], [from, to]: readonly [number, number]): Line[] =>
+        linesOf(f.scale, [...triangles.flatMap(t => ends.get(t) ?? []), ...closed.filter(({ side: [[, y]] }) => y >= from && y < to)]);
+    const layersFor = ({ triangles, fill, edge }: Group): FloorplanLayer[] => {
         const path = outline(f, triangles);
-        return [{ fill, fillRule: 'nonzero', paths: [path] }, { stroke: fill, strokeWidth: SEAM_WIDTH, paths: [path] }, ...edgesOf(triangles, edge, edgeWidth)];
+        return [{ fill, fillRule: 'nonzero', paths: [path] }, { stroke: fill, strokeWidth: SEAM_WIDTH, paths: [path] }, ...(edge ? edgesOf(triangles, edge, OTHER_EDGE_WIDTH) : [])];
     };
     const drawingOf = (shown: number): FloorplanDrawingOutput => {
         const ground = bands.slice(0, shown + 1).flat();
+        const [lowest] = ranges[0] ?? [low];
+        const [bottom, top] = ranges[shown] ?? [low, high];
+        const own = linesFrom(bands[shown] ?? [], [bottom, top]).map(([a, b]) => `M${text(onMap(f, a))}L${text(onMap(f, b))}`).join('');
         return {
             width: VIEW_W,
             height: VIEW_H,
@@ -316,8 +409,9 @@ export function blockMap(id: string, name: string, whole: readonly Triangle[], p
                 ...edgesOf(bands.slice(shown + 1).flat(), OTHER_EDGE, OTHER_EDGE_WIDTH),
                 ...edgesOf(ground, SHADED_EDGE, SHADED_EDGE_WIDTH),
                 ...groupsFor(bands, shown).flatMap(layersFor).map((l): FloorplanLayer => ({ ...l, ground: true })),
+                ...(own ? [{ stroke: FLOOR_EDGE, strokeWidth: FLOOR_EDGE_WIDTH, lineCap: 'round' as const, walls: true as const, paths: [own] }] : []),
             ],
-            heights: heightsOf(f, ground, ground.flatMap(t => sides.get(t) ?? [])),
+            heights: heightsOf(f, ground, linesFrom(ground, [lowest, top])),
         };
     };
     const floorId = (i: number): string => `${id}.${i + 1}`;

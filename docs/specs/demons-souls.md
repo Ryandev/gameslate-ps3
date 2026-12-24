@@ -125,3 +125,7 @@ screen shipped as not tracked.
 - **DES-34** A way's label says what the player sees there and never what is behind it: a demon's fog gate reads as every other (the same brief: "must not name what is behind it before the player has reached it").
 - **DES-35** Where the ground near the player's height ends, the shaded map has a light line (the core's MAP-69), and none where ground goes on or at the ends of the ground above
   the level (the same brief: "Walls or edges on the Outline, if the collision or walking data gives them cleanly"; kept on before and after pictures at phone size).
+- **DES-36** What the ground ends at reads from its lines, on the shaded map and the flat one, by shape and not by colour alone: a wall is a double line, a drop of five metres or more has ticks out over
+  it, and an edge that can't be told stays a plain line. A part whose collision file is missing or can't be read still has its map, with plain lines (the lead's brief, 2026-12-24: "nobody can tell a wall from a
+  deadly drop", "a wrong answer is worse than none: an edge you can't tell stays the plain light line").
+- **DES-37** A wall that isn't there is drawn as the wall the player sees, and nothing on the map says otherwise (the same brief: "an illusory wall or a shut secret way reads as the wall the player sees").

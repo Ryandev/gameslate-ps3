@@ -1,9 +1,11 @@
 /*
- * The disc's three map formats, big-endian, read by a reader of our own: BND3 (an archive), MSB (what
+ * Three of the disc's map formats, big-endian, read by a reader of our own: BND3 (an archive), MSB (what
  * a block places, and where) and NVM (a walkable mesh). Layout facts from SoulsFormats' and
  * soulstruct's descriptions of them, checked against all 20 blocks of the player's disc; no code
  * from either (data-licensing.md).
  */
+
+import type { InputFile } from '@gameslate/sdk';
 
 export type Vec3 = readonly [number, number, number];
 
@@ -70,14 +72,15 @@ export class Reader {
     }
 }
 
-const BND = { flags: 0xc, count: 0x10, entries: 0x20, size: 4, data: 8, name: 16 } as const;
+/* its first four bytes, "BND3" */
+const BND = { magic: 0x424e4433, flags: 0xc, count: 0x10, entries: 0x20, size: 4, data: 8, name: 16 } as const;
 /* what an entry takes, by the archive's flags: with its size said twice, or once */
 const BND_STRIDE: Readonly<Record<number, number>> = { 0x2e: 0x18, 0x0e: 0x14 };
 
 /** A BND3 archive's files, each by the last part of its path, and where its bytes are. */
 export function listBnd(bytes: Uint8Array): Array<{ name: string; bytes: Uint8Array }> {
     const r = new Reader(bytes, 'BND3 archive');
-    if (r.name(0).slice(0, 4) !== 'bnd3') throw new Error('not a BND3 archive');
+    if (r.u32(0) !== BND.magic) throw new Error('not a BND3 archive');
     const stride = BND_STRIDE[r.u8(BND.flags)];
     if (stride === undefined) throw new Error(`BND3 archive: flags 0x${r.u8(BND.flags).toString(16)}`);
     return Array.from({ length: r.u32(BND.count) }, (_, i) => {
@@ -85,6 +88,18 @@ export function listBnd(bytes: Uint8Array): Array<{ name: string; bytes: Uint8Ar
         const path = r.name(r.u32(at + BND.name));
         return { name: path.slice(path.lastIndexOf('\\') + 1), bytes: r.slice(r.u32(at + BND.data), r.u32(at + BND.size)) };
     });
+}
+
+/** The first `length` bytes of each file of a BND3 archive, without reading the rest; undefined for a file that isn't one. */
+export function bndHeads(file: InputFile, length: number): Uint8Array[] | undefined {
+    const within = (at: number, bytes: number): boolean => at + bytes <= file.size;
+    if (!within(0, BND.entries)) return undefined;
+    const top = new Reader(file.read(0, BND.entries), 'BND3 archive');
+    const [stride, count] = [BND_STRIDE[top.u8(BND.flags)], top.u32(BND.count)];
+    if (top.u32(0) !== BND.magic || stride === undefined || !within(BND.entries, count * stride)) return undefined;
+    const entries = new Reader(file.read(BND.entries, count * stride), 'BND3 archive');
+    const starts = Array.from({ length: count }, (_, i) => entries.u32(i * stride + BND.data));
+    return starts.every(at => within(at, length)) ? starts.map(at => file.read(at, length)) : undefined;
 }
 
 /** A BND3 archive's files by name, without its extension. */
@@ -140,6 +155,9 @@ const POINTS = 'point_param_st';
 const EVENT = { type: 8, data: 0x14 } as const;
 const TREASURE = { type: 4, part: 4 } as const;
 const ENTITY = { data: 0x58, id: 0 } as const;
+/** A part that is ground and walls to bump into: a mesh of the block's collision, and a byte that says what it is solid to. */
+const PART_COLLISION = 5;
+const COLLISION = { data: 0x5c, filter: 0 } as const;
 /* a region's place, and where its number is */
 const POINT = { position: 0x10, data: 0x34 } as const;
 /** No part. */
@@ -183,6 +201,16 @@ export function readMsb(bytes: Uint8Array): MsbPart[] {
     });
 }
 
+/** The collision an MSB places, each with what it is solid to (collision.ts has the numbers). */
+export function readCollisionParts(bytes: Uint8Array): Array<MsbPart & { readonly filter: number }> {
+    const r = new Reader(bytes, 'MSB');
+    const parts = sections(r).get(PARTS) ?? [];
+    return readMsb(bytes).flatMap((part, i) => {
+        const at = parts[i];
+        return part.type === PART_COLLISION && at !== undefined ? [{ ...part, filter: r.u8(at + r.u32(at + COLLISION.data) + COLLISION.filter) }] : [];
+    });
+}
+
 /** Something to take: where the thing it lies on stands, and that thing's number. */
 export interface MsbTreasure {
     readonly position: Vec3;
@@ -221,8 +249,8 @@ export function readRegions(bytes: Uint8Array): Map<number, Vec3[]> {
 
 const RADIANS = Math.PI / 180;
 
-/* a mesh's corner where its part stands: scaled, turned about x, then z, then y, and moved */
-function placed(part: MsbPart, v: Vec3): Vec3 {
+/** A mesh's corner where its part stands: scaled, turned about x, then z, then y, and moved. */
+export function placed(part: MsbPart, v: Vec3): Vec3 {
     const [sx, sy, sz] = part.scale;
     const [rx, ry, rz] = part.rotation;
     const turn = (deg: number): [number, number] => [Math.cos(deg * RADIANS), Math.sin(deg * RADIANS)];

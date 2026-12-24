@@ -60,7 +60,8 @@ describe('the README', () => {
         expect(item(/^\*\*At the seam of two parts/)).toMatch(/don't show/);
         expect(item(/^\*\*Enemies' dots/)).toMatch(/dragons/);
         expect(item(/^\*\*Shaded by height/)).toMatch(/lower ground can show/);
-        expect(items).toHaveLength(18);
+        expect(item(/^\*\*Some edges on the Map/)).toMatch(/isn't a promise that an edge is safe[\s\S]*\(untested/);
+        expect(items).toHaveLength(19);
     });
 });
 
