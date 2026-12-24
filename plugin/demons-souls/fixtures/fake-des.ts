@@ -44,6 +44,8 @@ import {
 /** Someone in the world: an enemy in play, alive, at the player's default place, but for what a test sets. */
 export interface FakeCharacter {
     readonly entity?: number;
+    /** its row in the character table */
+    readonly param?: number;
     /** the part that places it; the one the player is in by default */
     readonly part?: number;
     readonly team?: number;
@@ -161,6 +163,7 @@ function setCharacters(mem: FakeGuest, characters: readonly FakeCharacter[], are
         setWord(mem, at + CHARACTER.movement, at + OTHERS_MOVEMENT);
         setWord(mem, at + CHARACTER.part, c.part ?? (area >>> 16) & 0xff);
         setWord(mem, at + CHARACTER.team, c.team ?? TEAM_ENEMY);
+        setWord(mem, at + CHARACTER.param, c.param ?? 0);
         setWord(mem, at + CHARACTER.entity, c.entity ?? -1);
         setWord(mem, at + CHARACTER.hp, c.hp ?? 74);
         setWord(mem, at + CHARACTER.hpMax, c.hpMax ?? 74);

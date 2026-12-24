@@ -114,11 +114,13 @@ addresses are leads from them, each confirmed on the game's own screen (Verifica
   notes on the character's movement).
 - The people and enemies: the manager at `[0x01B3D960]` lists the world's characters, every part's in the order of their `.msb`
   files, the player left out: the list's address at +0x0C, its length at +0x14 (Soulbrandt's `des_dev.cpp`). In a character: +0x08 is 2
-  while it's in play, +0x20 its movement (then as the player's), +0x54 the part whose file places it (from 0), +0x6C its side (6 attacks the player, 8 is a friend, 9 one made
+  while it's in play, +0x20 its movement (then as the player's), +0x54 the part whose file places it (from 0), +0x5C its row in the disc's `npcparam.param` (0 for one made as a player is), +0x6C its side (6 attacks the player, 8 is a friend, 9 one made
   angry, by the scripts' word: no run has turned one), +0x320 its entity id in the `.msb`, +0x3C4 its health now and +0x3C8 at most. Only the list, the movement and the health now
   are Soulbrandt's leads; the rest was found by laying the list beside the map files (Verification, desb01 to desb06). Which id is who
   (`people.ts`) is the map files' own, and the names of the rows they point at in `npcparam.param`; `characters.test.ts` checks the
   ids, not the names, with `DES_MAP` set.
+- Which enemies are bosses: the characters the disc's scripts give the long bar at the foot of the screen (`SetBossGauge`), by their entity
+  ids (`bosses.ts`, numbers only; `scripts.test.ts` checks them with `DES_SCRIPTS` set, `characters.test.ts` against the map files with `DES_MAP` set).
 - What the next soul level costs: the game's own sum, not a table (`level-cost.ts`). The routine at 0x00227608 (a lead of Soulbrandt's,
   in its European table) was read in run dslv01's snapshot: it takes the eight stats' sum after the raise, and its four numbers are row 200 of the disc's `calccorrectgraph.param`.
 - A cutscene: the four slots at +0x28, +0x40, +0x58 and +0x70 into `[0x01B3A50C]` (Soulbrandt's
@@ -301,7 +303,8 @@ What ships with a known gap, in a line or two each. [Limitations](#limitations) 
 - **Most people (untested):** runs saw the Maiden in Black, Stockpile Thomas, Blacksmith Boldwin, the Crestfallen Warrior and the Filthy Man where the game's list has them; the others' names are the disc's own tables' word, and no run has freed someone and seen them move.
 - **At the seam of two parts,** the next part's people and enemies don't show until the player is in it, nor does someone met count a
   wall between: near is near.
-- **Enemies' dots:** dragons and a few others of no side aren't shown, nor is what an enemy is.
+- **Enemies' dots:** dragons and a few others of no side aren't shown, nor is what an enemy is. The health each has left, its full health and which are bosses are read, but
+  not shown: the app's bars come with a later GameSlate.
 - **A treasure too heavy to carry** is marked collected once its remains are examined, though the game leaves it on the ground: that is
   when the game sets its flag.
 - **Most item names (untested):** the item names come from a save editor's tables; the runs'
@@ -699,6 +702,9 @@ What ships with a known gap, in a line or two each. [Limitations](#limitations) 
 - **dslv01 (2026-12-24)** (the Apollo save, `186919fb…` and `e2118849…` after an edit setting the eight stats to 10 each, HP, MP and stamina to a new character's
   and 60,000 souls; `verify/demons-souls-level-costs.seq`): 23 levels bought from the Maiden in Black, one at a time, the screen's "Souls Required" and "Souls" pictured before each.
   Every one of the 24 costs, levels 1 to 24, is the sum's, and the souls held fell by it each time. des08's two, past level 100, are the sum's too.
+- **dslv02 (2026-12-24)** (a save placed in Boletarian Palace's part 1, `1USER.DAT` `66fbe62e…`; `verify/demons-souls-enemies.seq` up to its first snapshot): the palace's whole list against its four map files, in their order. The word at
+  +0x5C is the character table's row the files give, for all 319 that have one. Of those, every one's full health is that row's, times the rate of the level its row names, times one
+  factor for the whole world (0.95: the save's palace is white), the three bosses' and both dragons' too; for the black phantoms, twice that. Health left equals full but for six already dead. desb06 saw health left fall at a blow.
 - Shipped from these (2026-12-23): **MP** (des08's spice; ds3's and ds6's Status screens), **the eight stats
   and the soul level** (des08's level bought; ds3, ds6), **where the player stands and faces** (des01, des06,
   des08, des11) and **cutscenes** (des01) and, in part, **loads** (des09, des11, des12; Caveats).

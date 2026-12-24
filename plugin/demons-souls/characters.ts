@@ -15,6 +15,7 @@ import {
     TRANSFORM,
     TRANSFORM_BYTES,
 } from './addresses.js';
+import { isBoss } from './bosses.js';
 import { personHere, type DesPersonHere } from './people.js';
 import { partOf, worldOf } from './places.js';
 
@@ -36,6 +37,8 @@ export interface DesCharacter {
     readonly index: number;
     /** the part of the world that places it, from 0, as the area word counts them */
     readonly part: number;
+    /** its row in the game's character table, which says what kind it is; 0 for one made as a player is */
+    readonly param: number;
     readonly entity: number;
     readonly team: number;
     readonly hp: number;
@@ -100,6 +103,7 @@ function followCharacter(memory: GameMemory, at: number, index: number, from: nu
     return {
         index,
         part: b.readUInt32BE(CHARACTER.part),
+        param: b.readUInt32BE(CHARACTER.param),
         entity: b.readInt32BE(CHARACTER.entity),
         team: b.readUInt32BE(CHARACTER.team),
         hp: b.readInt32BE(CHARACTER.hp),
@@ -115,6 +119,19 @@ export const ENEMY_RANGE = 40;
 export const MEET_RANGE = 8;
 /** Someone a floor up or down isn't met by walking past. */
 export const MEET_HEIGHT = 3;
+
+/** An enemy's health as the game holds it, and whether the game gives it a boss's bar. */
+export interface DesFight {
+    readonly health: { readonly left: number; readonly full: number };
+    readonly boss?: true;
+}
+
+/** What a fight with one of the world's characters shows. The state leaves it out until the sdk has a field for it (sdk 0.33.0);
+ * the shape is that field's. */
+export const fightOf = (world: number, c: DesCharacter): DesFight => ({
+    health: { left: c.hp, full: c.hpMax },
+    ...(isBoss(world, c.part, c.entity) ? { boss: true } : {}),
+});
 
 /** Who is in play and alive among the world's people. */
 function peopleAlive(world: number, characters: readonly DesCharacter[]): Array<{ who: DesPersonHere; at: DesCharacter }> {

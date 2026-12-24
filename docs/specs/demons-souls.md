@@ -131,3 +131,5 @@ screen shipped as not tracked.
 - **DES-37** A wall that isn't there is drawn as the wall the player sees, and nothing on the map says otherwise (the same brief: "an illusory wall or a shut secret way reads as the wall the player sees").
 - **DES-38** Beside the soul level, the Inventory says how many more souls the next level needs than the player holds, 0 once they hold enough, and with HP what that level costs in full, as the
   game's own level-up screen asks; the AI is told both (the maintainer, 2026-12-24, asked of every game "how far off the next level is"). Once every stat is at its most there is no next level, and neither is given.
+- **DES-39** Each living enemy the Map shows is read with the health it has left and its full health, as the game holds them, and whether it is a boss: one the disc's own scripts give the long bar at the foot of
+  the screen (the maintainer, 2026-12-24, asked of every game "health bars on enemies and bosses"). The app draws neither yet: it waits for the core's bars (gameslate#458).

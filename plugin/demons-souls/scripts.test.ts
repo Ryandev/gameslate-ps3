@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import type { DesBoss } from './manual-text.js';
 import { DEMON_FLAG } from './addresses.js';
 import { PART_DEMON } from './archstones.js';
+import { PART_BOSSES } from './bosses.js';
 import { loadPart } from './fixtures/lua-init.js';
 import { DES_BLOCKS } from './places.js';
 import { blockFile } from './tools/assets.js';
@@ -19,6 +20,8 @@ const SCRIPTS = process.env.DES_SCRIPTS;
 
 /* the area script whose block clear sets each demon's flag (README, Verification) */
 const SETTER: ReadonlyArray<readonly [DesBoss, string]> = [...PART_DEMON].map(([area, boss]) => [boss, blockFile(area)]);
+/* the numbers the scripts call players by */
+const PLAYERS_FROM = 10_000;
 /* the palace's last demon: counted by the game, left out of the manual on purpose (manual.ts) */
 const PALACE_LAST = 4480;
 
@@ -35,6 +38,19 @@ describe.runIf(SCRIPTS)("DES-37: the walls that aren't there against the disc's 
             return [...lua.matchAll(/OnObjectDestroy\(\s*(\d+)\s*,\s*(\d+)/g)].flatMap(([, event, object]) => (events.has(event) ? [[area, Number(object)]] : []));
         });
         expect(found).toEqual([...FALSE_WALLS].flatMap(([area, ids]) => ids.map(id => [area, id])));
+    });
+});
+
+describe.runIf(SCRIPTS)("DES-39: the bosses against the disc's scripts", () => {
+    it('lists every character a script gives the long health bar, and no other', () => {
+        const found = DES_BLOCKS.flatMap(({ area }) => {
+            /* one part keeps some of its fight in a script of its own; a player in a boss's place has no number of the map's */
+            const beside = `${blockFile(area)}_eventboss`;
+            const lua = [blockFile(area), ...(fs.existsSync(path.join(SCRIPTS ?? '', `${beside}.lua`)) ? [beside] : [])].map(script).join('\n');
+            const ids = [...lua.matchAll(/^[^-\n]*SetBossGauge\(\s*(\d+)\s*,/gm)].map(m => Number(m[1])).filter(id => id < PLAYERS_FROM);
+            return ids.length > 0 ? [[area, [...new Set(ids)]]] : [];
+        });
+        expect(found.sort()).toEqual([...PART_BOSSES].sort());
     });
 });
 

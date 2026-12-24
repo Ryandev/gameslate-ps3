@@ -3,12 +3,15 @@ import path from 'node:path';
 import { GameStateSchema } from '@gameslate/sdk';
 import { describe, expect, it } from 'vitest';
 import { CHARACTER, CHARACTERS_MOST, CUTSCENE_ROOT, CHARACTER_COUNT, CHARACTER_LIST, CHARACTER_PATH, CHARACTER_ROOT, TRANSFORM } from './addresses.js';
-import { ENEMY_RANGE, MEET_HEIGHT, MEET_RANGE } from './characters.js';
+import { PART_BOSSES } from './bosses.js';
+import { ENEMY_RANGE, fightOf, MEET_HEIGHT, MEET_RANGE } from './characters.js';
 import { DES_ALL_GROUPS } from './evidence.js';
 import { FAKE_DES, fakeDesGuest, fakeDesMemory, type FakeCharacter, type FakeDes } from './fixtures/fake-des.js';
 import { desPack } from './pack.js';
 import { DES_PEOPLE_HERE, personHere } from './people.js';
+import { worldOf } from './places.js';
 import { desSource, desState, readDesRaw } from './source.js';
+import { blockFile } from './tools/assets.js';
 import { readMsb } from './tools/files.js';
 
 const NEXUS = 0x01000000;
@@ -92,6 +95,33 @@ describe('DES-28: the enemies on the map', () => {
         if (!raw) throw new Error('no read');
         expect(desState(raw, 1, off)).not.toHaveProperty('enemies');
     });
+});
+
+describe("DES-39: an enemy's health, and which are bosses", () => {
+    const fights = (area: number, ...characters: FakeCharacter[]) => {
+        const raw = readDesRaw(fakeDesMemory(fakeDesGuest({ area, characters })));
+        if (raw?.kind !== 'play' || !raw.characters) throw new Error('no read');
+        return raw.characters.map(c => fightOf(worldOf(raw.area), c));
+    };
+    it('reads what each has left and its full health, as the game holds them', () =>
+        expect(fights(PALACE, { hp: 12, hpMax: 99 }, { hp: 0, hpMax: 74 }, { hp: 2000, hpMax: 1092 })).toEqual([
+            { health: { left: 12, full: 99 } },
+            { health: { left: 0, full: 74 } },
+            { health: { left: 2000, full: 1092 } },
+        ]));
+    it('gives a health the app can show for every enemy it lists', () => {
+        const fight = fights(PALACE, { hp: 1, hpMax: 2 })[0];
+        expect(fight?.health.left).toBeGreaterThanOrEqual(0);
+        expect(fight?.health.full).toBeGreaterThanOrEqual(1);
+    });
+    it.each<[string, number, FakeCharacter, boolean]>([
+        ['Phalanx', PALACE, { entity: 800 }, true],
+        ['one of the many about it', PALACE, {}, false],
+        ["Phalanx's number in another part", PALACE, { entity: 800, part: 1 }, false],
+        ["Phalanx's number in another world", STONEFANG, { entity: 800 }, false],
+        ['the first Maneater', 0x04010000, { entity: 807 }, true],
+        ['the second', 0x04010000, { entity: 817 }, true],
+    ])('says whether %s is a boss', (_, area, c, boss) => expect(fights(area, c)).toEqual([{ health: { left: 74, full: 74 }, ...(boss ? { boss: true } : {}) }]));
 });
 
 describe('DES-27: the people on the map', () => {
@@ -204,7 +234,7 @@ describe('DES-28: a list that leads nowhere', () => {
     it('reads each word where the runs desb01 to desb05 found it, not where addresses.ts says', () => {
         const at = 0x30f00000;
         const float = (n: number) => new DataView(new Float32Array([n]).buffer).getUint32(0, true);
-        const state = decode({
+        const guest: FakeDes = {
             area: PALACE,
             pointers: [
                 [FAKE_DES.CHARACTER_MANAGER + 0x0c, at],
@@ -219,13 +249,17 @@ describe('DES-28: a list that leads nowhere', () => {
                     ...Array.from({ length: 7 }, (_, w): [number, number] => [at + c + 0x800 + w * 4, 0]),
                     [at + c + 0x814, float(40)],
                     [at + c + 0x54, 0],
+                    [at + c + 0x5c, 200010 + i],
                     [at + c + 0x6c, i === 0 ? 6 : 8],
                     [at + c + 0x320, i === 0 ? 0xffffffff : 623],
                     [at + c + 0x3c4, 1],
                     [at + c + 0x3c8, 74],
                 ]),
             ],
-        }, new Set(['dregling-merchant']));
+        };
+        const raw = readDesRaw(fakeDesMemory(fakeDesGuest(guest)));
+        expect(raw?.kind === 'play' && raw.characters).toMatchObject([{ param: 200010, hp: 1, hpMax: 74 }, { param: 200011, hp: 1, hpMax: 74 }]);
+        const state = decode(guest, new Set(['dregling-merchant']));
         expect(state).toMatchObject({ enemies: [{ id: 'enemy-0', y: 40 }], npcs: [{ id: 'person-623', y: 40 }] });
     });
     /* every word a character is reached by, blocked one at a time, the second's: the first alone never passes for all */
@@ -239,6 +273,7 @@ describe('DES-28: a list that leads nowhere', () => {
         ['its movement', second + CHARACTER.movement],
         ['its part', second + CHARACTER.part],
         ['its side', second + CHARACTER.team],
+        ['its kind', second + CHARACTER.param],
         ['its id', second + CHARACTER.entity],
         ['its health', second + CHARACTER.hp],
         ['its health at most', second + CHARACTER.hpMax],
@@ -288,5 +323,12 @@ describe.runIf(MAP)('DES-27: the people against the disc', () => {
                 .map(p => p.id),
         );
         expect(placed.sort((a, b) => a - b)).toEqual(Object.keys(who).map(Number).sort((a, b) => a - b));
+    });
+});
+
+describe.runIf(MAP)('DES-39: the bosses against the disc', () => {
+    it.each([...PART_BOSSES].map(([area, ids]) => [blockFile(area), ids] as const))('%s places each of its bosses once', (file, ids) => {
+        const placed = readMsb(fs.readFileSync(path.join(MAP ?? '', 'mapstudio', `${file}.msb`))).filter(p => p.type === PART_CHARACTER);
+        for (const id of ids) expect(placed.filter(p => p.id === id)).toHaveLength(1);
     });
 });

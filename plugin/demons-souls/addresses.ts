@@ -101,8 +101,9 @@ export const CHARACTER_COUNT = 0x14;
 export const CHARACTERS_MOST = 2000;
 /** In a character: whether it's in play (IN_PLAY) or only listed, as those of ground not loaded, the dead of an
  * earlier visit and people who aren't there are; its movement, whose transform is the player's shape; its side
- * (TEAM); the part whose map file places it, counted from 0; its entity id in the map files; its health now and at most. */
-export const CHARACTER = { inPlay: 0x08, movement: CHARACTER_PATH[1], part: 0x54, team: 0x6c, entity: 0x320, hp: 0x3c4, hpMax: 0x3c8 } as const;
+ * (TEAM); the part whose map file places it, counted from 0; its row in the game's character table (`npcparam.param`), 0 for
+ * one made as a player is; its entity id in the map files; its health now and at most. */
+export const CHARACTER = { inPlay: 0x08, movement: CHARACTER_PATH[1], part: 0x54, param: 0x5c, team: 0x6c, entity: 0x320, hp: 0x3c4, hpMax: 0x3c8 } as const;
 export const CHARACTER_BYTES = CHARACTER.hpMax + 4;
 export const MOVEMENT_TRANSFORM = CHARACTER_PATH[2];
 export const IN_PLAY = 2;

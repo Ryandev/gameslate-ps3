@@ -1,0 +1,33 @@
+import { partOf, worldOf } from './places.js';
+
+/*
+ * Which of a part's characters are its bosses: those the disc's own script of the part gives the long health bar at the
+ * foot of the screen (`SetBossGauge`), by the number the part's map file places them under. Numbers only, checked by
+ * `scripts.test.ts` with DES_SCRIPTS set. A number is its world's own, so each stands under its part.
+ */
+
+/** An area word → the entity ids of the bosses its part places. */
+export const PART_BOSSES: ReadonlyMap<number, readonly number[]> = new Map([
+    [0x01000000, [821]],
+    [0x02000000, [800]],
+    [0x02010000, [801]],
+    [0x02020000, [802]],
+    [0x02030000, [821]],
+    [0x03010000, [804]],
+    [0x03020000, [805]],
+    [0x03030000, [822]],
+    [0x04000000, [806]],
+    [0x04010000, [807, 817]],
+    [0x04020000, [828]],
+    [0x05000000, [808]],
+    [0x05010000, [809]],
+    [0x05020000, [824]],
+    [0x06000000, [810]],
+    [0x06010000, [811]],
+    [0x06020000, [825]],
+    [0x08010000, [300]],
+]);
+
+/** Whether the character `entity` of a world's part is a boss. */
+export const isBoss = (world: number, part: number, entity: number): boolean =>
+    [...PART_BOSSES].some(([area, ids]) => worldOf(area) === world && partOf(area) === part && ids.includes(entity));
