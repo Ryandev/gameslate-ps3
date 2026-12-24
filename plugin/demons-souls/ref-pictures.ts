@@ -130,6 +130,9 @@ export const DEMON_PICTURES: Readonly<Record<DesBoss, DemonPicture>> = {
 /** The picture a demon's Ref entry draws. */
 export const demonPictureId = (boss: DesBoss): string => `ref-demon-${boss}`;
 
+/** The same picture, for the list of enemies. */
+export const enemyPictureId = (boss: DesBoss): string => `enemy-${boss}`;
+
 /** The models a demon's picture is drawn from. */
 export const demonModels = ({ model, crowd }: DemonPicture): readonly string[] => (crowd ? [model, crowd.model] : [model]);
 

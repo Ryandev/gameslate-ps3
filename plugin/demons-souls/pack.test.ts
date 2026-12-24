@@ -62,7 +62,8 @@ describe('the README', () => {
         expect(item(/^\*\*Shaded by height/)).toMatch(/lower ground can show/);
         expect(item(/^\*\*Some edges on the Map/)).toMatch(/isn't a promise that an edge is safe[\s\S]*\(untested/);
         expect(item(/^\*\*Every stat at 99/)).toMatch(/not tracked/);
-        expect(items).toHaveLength(20);
+        expect(item(/^\*\*Enemies in Ref/)).toMatch(/untested in play[\s\S]*Black phantoms/);
+        expect(items).toHaveLength(21);
     });
 });
 

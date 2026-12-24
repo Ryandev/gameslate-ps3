@@ -37,7 +37,8 @@ import {
     TRANSFORM_BYTES,
     WEAPON_SLOTS,
 } from './addresses.js';
-import { actorsOf, followCharacters, peopleNear, type DesCharacter, type DesStand } from './characters.js';
+import { actorsOf, followCharacters, kindsMet, peopleNear, type DesCharacter, type DesStand } from './characters.js';
+import { MEETABLE, metFlag } from './enemies.js';
 import { DES_TRACKED, type DesEvidenceGroup } from './evidence.js';
 import { DES_AMMO, DES_ARMOUR, DES_CONSUMABLES, DES_MATERIALS, DES_WEAPONS, type DesGear } from './gear.js';
 import { DES_KEYS, DES_RINGS, type DesItem } from './items.js';
@@ -564,13 +565,17 @@ function playPhase(raw: Extract<DesRaw, { kind: 'play' }>, tracked: ReadonlySet<
 
 const NOBODY: ReadonlySet<string> = new Set();
 
-/** The people met at this read, by their id. */
-export function peopleMet(raw: DesRaw): string[] {
-    return raw.kind === 'play' && raw.stand && raw.characters && raw.cutscene !== null ? peopleNear(worldOf(raw.area), raw.characters, raw.stand) : [];
+/** Who is met at this read: people by their id, kinds of enemy by their flag. */
+export function metNow(raw: DesRaw): string[] {
+    if (raw.kind !== 'play' || !raw.stand || !raw.characters || raw.cutscene === null) return [];
+    return [...peopleNear(worldOf(raw.area), raw.characters, raw.stand), ...kindsMet(raw.characters, raw.stand)];
 }
 
+/* each kind of enemy: met since the save was loaded, or not yet */
+const kindFlags = (met: ReadonlySet<string>): Record<string, boolean> => Object.fromEntries(MEETABLE.map(kind => [metFlag(kind), met.has(metFlag(kind))]));
+
 /** The state for one read: the groups `tracked` leaves out aren't in it (unknown, not 0). `met` is who the
- * player has met so far, the only people it names. */
+ * player has met so far, the only people it names, and the kinds of enemy (metNow). */
 export function desState(
     raw: DesRaw,
     asOf: number,
@@ -593,7 +598,11 @@ export function desState(
     }
     const carried = carriedState(raw.carried, tracked);
     const { counters: counts, inventory, inventoryUnread } = carried;
-    const flags = tracked.has('demons') ? { ...carried.flags, ...demonFlags(raw.eventFlags) } : carried.flags;
+    const flags = {
+        ...carried.flags,
+        ...(tracked.has('demons') ? demonFlags(raw.eventFlags) : {}),
+        ...(tracked.has('characters') ? kindFlags(met) : {}),
+    };
     const c = {
         ...counters(raw.pgd, tracked),
         ...(raw.tendency ? tendencyCounters(raw.tendency, tracked) : {}),
@@ -643,7 +652,7 @@ export const desSource: GamePlugin = {
                 }
                 const block = raw.block ?? (last?.area === raw.area ? last.block : null);
                 last = block === null ? null : { area: raw.area, block };
-                for (const id of peopleMet(raw)) met.add(id);
+                for (const id of metNow(raw)) met.add(id);
                 return desState({ ...raw, block }, Date.now(), DES_TRACKED, met);
             },
             close: () => undefined,

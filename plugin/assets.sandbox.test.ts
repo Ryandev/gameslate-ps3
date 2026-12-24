@@ -6,6 +6,9 @@ import type { InputFile } from '@gameslate/sdk';
 import { AssetSandbox, InputSet, loadQuickJs, readPluginManifest } from '@gameslate/sdk/host';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { board, colour, fakeChr, fakeFlver, fakeScreen, flat } from './demons-souls/fixtures/fake-chr.js';
+import { DES_KINDS } from './demons-souls/enemies.js';
+import { fakeEffects, fakeNpcs } from './demons-souls/fixtures/fake-param.js';
+import { ENEMY_FILES } from './demons-souls/tools/assets.js';
 import { fakeBlock, inputFile, slab } from './demons-souls/fixtures/fake-disc.js';
 
 /* This test isn't about the sandbox's time budgets: a clock that never moves (the core holds each budget). */
@@ -69,20 +72,23 @@ it(
 );
 
 it(
-    'DES-30, DES-31: draws a demon and cuts the faces in the sandbox, each from its own folder',
+    'DES-30, DES-31, DES-40: draws a demon, cuts the faces and lists the enemies in the sandbox, each from its own folder',
     async () => {
         const model = fakeFlver([{ name: 'root' }], [board('skin')]);
         const demon = inputFile('c5030/c5030.chrbnd', fakeChr(model, [{ name: 'skin', width: 4, height: 4, data: flat(colour(10, 20, 10)) }]));
         const screens = ['01', '03', '05', '06', '08', '09', '10', '13', '14', '15', '16'].map(n => inputFile(`${n}.tpf`, fakeScreen(n, () => colour(10, 20, 10))));
+        const rows = DES_KINDS.flatMap(k => k.rows).map(row => [row, { level: 1 }] as const);
+        const tables = [inputFile(ENEMY_FILES[0], fakeNpcs(rows)), inputFile(ENEMY_FILES[1], fakeEffects([[1, 1]]))];
         for (const [which, disc, asset, first] of [
             [1, [demon], 'pictures.demon-12', 'ref-demon-storm-king'],
             [2, screens, 'pictures.faces', 'the_maiden_in_black'],
+            [3, tables, 'enemies', 'enemies'],
         ] as const) {
             const sandbox = await sandboxOn(which, disc);
             try {
                 expect(sandbox.list('demons-souls', 'folder').assets.map(a => a.id)).toContain(asset);
                 const { outputs } = sandbox.build('demons-souls', asset);
-                expect(outputs[0]).toMatchObject({ kind: 'image', id: first });
+                expect(outputs[0]).toMatchObject({ kind: which === 3 ? 'notes' : 'image', id: first });
             } finally {
                 sandbox.dispose();
             }

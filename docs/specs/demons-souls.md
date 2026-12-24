@@ -133,3 +133,11 @@ screen shipped as not tracked.
   game's own level-up screen asks; the AI is told both (the maintainer, 2026-12-24, asked of every game "how far off the next level is"). Once every stat is at its most there is no next level, and neither is given.
 - **DES-39** Each living enemy the Map shows is read with the health it has left and its full health, as the game holds them, and whether it is a boss: one the disc's own scripts give the long bar at the foot of
   the screen (the maintainer, 2026-12-24, asked of every game "health bars on enemies and bosses"). The app draws neither yet: it waits for the core's bars (gameslate#458).
+- **DES-40** Ref lists each kind of enemy and demon the disc's map files place, the demons first, with its health, its souls and what does nothing to it (poison, plague, bleeding), read
+  from the player's own disc when they build it, a demon with the picture its Ref page has. Where a kind has several, a range is shown, its black phantoms left out. Health is a first game's
+  with the world tendency neutral, and the list says so. The palace's last demon and the Nexus's are not in it, as in Ref (DES-10). (The maintainer, 2026-12-24, asked for an enemy list
+  that can be filtered by bosses and area; the filter is the core's, gameslate#458.)
+- **DES-41** Each says where it is met, a line a world with its parts, as the disc's map files have it, checked against them.
+- **DES-42** An enemy is named once the player has come near one or hurt one since the save was loaded, or has beaten the demon of a part it lives in; a demon only once it is beaten, as in Ref
+  (DES-12). Until then it is only counted.
+- **DES-43** Each of the fifteen demons has a line on how to beat it, in our own words, held by three sources, that names no enemy, person or place.

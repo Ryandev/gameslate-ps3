@@ -211,6 +211,15 @@ export function readCollisionParts(bytes: Uint8Array): Array<MsbPart & { readonl
     });
 }
 
+const PART_CHARACTER = 2;
+const CHARACTER_ROW = { data: 0x5c, row: 0xc } as const;
+
+/** The character table's row of each character an MSB places. */
+export function readCharacterRows(bytes: Uint8Array): number[] {
+    const r = new Reader(bytes, 'MSB');
+    return (sections(r).get(PARTS) ?? []).flatMap(at => (r.u32(at + PART.type) === PART_CHARACTER ? [r.u32(at + r.u32(at + CHARACTER_ROW.data) + CHARACTER_ROW.row)] : []));
+}
+
 /** Something to take: where the thing it lies on stands, and that thing's number. */
 export interface MsbTreasure {
     readonly position: Vec3;

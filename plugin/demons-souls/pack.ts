@@ -1,5 +1,6 @@
 import { themeFromSeeds, type Catalogue, type GamePack, type GameState } from '@gameslate/sdk';
 import type { CatalogueSlot } from '@gameslate/sdk';
+import { ENEMIES_ASSET } from './enemies.js';
 import { DES_AMMO, DES_ARMOUR, DES_CONSUMABLES, DES_MATERIALS, DES_WEAPONS, type DesGear } from './gear.js';
 import { DES_KEYS, DES_RINGS, type DesItem } from './items.js';
 import { DES_MANUAL } from './manual.js';
@@ -112,6 +113,15 @@ const catalogue: Catalogue = {
     collectibles: [],
     /* the manual: backstory, the story so far, characters, how to play and the demons (manual.ts) */
     reference: DES_MANUAL,
+    /* every kind the map files place, from the disc's own tables (tools/enemies.ts), named once met */
+    actorNotes: {
+        file: `notes/${ENEMIES_ASSET}.json`,
+        reference: {
+            id: 'enemies',
+            title: 'Enemies',
+            intro: 'Each is named once you have met it, a demon once it is beaten. HP is for a first game with the world tendency neutral.',
+        },
+    },
     chips: [],
     pinRules: [],
     pinCategories: [

@@ -41,7 +41,7 @@ panels:
     main: false
     side: false
     collectibles: false
-  reference: [backstory, story_so_far, people, how_to_play, demons]
+  reference: [backstory, story_so_far, people, how_to_play, demons, enemies]
   timelines: false
   ai:
     stateFacts: true
@@ -145,7 +145,7 @@ its edges all plain lines; the cog's list says so for a file that is missing or 
 The build of all twenty takes 24 to 30 seconds on the dev machine (`gameslate extract-assets`, several parts at once, 2026-12-24), 10 to 14 of them without the collision, and
 18 MB, 2 of them the lines'.
 
-**Ref's pictures** come from the same disc's `chr` and `menu` folders, each with a build of its own in the cog (Limitations):
+**Ref's pictures and its list of enemies** come from the same disc's `chr`, `menu` and `param` folders, each with a build of its own in the cog (Limitations):
 
 - **The demons** (`chr/<model>/<model>.chrbnd`): a still of each one's own model, in the textures of its own archive, stood in a natural pose
   where it is modelled with its arms out, turned and cut to show who it is. `tools/flver.ts` and `tools/textures.ts` are our own readers of the two
@@ -153,6 +153,9 @@ The build of all twenty takes 24 to 30 seconds on the dev machine (`gameslate ex
   Which model is whose is the disc's word: the one each part's map file places under a demon's number, named in the game's character table (`ref-pictures.ts`).
 - **The people** (`menu/<nn>.tpf`): cut from the loading screens that introduce them by name. The two smiths share a screen, whose caption names both:
   Boldwin is the white-bearded one, as the model the Nexus places is.
+- **The list of enemies** isn't a picture but comes with them: from two of the `param` folder's tables, `gameparam/npcparam.param` (each kind's health, souls and resistances) and
+  `gameparam/speffectparam.param` (what the level of the part it's in makes of its health). The layouts are the disc's own, in its `paramdef` files. `enemies.ts` has the row numbers of each
+  kind and the parts that place them, numbers only, held to the disc's map files by `enemies.test.ts` with `DES_MAP` and `DES_PARAM` set.
 - They took 29 seconds (the demons) and 8 (the people) on the dev machine through `gameslate extract-assets` (2026-12-24): in the
   sandbox, 2 to 9 seconds a demon, 2 for Ref's people and 1 for the Map's faces.
 
@@ -231,6 +234,10 @@ the flag its death sets (untested past Phalanx: Caveats); the text is written fo
 original, not the 2020 remake. People are told without their fates, and no part tells the ending.
 Each demon and six of the eight people have a picture (Builds), seen only once the entry is named.
 
+After it, once built, Ref lists the Enemies: sixteen demons, then the other kinds the disc's map files place, each with its health, its souls, what does nothing to it, where it is met and, for the
+fifteen demons Ref tells of, a line on how to beat it. An enemy is named once the player has come within eight metres of one or hurt one this play, or has beaten the demon of a part it lives in; a demon
+once it is beaten. The rest are a count.
+
 ### Feature checks
 
 | Feature | Where | State |
@@ -256,6 +263,7 @@ Each demon and six of the eight people have a picture (Builds), seen only once t
 | Doors, fog gates, levers, lifts and ladders, and those opened | the Map's Doors, Fog Gates, Levers and Lifts & Ladders pins | placed from the disc; opened read live; untested but for one gate and one fog (Caveats) |
 | People met, where they stand | the Map, a dot each ("NPCs" in its options); the AI | read live; four seen (Caveats) |
 | Enemies near, where they stand and face | the Map, a dot each ("Enemies" in its options); the AI, how to call them only | read live |
+| The enemies: health, souls, where each is met, how to beat a demon | Ref, Enemies, once built from the disc (cog) | from the disc's own tables; met read live (untested: Caveats) |
 | Maps of the twenty parts, with levels | Map, once built from the disc (cog) | checked against the screen in nine of them; the rest untested there (Caveats) |
 | The manual: Backstory, The Story So Far, Characters, How to Play, Demons | Ref | written; past the opening, each part, the people met in it and every demon open on a demon beaten, read live (untested past Phalanx) |
 
@@ -305,6 +313,9 @@ What ships with a known gap, in a line or two each. [Limitations](#limitations) 
   wall between: near is near.
 - **Enemies' dots:** dragons and a few others of no side aren't shown, nor is what an enemy is. The health each has left, its full health and which are bosses are read, but
   not shown: the app's bars come with a later GameSlate.
+- **Enemies in Ref (untested in play):** the health is a first game's with the world tendency neutral; a whiter or blacker world changes it a little, and a second game a lot. Souls are the
+  character table's. Black phantoms, which have more of both, aren't in the numbers. No run has watched a name open; which enemies the player has met is forgotten when the game or GameSlate restarts, but
+  for the parts whose demon is beaten.
 - **A treasure too heavy to carry** is marked collected once its remains are examined, though the game leaves it on the ground: that is
   when the game sets its flag.
 - **Most item names (untested):** the item names come from a save editor's tables; the runs'
@@ -326,15 +337,16 @@ What ships with a known gap, in a line or two each. [Limitations](#limitations) 
   (its doors, say): ground it closes off is drawn as floor; the demons' souls carried (no run found their
   tab); spells; what's in storage; the character's own tendency and missions.
   How to Play leaves out the directional buttons, Start and Select (no three sources named them
-  alike) and online play (the PS3's servers are gone). Demons leaves out two
+  alike) and online play (the PS3's servers are gone). Demons, and the list of enemies, leave out two
   whose names would give too much away.
 - **Not shown:** pictures of the Crestfallen Warrior and Stockpile Thomas in Ref, and the faces of the others on the Map: the first two wear a
   player's face, which the game shapes from numbers in files the build can't reach together, and no loading screen has them. Ostrava,
   Yuria, Patches, Scirvir, Selen Vinland and Old King Doran keep a plain dot, as their screens hide their faces. The lining of the Dragon God's mouth is
   missing from its picture (its texture is in another archive).
-- **Not shown:** Ref's pictures until they're built, by their own two builds in the cog: "chr folder" for the demons, "menu folder" for the people. Build the maps
+- **Not shown:** pictures of the enemies that aren't demons; how to beat the Vanguard (too few sources tell); the Old Monk's health, which is that of whoever is called to fight.
+- **Not shown:** Ref's pictures and its enemies until they're built, by their own three builds in the cog: "chr folder" for the demons, "menu folder" for the people, "param folder" for the enemies' numbers. Build the maps
   first: the game's start builds them only while nothing of this game's is built, and it makes no pictures. Every folder's button
-  reads "Rebuild maps" once anything is built: the map folder's drops the pictures, so build the two again after it; the other two drop nothing.
+  reads "Rebuild maps" once anything is built: the map folder's drops the rest, so build the three again after it; the other three drop nothing.
 - **Can be wrong:** a demon beaten past Phalanx: its flag is the one the game's scripts set at its
   death and count among the demons beaten, but no run has loaded a save that beat it (no shared
   save past Phalanx could be fetched; Verification, ccds1 to ccds3).
@@ -714,6 +726,9 @@ What ships with a known gap, in a line or two each. [Limitations](#limitations) 
 - **Ref's pictures (2026-12-24, no run made for it):** built from the disc, each looked at beside its name, and in the app at phone and iPad size on hand-made saves with
   no demon beaten, Phalanx alone and all fifteen. Each demon's model is held to the disc's map files, and all the pictures to its other two folders, by
   `tools/pictures.test.ts` with `DES_MAP`, `DES_CHR` and `DES_MENU` set.
+- **The list of enemies (2026-12-24, no run made for it):** the health it gives, a row's by its level's rate, is the printed guide's for the demons it was compared on (Phalanx, Tower Knight, Penetrator, Armor
+  Spider, Dragon God, Fool's Idol, Storm King) and for three others (the Red Eye Knight of the palace, the Reaper, the Storm Beast), whose souls match too; in dslv02 it is what the game held, less the
+  tendency's twentieth. The game holding a kind by its table row is dslv02's.
 - Unit tests: `source.test.ts` (the decoder on hand-made memory), `pack.test.ts`, and `tools/*.test.ts` (the maps and pictures, on a hand-made disc: `fixtures/fake-disc.ts`, `fixtures/fake-chr.ts`).
 
 ### Untracked

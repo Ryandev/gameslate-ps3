@@ -142,6 +142,27 @@
             "15.tpf",
             "16.tpf"
           ]
+        },
+        {
+          "label": "Demon's Souls' param folder (the same disc): the enemies' health and souls for Ref",
+          "folders": [
+            "~/.local/share/chimera/content/ps3/Demon's Souls/PS3_GAME/USRDIR/param",
+            "~/Emulation/roms/ps3/Demon's Souls/PS3_GAME/USRDIR/param",
+            "~/Emulation/roms/ps3/Demon's Souls.ps3/PS3_GAME/USRDIR/param",
+            "~/Emulation/roms/ps3/BLES00932/PS3_GAME/USRDIR/param",
+            "~/retrodeck/roms/ps3/Demon's Souls.ps3/PS3_GAME/USRDIR/param",
+            "~/ROMs/ps3/Demon's Souls/PS3_GAME/USRDIR/param",
+            "~/ROMs/ps3/BLES00932/PS3_GAME/USRDIR/param",
+            "~/roms/ps3/Demon's Souls/PS3_GAME/USRDIR/param",
+            "~/roms/ps3/BLES00932/PS3_GAME/USRDIR/param",
+            "~/Games/PS3/Demon's Souls/PS3_GAME/USRDIR/param",
+            "~/Games/PS3/BLES00932/PS3_GAME/USRDIR/param"
+          ],
+          "partial": true,
+          "files": [
+            "gameparam/npcparam.param",
+            "gameparam/speffectparam.param"
+          ]
         }
       ]
     }

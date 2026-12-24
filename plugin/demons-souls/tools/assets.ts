@@ -1,13 +1,15 @@
 import { actorLabelToSlug, type AssetList, type AssetOutput, type InputFile, type MapLandmark } from '@gameslate/sdk';
 import type { AssetExtractor } from '@gameslate/sdk/plugin';
 import { archstoneOf } from '../archstones.js';
+import { ENEMIES_ASSET } from '../enemies.js';
 import { DES_BOSSES } from '../manual.js';
 import { DES_PEOPLE_NAMES, type PersonId } from '../people.js';
 import { DES_BLOCKS, type DesBlock } from '../places.js';
-import { demonModels, demonPictureId, DEMON_PICTURES, FACE_PICTURES, PERSON_PICTURES, personPictureId, type ScreenPicture } from '../ref-pictures.js';
+import { demonModels, demonPictureId, enemyPictureId, DEMON_PICTURES, FACE_PICTURES, PERSON_PICTURES, personPictureId, type ScreenPicture } from '../ref-pictures.js';
 import { isTreasureFlag, takenWhen } from '../treasures.js';
 import { FALSE_WALLS, PART_WAYS, absentWhen, openedWhen, type Spot } from '../ways.js';
 import { isCollision, readCollision, type Collision, type Side } from './collision.js';
+import { enemyNotes } from './enemies.js';
 import { PART_OBJECT, readFloor, readMsb, readRegions, readTreasures, type MsbPart, type Triangle, type Vec3 } from './files.js';
 import { aboveTheDrop } from './floors.js';
 import { demonStill, FACE_SIDE, imageOutput, modelFile, screenFile, wholeOf } from './pictures.js';
@@ -19,13 +21,15 @@ import { archstonePin, blockMap, treasurePin, wayPin, type LadderEnds, MAP_HYSTE
  * Demon's Souls' maps and pictures, built in the core's sandbox from the player's own disc. A map is one asset a
  * block, from what the block places (`mapstudio/<block>.msb`) and its walkable floor (`<block>/<block>.nvmbnd`).
  * Ref's demons are drawn from their models (`chr`), one asset each; its people and the faces of the
- * Map's dots are cut from the loading screens (`menu`). The three folders are three sources, as a
+ * Map's dots are cut from the loading screens (`menu`). Ref's list of enemies takes its numbers from the disc's
+ * tables (`param`). The four folders are four sources, as a
  * manifest's pattern reaches one folder down: each lists what it can build.
  * Nothing here is committed: the drawings, their frames and the pictures are the disc's (data-licensing.md).
  */
 
 const MAP = 'map.';
 export const NEXUS_ID = 'the-nexus';
+const ENEMIES_LABEL = 'Ref: enemies';
 
 /** A block's name on the disc: its area word's bytes, `m02_01_00_00`. */
 export const blockFile = (area: number): string =>
@@ -127,7 +131,11 @@ export const PICTURE_ASSETS: readonly PictureAsset[] = [
             id: `pictures.demon-${i + 1}`,
             label: `Ref pictures: demons, ${i + 1} of ${DES_BOSSES.length}`,
             files: demonModels(picture).map(modelFile),
-            build: read => [imageOutput(demonPictureId(boss), 'icon', demonStill(picture, model => read(modelFile(model))))],
+            build: read => {
+                const still = demonStill(picture, model => read(modelFile(model)));
+                /* for its Ref page, and again for the list of enemies, whose pictures the app keeps apart */
+                return [imageOutput(demonPictureId(boss), 'icon', still), imageOutput(enemyPictureId(boss), 'actor', still)];
+            },
         };
     }),
     {
@@ -146,6 +154,26 @@ export const PICTURE_ASSETS: readonly PictureAsset[] = [
         build: read => FACES.map(({ slug, picture }) => imageOutput(slug, 'actor', screenPicture(picture, read(screenFile(picture.screen)), FACE_SIDE, FACE_SIDE))),
     },
 ];
+
+/** The files the list of enemies is made from, as the manifest's patterns hand them. */
+export const ENEMY_FILES = ['gameparam/npcparam.param', 'gameparam/speffectparam.param'] as const;
+
+function buildEnemies(inputs: readonly InputFile[]): AssetOutput[] {
+    const [npc, effects] = ENEMY_FILES.map(name => {
+        const file = find(inputs, name);
+        if (!file) throw new Error(`${ENEMIES_LABEL}: no ${name} among ${inputs.length} files`);
+        return wholeOf(file);
+    });
+    if (!npc || !effects) throw new Error(`${ENEMIES_LABEL}: a file short`);
+    return [{ kind: 'notes', id: ENEMIES_ASSET, json: JSON.stringify(enemyNotes(npc, effects)) }];
+}
+
+function listEnemies(inputs: readonly InputFile[]): AssetList {
+    const lacks = ENEMY_FILES.filter(name => !find(inputs, name));
+    if (lacks.length === ENEMY_FILES.length) return { assets: [], notes: [] };
+    if (lacks.length > 0) return { assets: [], notes: [`${ENEMIES_LABEL}: no ${lacks.join(', ')}, so no list`] };
+    return { assets: [{ id: ENEMIES_ASSET, label: ENEMIES_LABEL }], notes: [] };
+}
 
 function buildPictures(asset: PictureAsset, inputs: readonly InputFile[]): AssetOutput[] {
     return asset.build(name => {
@@ -198,16 +226,17 @@ export function desExtractor(): AssetExtractor {
     return {
         listAssets(inputs: readonly InputFile[]): AssetList {
             /* the pictures last: a map is what a player waits for */
-            const lists = [listMaps(inputs), listPictures(inputs)];
-            const assets = lists.flatMap(l => l.assets);
-            if (assets.length === 0)
+            const lists = [listMaps(inputs), listEnemies(inputs), listPictures(inputs)];
+            const [assets, notes] = [lists.flatMap(l => l.assets), lists.flatMap(l => l.notes)];
+            if (assets.length === 0 && notes.length === 0)
                 return {
                     assets,
-                    notes: ["none of Demon's Souls' files here: the maps need the unpacked disc's PS3_GAME/USRDIR/map folder, the pictures its chr and menu folders"],
+                    notes: ["none of Demon's Souls' files here: the maps need the unpacked disc's PS3_GAME/USRDIR/map folder, the pictures its chr and menu folders, the enemies its param folder"],
                 };
-            return { assets, notes: lists.flatMap(l => l.notes) };
+            return { assets, notes };
         },
         buildAsset(id: string, inputs: readonly InputFile[]): AssetOutput[] {
+            if (id === ENEMIES_ASSET) return buildEnemies(inputs);
             const picture = PICTURE_ASSETS.find(a => a.id === id);
             if (picture) return buildPictures(picture, inputs);
             const block = DES_BLOCKS.find(b => `${MAP}${b.id}` === id);

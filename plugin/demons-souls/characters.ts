@@ -16,6 +16,7 @@ import {
     TRANSFORM_BYTES,
 } from './addresses.js';
 import { isBoss } from './bosses.js';
+import { findKind, MEETABLE, metFlag } from './enemies.js';
 import { personHere, type DesPersonHere } from './people.js';
 import { partOf, worldOf } from './places.js';
 
@@ -141,11 +142,26 @@ function peopleAlive(world: number, characters: readonly DesCharacter[]): Array<
     });
 }
 
+const isNear = (stand: DesStand, player: DesStand): boolean =>
+    Math.hypot(stand.x - player.x, stand.z - player.z) <= MEET_RANGE && Math.abs(stand.y - player.y) <= MEET_HEIGHT;
+
 /** The people the player stands near enough to have met, by their id. */
 export function peopleNear(world: number, characters: readonly DesCharacter[], player: DesStand): string[] {
     return peopleAlive(world, characters)
-        .filter(({ at: { stand } }) => Math.hypot(stand.x - player.x, stand.z - player.z) <= MEET_RANGE && Math.abs(stand.y - player.y) <= MEET_HEIGHT)
+        .filter(({ at }) => isNear(at.stand, player))
         .map(({ who }) => who.id);
+}
+
+/** The kinds of enemy the player has met, by their flag: a living one as near as a person has to be, or any hurt within the Map's
+ * reach, which an arrow meets first. */
+export function kindsMet(characters: readonly DesCharacter[], player: DesStand): string[] {
+    return characters.flatMap(c => {
+        const kind = findKind(c.param);
+        if (!kind || !MEETABLE.includes(kind)) return [];
+        const { x, y, z } = c.stand;
+        const struck = c.hp < c.hpMax && Math.hypot(x - player.x, y - player.y, z - player.z) <= ENEMY_RANGE;
+        return struck || (c.hp > 0 && isNear(c.stand, player)) ? [metFlag(kind)] : [];
+    });
 }
 
 /** What the state says of them: the people met, and the enemies near. No name of anyone not met is in it. Only

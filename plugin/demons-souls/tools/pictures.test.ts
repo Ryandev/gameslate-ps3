@@ -7,9 +7,9 @@ import { board, colour, fakeChr, fakeFlver, fakeScreen, fakeTpf, flat, type Fake
 import { fakeBlock, fakeBnd, inputFile, slab } from '../fixtures/fake-disc.js';
 import { DES_BOSSES, DES_MANUAL } from '../manual.js';
 import { DES_PEOPLE_NAMES } from '../people.js';
-import { DEMON_PICTURES, demonModels, FACE_PICTURES, PERSON_PICTURES } from '../ref-pictures.js';
+import { DEMON_PICTURES, demonModels, enemyPictureId, FACE_PICTURES, PERSON_PICTURES } from '../ref-pictures.js';
 import manifest from '../../manifest.json' with { type: 'json' };
-import { blockFile, desExtractor, PICTURE_ASSETS } from './assets.js';
+import { blockFile, desExtractor, ENEMY_FILES, PICTURE_ASSETS } from './assets.js';
 import { listBnd, readMsb } from './files.js';
 import { readModel } from './flver.js';
 import { demonStill, FACE_SIDE, figuresOf, modelFile, screenFile } from './pictures.js';
@@ -240,7 +240,11 @@ describe('DES-30, DES-31: what the build makes', () => {
             const { assets, notes } = desExtractor().listAssets(inputs, 'folder');
             expect(notes).toEqual([]);
             expect(assets.map(a => a.label)).toEqual(DES_BOSSES.map((_, i) => `Ref pictures: demons, ${i + 1} of ${DES_BOSSES.length}`));
-            const outputs = assets.flatMap(a => desExtractor().buildAsset(a.id, inputs)).map(image);
+            const both = assets.map(a => desExtractor().buildAsset(a.id, inputs).map(image));
+            /* the same still twice: for its Ref page, and for the list of enemies (DES-40) */
+            expect(both.map(([, second]) => second?.id)).toEqual(DES_BOSSES.map(enemyPictureId));
+            for (const [icon, actor] of both) expect(actor).toEqual({ ...icon, id: actor?.id, purpose: 'actor' });
+            const outputs = both.flatMap(([icon]) => icon ?? []);
             expect(outputs.map(o => o.id)).toEqual(section('demons').map(e => e.icon));
             outputs.forEach((o, i) => {
                 const boss = DES_BOSSES[i];
@@ -296,10 +300,12 @@ describe('DES-30, DES-31: what the build makes', () => {
         const [maps, ...folders] = manifest.games[0]?.inputs ?? [];
         /* the maps' folder is the one built from by itself; the others only add to it */
         expect(maps).not.toHaveProperty('partial');
-        const wanted = new Set(PICTURE_ASSETS.flatMap(a => a.files));
-        expect(folders.map(f => [f.partial, f.folders.every(x => /^~\/.*\/PS3_GAME\/USRDIR\/(chr|menu)$/.test(x))])).toEqual([[true, true], [true, true]]);
+        const wanted = new Set([...PICTURE_ASSETS.flatMap(a => a.files), ...ENEMY_FILES]);
+        expect(folders.map(f => [f.partial, f.folders.every(x => /^~\/.*\/PS3_GAME\/USRDIR\/(chr|menu|param)$/.test(x))])).toEqual([[true, true], [true, true], [true, true]]);
         expect(folders.flatMap(f => f.files).sort()).toEqual([...wanted].sort());
         expect(folders[0]?.files.every(f => f.endsWith('.chrbnd')) && folders[0]?.folders.every(f => f.endsWith('/chr'))).toBe(true);
+        expect(folders[2]?.files).toEqual([...ENEMY_FILES]);
+        expect(folders[2]?.folders.every(f => f.endsWith('/param'))).toBe(true);
         expect(folders[1]?.files.every(f => f.endsWith('.tpf')) && folders[1]?.folders.every(f => f.endsWith('/menu'))).toBe(true);
     });
 });
