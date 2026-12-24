@@ -39,6 +39,9 @@ import {
     TRANSFORM,
     TRANSFORM_BYTES,
     WEAPON_SLOTS,
+    WORLD_FLAGS,
+    WORLD_FLAGS_BYTES,
+    WORLD_FLAGS_STRIDE,
 } from '../addresses.js';
 
 /** Someone in the world: an enemy in play, alive, at the player's default place, but for what a test sets. */
@@ -84,6 +87,8 @@ export interface FakeDes {
     armour?: readonly [number, number, number, number];
     /** the event flags set (every other one clear) */
     eventFlags?: readonly number[];
+    /** the flags set in another world's own bank: [the world, the flag] */
+    worldFlags?: ReadonlyArray<readonly [number, number]>;
     /** leaves the event flags unmapped */
     noEventFlags?: boolean;
     /** where the character stands: x, y (up), z, and its turn in radians */
@@ -208,6 +213,11 @@ export function fakeDesGuest(f: FakeDes = {}): FakeGuest {
     setWord(mem, FLAGS + FLAGS_AREA, f.area ?? DEFAULT_AREA);
     if (!f.noEventFlags) for (let i = 0; i < FLAGS_BYTES; i++) mem.set(FLAGS + i, 0);
     for (const n of f.eventFlags ?? []) mem.set(FLAGS + (n >> 3), (mem.get(FLAGS + (n >> 3)) ?? 0) | (1 << (n & 7)));
+    for (let i = 0; i < WORLD_FLAGS_BYTES; i++) mem.set(FLAGS + WORLD_FLAGS + i, 0);
+    for (const [world, n] of f.worldFlags ?? []) {
+        const at = FLAGS + WORLD_FLAGS + (world - 1) * WORLD_FLAGS_STRIDE + (n >> 3);
+        mem.set(at, (mem.get(at) ?? 0) | (1 << (n & 7)));
+    }
     setWord(mem, PGD_ROOT, PGD_HOLDER);
     setWord(mem, PGD_HOLDER + PGD_ROOT_OFFSET, PGD_AT);
     const [hp, hpMax] = f.hp ?? [480, 520];

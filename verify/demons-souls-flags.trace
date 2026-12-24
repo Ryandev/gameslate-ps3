@@ -1,0 +1,9 @@
+# Every world's own event flags as well as the ones in play (ds-seq.sh "trace"): the banks follow the flags, one a world.
+area   [[[0x019AD72C]-0x8000]]+0x3AD0:u32x1
+chr    [0x01B3D960]+0x1BC:u32x1
+xf     [[[[0x01B3D960]+0x1BC]+0x20]+0x10]:f32x8
+bars   [[0x01B3D960]+0x1BC]+0x3C4:s32x6
+remo   [0x01B3A50C]:u32x32
+flags  [[[0x019AD72C]-0x8000]]:hexx2128
+banks  [[[0x019AD72C]-0x8000]]+0x850:hexx3200
+banks2 [[[0x019AD72C]-0x8000]]+0x291C:hexx4096

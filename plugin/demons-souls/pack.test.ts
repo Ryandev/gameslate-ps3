@@ -63,7 +63,8 @@ describe('the README', () => {
         expect(item(/^\*\*Some edges on the Map/)).toMatch(/isn't a promise that an edge is safe[\s\S]*\(untested/);
         expect(item(/^\*\*Every stat at 99/)).toMatch(/not tracked/);
         expect(item(/^\*\*Enemies in Ref/)).toMatch(/untested in play[\s\S]*Black phantoms/);
-        expect(items).toHaveLength(21);
+        expect(item(/^\*\*A demon's fight begun/)).toMatch(/untested but for Phalanx's/);
+        expect(items).toHaveLength(22);
     });
 });
 

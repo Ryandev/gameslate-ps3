@@ -100,6 +100,10 @@ addresses are leads from them, each confirmed on the game's own screen (Verifica
   demon's flag in the handler that clears the block, and the shared script's count of demons
   beaten reads the same sixteen (read on the gaming PC, 2026-12-22; the flag numbers only, in
   `addresses.ts`, no script text). The manual names fifteen of them, so those are read.
+- A demon's fight begun: event flags in the same manager, by the numbers the parts' scripts set (`fights.ts`; `scripts.test.ts` checks them with `DES_SCRIPTS` set). Numbers 0 to 3,199 are the world in play's own; every world's are
+  in banks of 0x190 bytes, one a world, straight after the flags at 0x850 (Soulbrandt's `des_seamless_game.cpp`, `kBank1`; dslv03, dslv04). At the opening scene: Tower Knight, Penetrator, Flamelurker, Fool's Idol, Old Monk, Old Hero, Storm King,
+  Leechmonger, Maiden Astraea. With the long health bar: Armor Spider, Dirty Colossus, Adjudicator. At the fog: Phalanx, Maneater, Dragon God.
+- The worlds been to: flags 8,084 to 8,088, one a world, which every part's script of that world sets as it loads (`reach.ts`; ccds1 went to Stonefang Tunnel and has its flag and the palace's, ccds2 in the Tutorial none).
 - The treasures taken: event flags in the same manager, each numbered as the thing the treasure lies on is in the part's `.msb`
   (10,240 up in each world; the Tutorial's from 14,000).
 - The archstones: the objects `o0301` (where the player arrives) and `o0300` (where a demon fell, numbered 1975 up by part) in the part's `.msb`. Each part's script
@@ -229,14 +233,14 @@ Backstory (the Old One and the fog), The Story So Far (the opening from the star
 each other world once its first demon is beaten), Characters (the Nexus's first residents from
 the start; Blacksmith Ed, Sage Freke and Saint Urbain once their world's part opens), How to Play
 (the PS3 controls three sources agree on, souls and bloodstains, body and soul form, the Nexus,
-World and Character Tendency) and Demons (each once beaten). Each demon beaten is read live from
+World and Character Tendency) and Demons (each once its fight has begun). Each demon beaten is read live from
 the flag its death sets (untested past Phalanx: Caveats); the text is written for the PS3
 original, not the 2020 remake. People are told without their fates, and no part tells the ending.
 Each demon and six of the eight people have a picture (Builds), seen only once the entry is named.
 
 After it, once built, Ref lists the Enemies: sixteen demons, then the other kinds the disc's map files place, each with its health, its souls, what does nothing to it, where it is met and, for the
 fifteen demons Ref tells of, a line on how to beat it. An enemy is named once the player has come within eight metres of one or hurt one this play, or has beaten the demon of a part it lives in; one of the
-fifteen once it is beaten. The rest are a count.
+fifteen once its fight has begun, as in Demons, and from then on the Map calls it by its name. The rest are a count.
 
 ### Feature checks
 
@@ -262,10 +266,10 @@ fifteen once it is beaten. The rest are a count.
 | Treasures, and those taken | the Map's Treasures pins | read live; untested but for two (Caveats) |
 | Doors, fog gates, levers, lifts and ladders, and those opened | the Map's Doors, Fog Gates, Levers and Lifts & Ladders pins | placed from the disc; opened read live; untested but for one gate and one fog (Caveats) |
 | People met, where they stand | the Map, a dot each ("NPCs" in its options); the AI | read live; four seen (Caveats) |
-| Enemies near, where they stand and face | the Map, a dot each ("Enemies" in its options); the AI, how to call them only | read live |
-| The enemies: health, souls, where each is met, how to beat a demon | Ref, Enemies, once built from the disc (cog) | from the disc's own tables; met read live (untested: Caveats) |
+| Enemies near, where they stand and face, a boss by its name once its fight has begun | the Map, a dot each ("Enemies" in its options); the AI, how to call them only | read live |
+| The enemies: health, souls, where each is met, how to beat a demon | Ref, Enemies, once built from the disc (cog) | from the disc's own tables; met, and a demon's fight begun, read live (untested but for Phalanx's: Caveats) |
 | Maps of the twenty parts, with levels | Map, once built from the disc (cog) | checked against the screen in nine of them; the rest untested there (Caveats) |
-| The manual: Backstory, The Story So Far, Characters, How to Play, Demons | Ref | written; past the opening, each part, the people met in it and every demon open on a demon beaten, read live (untested past Phalanx) |
+| The manual: Backstory, The Story So Far, Characters, How to Play, Demons | Ref | written; past the opening, each part, and the people met in it open on a demon beaten (untested past Phalanx), a demon on its fight begun (untested but for Phalanx's: Caveats), read live |
 
 ## Caveats
 
@@ -311,11 +315,15 @@ What ships with a known gap, in a line or two each. [Limitations](#limitations) 
 - **Most people (untested):** runs saw the Maiden in Black, Stockpile Thomas, Blacksmith Boldwin, the Crestfallen Warrior and the Filthy Man where the game's list has them; the others' names are the disc's own tables' word, and no run has freed someone and seen them move.
 - **At the seam of two parts,** the next part's people and enemies don't show until the player is in it, nor does someone met count a
   wall between: near is near.
-- **Enemies' dots:** dragons and a few others of no side aren't shown, nor is what an enemy is. The health each has left, its full health and which are bosses are read, but
+- **Enemies' dots:** dragons and a few others of no side aren't shown, nor is what an enemy is, but for a boss's name. The health each has left, its full health and which are bosses are read, but
   not shown: the app's bars come with a later GameSlate.
 - **Enemies in Ref (untested in play):** the health is a first game's with the world tendency neutral; a whiter or blacker world changes it a little, and a second game a lot. Souls are the
   character table's. Black phantoms, which have more of both, aren't in the numbers. No run has watched a name open; which enemies the player has met is forgotten when the game or GameSlate restarts, but
   for the parts whose demon is beaten. One hurt within forty metres counts as met whoever hurt it, a dragon's fire too.
+- **A demon's fight begun (untested but for Phalanx's):** the others' flags are the scripts' word alone, and no run has watched a name open. The Old Monk and the Old Hero are named from their scene, which plays before the
+  player goes in. In someone else's world the flags may be that world's. The Fool's Idol stays "Enemy" on the Map, so the real one isn't given away. The game keeps it for the Tower Knight, Penetrator, Flamelurker, Adjudicator, Old Hero, Leechmonger and Maiden Astraea, and for the
+  Dragon God once the first ballista has struck. For Phalanx, Armor Spider, Dirty Colossus, Fool's Idol, Maneater, Old Monk, Storm King and the Dragon God before that, it takes the flag back as the part loads again: the name stays through a
+  death, and once the game or GameSlate restarts it waits for the fight again, or the demon beaten.
 - **A treasure too heavy to carry** is marked collected once its remains are examined, though the game leaves it on the ground: that is
   when the game sets its flag.
 - **Most item names (untested):** the item names come from a save editor's tables; the runs'
@@ -323,7 +331,7 @@ What ships with a known gap, in a line or two each. [Limitations](#limitations) 
   Mail Breaker, Kite Shield, Broadsword, Short Spear and Soldier's Shield).
 - **Items left in storage** (with Stockpile Thomas in the Nexus) aren't shown: the grids
   read what the player carries, not what's stored.
-- **Demons beaten (untested):** the Ref manual opens each part, person and demon on the flag the
+- **Demons beaten (untested):** the Ref manual opens each part and person, and a demon whose fight left no flag, on the flag the
   game's own scripts set at that demon's death, but a run has shown only Phalanx's beside the
   game's own screen; every other demon's flag is the scripts' word alone (checked against them by
   `scripts.test.ts` with `DES_SCRIPTS` set). Each run loaded one profile from power-on: loading a
@@ -717,6 +725,9 @@ What ships with a known gap, in a line or two each. [Limitations](#limitations) 
 - **dslv02 (2026-12-24)** (a save placed in Boletarian Palace's part 1, `1USER.DAT` `66fbe62e…`; `verify/demons-souls-enemies.seq` up to its first snapshot): the palace's whole list against its four map files, in their order. The word at
   +0x5C is the character table's row the files give, for each that has one. Of those, every one's full health is that row's, times the rate of the level its row names, times one
   factor for the whole world, a little under one (the save's palace is white), the three bosses' and both dragons' too; for the black phantoms, twice that. Health left equals full but for the few already dead. desb06 saw health left fall at a blow.
+- **dslv03, dslv04 (2026-12-24)** (two copies of the Apollo save set to Boletarian Palace's part 2, the second `83baf44e…` and `69488f91…`; `verify/demons-souls-flags.seq`, its flags four times a second): flag 110, Phalanx's fog passed,
+  which the game itself had set in that save, stands in the palace's bank and among the flags in play once in the palace; the Nexus's bank holds the 28 flags that were in play in the save, made in the Nexus. They were meant to stand at the
+  Tower Knight's fog, but the game took the part's own start (as des17), so neither met it: they say nothing of its flag.
 - Shipped from these (2026-12-23): **MP** (des08's spice; ds3's and ds6's Status screens), **the eight stats
   and the soul level** (des08's level bought; ds3, ds6), **where the player stands and faces** (des01, des06,
   des08, des11) and **cutscenes** (des01) and, in part, **loads** (des09, des11, des12; Caveats).

@@ -33,7 +33,8 @@ export const DES_EVIDENCE_GROUPS = [
      * equipment screen; only with `gear`, whose records tell what's carried */
     'worn',
     /* the demons beaten: each one's event flag (addresses.ts, DEMON_FLAG), set by the game's own
-     * scripts at its death; the Nexus archstone lists a world's places as its demons fall */
+     * scripts at its death; the Nexus archstone lists a world's places as its demons fall. With them, by flags of the
+     * same block and of the banks after it, whose fight has begun (fights.ts) and which worlds were visited (reach.ts) */
     'demons',
     /* each world's tendency, as the game has it in use: the archstones on the pause menu's World Tendency page */
     'world-tendency',

@@ -56,7 +56,7 @@ screen shipped as not tracked.
   the read left out), each later part waits for its Reveal: a "?" at "What's left, not what it
   is", left out at "Only what I've found".
 - **DES-12** Characters names the Nexus's first residents from the start, and each person met
-  later once the part they are first met in opens; Demons names each demon only once it is beaten;
+  later once the part they are first met in opens; Demons names each demon only once its fight has begun (DES-44);
   no entry shown names a person or demon not reached yet, at any step of a playthrough, whichever
   world the player takes on after the palace (the story parts are titled by their worlds' names,
   which the HUD and the opening name openly).
@@ -105,7 +105,7 @@ screen shipped as not tracked.
   lead's brief of 2026-12-23: "shown only once met or reached, gone when dead if the game records it"). Met is come near, once,
   since the save was loaded; nobody not met is named, on the Map or to the AI, nor shown as an enemy. (The Ref page's people follow DES-12.)
 - **DES-28** The Map shows the living enemies near the player where they stand, live, apart from the pins and with a switch of their
-  own, under one plain word (the same brief: "their own category that can be switched off, never crowding out the treasure pins"). One struck down is gone from it,
+  own, under one plain word but for a boss whose fight has begun (DES-45) (the same brief: "their own category that can be switched off, never crowding out the treasure pins"). One struck down is gone from it,
   a demon beaten too. While a world loads, neither people nor enemies are said to be there or not.
 - **DES-29** Every map hands the app its ground with its heights, so the ground is shaded relative to the player (the core's MAP-65 to
   MAP-92): their height a mid grey, higher lighter, lower darker. A level's heights hold its own ground and that of the levels below; the
@@ -113,7 +113,7 @@ screen shipped as not tracked.
   that can't shade shows DES-20's drawing, with a thin quiet rim round it. (the maintainer, 2026-12-23, of the same on Sonic Adventure's maps: "massively cleaner")
 - **DES-30** Ref shows a picture of each demon beside its name, a still of the demon's own model in a natural pose, all about one
   size (the maintainer, 2026-12-24: no graphics for "the characters, enemies"; the lead's brief: "one row per entry with a picture beside it"). It shows only once
-  the entry names the demon, so once beaten. The two demons Ref doesn't name have none.
+  the entry names the demon, so once its fight has begun (DES-44). The two demons Ref doesn't name have none.
 - **DES-31** Ref's people have a picture, cut from the loading screen that introduces them, seen only where the entry is
   named; the README names those the game has no such picture of. On the Map, the dot of a person met wears their face where a loading screen shows it.
 - **DES-32** The maps pin the ways through each part, where the disc places them, on the floor each is on: doors, gates and drawbridges, fog gates, levers and handles,
@@ -138,6 +138,13 @@ screen shipped as not tracked.
   with the world tendency neutral, and the list says so. The palace's last demon and the Nexus's are not in it, as in Ref (DES-10). (The maintainer, 2026-12-24, asked for an enemy list
   that can be filtered by bosses and area; the filter is the core's, gameslate#458.)
 - **DES-41** Each says where it is met, a line a world with its parts, as the disc's map files have it, checked against them.
-- **DES-42** An enemy is named once the player has come near one or hurt one since the save was loaded, or has beaten the demon of a part it lives in; a demon Ref tells of only once it is beaten, as there
-  (DES-12). The Vanguard, which Ref leaves out and the opening puts in the player's way, is named as an enemy is. Until then it is only counted.
+- **DES-42** An enemy is named once the player has come near one or hurt one since the save was loaded, or has beaten the demon of a part it lives in; a demon Ref tells of once its fight has begun,
+  as there (DES-44). The Vanguard, which Ref leaves out and the opening puts in the player's way, is named as an enemy is. Until then it is only counted.
 - **DES-43** Each of the fifteen demons has a line on how to beat it, in our own words, held by three sources, that names no enemy, person or place.
+- **DES-44** From the start of its fight a demon is named, with how to beat it, in Ref's Demons and in the list of enemies alike, and stays so after a death (the lead's brief of 2026-12-24, on the maintainer's
+  "more detail on the enemies, how to beat": by then the game has shown the demon, or let the player in to it). The app goes by the event flags the disc's own scripts set at the opening scene, at the long health bar, or at the fog. For the
+  demons whose flag the game keeps it also holds after a restart; the README names them, and the ones where it doesn't. Beaten stays its own mark.
+- **DES-45** On the Map and to the AI a boss is called by its name from the start of its fight, as the game's own bar calls it, and "Enemy" before; the Vanguard once met; the two demons Ref leaves out, never. The Fool's Idol
+  stays "Enemy" like its copies, and none is marked a boss: finding the real one is the fight.
+- **DES-46** The app knows which parts of the worlds the player has reached: the first part of a world from the flag the game keeps of having been there, a later one once the demon of the part before it is beaten. Nothing
+  shows it yet: it is for a filter of the enemies by area that names no part still ahead (gameslate#458).

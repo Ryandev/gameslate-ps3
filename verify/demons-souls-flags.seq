@@ -1,0 +1,20 @@
+# The event flags in play and every world's own in their banks, a moment after a save loads into a part: a save whose
+# world is set to that part (ds-place.mjs; the game takes the part's own start, whatever place it is given).
+wait 90              # the save list is read about 75 s in: a press during it left the title with no save (des02, des03)
+press Cross          # the auto-save notice: OK
+wait 35
+press Start          # skip the intro movie
+wait 10
+press Start          # the title's menu
+wait 8
+shot title-menu
+press Cross          # Load Game
+wait 4
+press Cross          # the server can't be reached: OK
+wait 4
+press Cross          # offline mode: OK
+wait 6
+trace demons-souls-flags.trace 4
+press Cross          # the first profile
+wait 16
+shot loaded

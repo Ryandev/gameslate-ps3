@@ -17,11 +17,11 @@ import { demonPictureId, PERSON_PICTURES, personPictureId } from './ref-pictures
  * the characters, how to play and the demons. The text is manual-text.ts; this file says when each
  * entry is safe to show.
  *
- * The opening, the Nexus and its first residents are told from the start. Every later part, the
- * people first met in it, and each demon wait on a demon beaten: the palace's part on its first
- * demon, each other world's part on that world's first. The source reads each demon beaten from
- * the event flag its death sets (addresses.ts, DEMON_FLAG); with that read off (the title, or the
- * `demons` group left out) each such entry reads unknown, a "?" with a Reveal. Its picture (ref-pictures.ts) waits with
+ * The opening, the Nexus and its first residents are told from the start. Every later part
+ * and the people first met in it wait on a demon beaten: the palace's part on its first demon, each
+ * other world's part on that world's first; and each demon waits on its own fight begun. The source reads each demon beaten from
+ * the event flag its death sets (addresses.ts, DEMON_FLAG), and its fight begun from another (fights.ts); with those
+ * reads off (the title, or the `demons` group left out) each such entry reads unknown, a "?" with a Reveal. Its picture (ref-pictures.ts) waits with
  * it: the app draws none on a "?".
  */
 
@@ -48,6 +48,11 @@ export const DES_BOSSES: readonly DesBoss[] = [
 /** The flag a demon beaten sets in the state (source.ts reads it from the game's event flags). */
 export const beatenFlag = (boss: DesBoss) => `beaten-${boss}`;
 const beaten = (boss: DesBoss): Condition => ({ flag: beatenFlag(boss) });
+
+/** The flag a demon's fight begun sets in the state (source.ts reads it, fights.ts says from what). */
+export const foughtFlag = (boss: DesBoss) => `met-${boss}`;
+/** When a demon may be named, here and in the list of enemies alike: the game has shown it, or let the player in to it. */
+export const demonNamed = (boss: DesBoss): Condition => ({ any: [{ flag: foughtFlag(boss) }, beaten(boss)] });
 
 /** The story's parts, in the order the sources tell them (each stands alone: the four worlds past
  * the palace's first demon open in any order). */
@@ -94,7 +99,7 @@ function bossEntry(boss: DesBoss): ReferenceEntry {
         where: t.where,
         ...(t.notes ? { notes: [...t.notes] } : {}),
         icon: demonPictureId(boss),
-        revealWhen: beaten(boss),
+        revealWhen: demonNamed(boss),
     };
 }
 
@@ -133,7 +138,7 @@ export function manualSections(): ReferenceSection[] {
                 ...(h.notes ? { notes: [...h.notes] } : {}),
             })),
         },
-        { id: 'demons', title: 'Demons', intro: 'Each is named once it is beaten.', entries: DES_BOSSES.map(bossEntry) },
+        { id: 'demons', title: 'Demons', intro: 'Each is named once its fight has begun.', entries: DES_BOSSES.map(bossEntry) },
     ];
 }
 

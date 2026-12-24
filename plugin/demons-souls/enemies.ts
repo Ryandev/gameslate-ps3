@@ -1,7 +1,7 @@
 import { actorLabelToSlug, type Condition } from '@gameslate/sdk';
 import { PART_DEMON } from './archstones.js';
 import type { DesBoss } from './manual-text.js';
-import { beatenFlag } from './manual.js';
+import { beatenFlag, demonNamed, foughtFlag } from './manual.js';
 import { DES_BLOCKS } from './places.js';
 
 /*
@@ -38,21 +38,21 @@ const BOSSES: readonly DesKind[] = [
         boss: 'phalanx',
         rows: [500100],
         parts: [0x02000000],
-        tip: 'Bring fire: firebombs, or turpentine on your blade, burn the small ones off it. Keep moving round to the side they have left bare, and rest behind a pillar when the spears start flying.',
+        tip: 'The shield-bearers stuck to it are what hurts you. Fire kills them quickest, and so does a blow from behind, where no shield covers them. The pillars are the place to heal.',
     },
     {
         name: 'Tower Knight',
         boss: 'tower-knight',
         rows: [501000],
         parts: [0x02010000],
-        tip: 'Its back is its blind side, and its ankles are what you can reach there: enough cuts and it falls over, leaving the head open. Deal with the crossbowmen on the walls before you begin.',
+        tip: 'The head takes the most harm, but a sword cannot reach it until the giant is down. Once the crossbowmen on the walls are dead, you can work at its heels from behind until it drops.',
     },
     {
         name: 'Penetrator',
         boss: 'penetrator',
         rows: [502000],
         parts: [0x02020000],
-        tip: 'Its sword reaches a long way, but it is slow. Keep circling, roll clear of each swing and strike once or twice after it, or shoot from across the hall.',
+        tip: 'Its sword reaches a long way, but it is slow. Keep circling, roll clear of each swing and strike after it, or shoot from across the hall.',
     },
     {
         name: 'Armor Spider',
@@ -66,77 +66,77 @@ const BOSSES: readonly DesKind[] = [
         boss: 'flamelurker',
         rows: [405000],
         parts: [0x06010000],
-        tip: 'Magic hurts it most, and fire not at all. Give ground from each rush and answer with one blow, no more. Expect it to go wild near the end.',
+        tip: 'Hit back only when a charge or a burst of fire has gone past you, never into one. Spells serve you better than steel. Save your healing for the end, when it grows fiercer.',
     },
     {
         name: 'Dragon God',
         boss: 'dragon-god',
         rows: [605001],
         parts: [0x06020000],
-        tip: 'This is a puzzle more than a fight: two ballistae bring it down, and one blow to the chin ends it. Its fists only come for what its eyes find, so go from pillar to pillar and smash the rubble between them out of its sight.',
+        tip: 'Your own weapon counts for nothing until the two ballistae have knocked it flat; then go for the chin. Reaching them is the hard part: break the rubble while its eyes are turned away, since it punches at whatever it sees.',
     },
     {
         name: "Fool's Idol",
         boss: 'fools-idol',
         rows: [506000],
         parts: [0x04000000],
-        tip: 'Before going in, kill the prisoner who prays to it, or it will rise again. Its copies have a health bar over their heads and the real one has not. Keep to the pillars, away from the traps on the floor.',
+        tip: 'Marks on the floor hold you still, so fight from the pillars. When there are several of it, lock on to each: the one with no bar is real. It only stays dead if the prisoner praying for it, outside the hall, died first.',
     },
     {
         name: 'Maneater',
         boss: 'maneater',
         rows: [304000],
         parts: [0x04010000],
-        tip: 'Let the brazier in the middle take its blows, and cut off its tail. Hurt it fast: a second one joins before long.',
+        tip: 'Stay with the one you have hurt until it is dead, even when a second flies in, as it will once the first is low or has had long enough. The fire in the middle is cover from both, and the tail can be cut off.',
     },
     {
         name: 'Old Monk',
         boss: 'old-monk',
         rows: [],
         parts: [0x04020000],
-        tip: 'Someone is called to fight in its place, and online that can be another player. Dodge the homing bolts, step out of the way of a swing and strike back from behind.',
+        tip: 'You duel someone called up in its place, and online that can be another player, armed as they like. Keep out of reach, roll from whatever is cast at you, and strike when a swing misses.',
     },
     {
         name: 'Adjudicator',
         boss: 'adjudicator',
         rows: [504000],
         parts: [0x03010000],
-        tip: 'The bird riding on its head is what you have to kill. Archers and casters can reach it from the upper floors, wary of the tongue; with a blade, open up the old wound low on its body to make it drop its head to you.',
+        tip: 'While it stands, only an arrow or a spell reaches its weak spot, the bird on its crown. Make it fall and a sword will do: it goes over if you keep cutting the gash in its side. Upstairs watch for the tongue, on the ground for the cleaver.',
     },
     {
         name: 'Old Hero',
         boss: 'old-hero',
         rows: [602000],
         parts: [0x03020000],
-        tip: 'Take your time: walking makes no sound it can follow, while running and each blow of yours give you away. One or two hits from behind, then slip off until its rage passes.',
+        tip: 'Arrows and spells from well away are the safest way to hurt it. It has no eyes: moving gives you away, running most of all, and the Thief’s Ring hides a slow walk.',
     },
     {
         name: 'Storm King',
         boss: 'storm-king',
         rows: [503000],
         parts: [0x03030000],
-        tip: 'Your own weapon will hardly reach. A sword lying on this field does: its swing carries into the clouds, so claim it before anything else, and practise on the small rays. The broken hut is your roof between passes.',
+        tip: 'Stay by the ruined hut: its walls stop the barbs while the great ray flies over, and once it has gone past you can step out and hit it. Better still is the sword planted in the ground here, which cuts things in the air, the lesser rays included.',
     },
     {
         name: 'Leechmonger',
         boss: 'leechmonger',
         rows: [509000],
         parts: [0x05000000],
-        tip: 'Bring fire, and enough of it to outpace its healing. The high walkway you come in by is the place to throw or shoot from. Down below, a hit from its leeches weighs you down, so keep moving.',
+        tip: 'Nothing forces you down to it: from the walkway near the entrance a bow or a spell will do, as long as you hurt it quicker than it mends. If you do go down, put turpentine on your weapon and roll clear of the balls of leeches, which cling and slow you.',
     },
     {
         name: 'Dirty Colossus',
         boss: 'dirty-colossus',
         rows: [508000],
         parts: [0x05010000],
-        tip: 'Stay close to a lit torch: its flame clears off the biting flies. Fire is what the giant itself fears most, on your blade or thrown.',
+        tip: 'Its arms are slow, and a roll at the right time carries you past them; then use what burns, turpentine or firebombs.',
     },
     {
         name: 'Maiden Astraea',
         boss: 'maiden-astraea',
         rows: [604000],
         parts: [0x05020000],
-        tip: 'The danger is the knight on guard. You can shoot past him from the drop on the right of the path, or face him and strike just after a heavy swing.',
+        tip: 'Keep to the path: the swamp beside it brings plague. The knight who bars it hits very hard, so dodge first and answer second.',
     },
 ];
 
@@ -185,6 +185,9 @@ const OTHERS: readonly DesKind[] = [
     { name: 'Primeval Demon', rows: [511000, 511001, 511002, 511003, 511004], parts: [0x02020000, 0x03020000, 0x04010000, 0x05010000, 0x06000000] },
 ];
 
+/** The part whose own boss it is; elsewhere it is one enemy among others. */
+const VANGUARD_PART = 0x08010000;
+
 export const DES_KINDS: readonly DesKind[] = [...BOSSES, ...OTHERS];
 
 export const kindSlug = (kind: DesKind): string => actorLabelToSlug(kind.name);
@@ -194,19 +197,27 @@ const kindOfRow: ReadonlyMap<number, DesKind> = new Map(DES_KINDS.flatMap(k => [
 /** The kind a character's row (`DesCharacter.param`) is; none for people, dummies and the two left out. */
 export const findKind = (row: number): DesKind | undefined => kindOfRow.get(row);
 
-/** The flag that says one has been met since the save was loaded; the game itself keeps no such record. */
-export const metFlag = (kind: DesKind): string => `met-${kindSlug(kind)}`;
+/** The manual's demon a kind is, if it is one. */
+const demonOf = ({ boss }: DesKind): DesBoss | undefined => (boss === 'vanguard' ? undefined : boss);
 
-/** The kinds a play session can meet. A demon of the manual's isn't one: it is named once
- * beaten, as there (DES-14). The Vanguard is: the opening puts it in the player's way, and no flag read here says it fell. */
-export const MEETABLE: readonly DesKind[] = DES_KINDS.filter(k => k.boss === undefined || k.boss === 'vanguard');
+/** The flag that says one has been met: a demon of the manual's by its fight begun (fights.ts), any other since the
+ * save was loaded, as the game itself keeps no such record. */
+export const metFlag = (kind: DesKind): string => {
+    const demon = demonOf(kind);
+    return demon === undefined ? `met-${kindSlug(kind)}` : foughtFlag(demon);
+};
 
-/** When a kind is named: met, or the demon beaten of a part it is in, which can't be reached without walking that part. */
+/** The kinds met by coming near. A demon of the manual's isn't one: standing outside its fog may be near enough.
+ * The Vanguard is: the opening puts it in the player's way, and no flag read here says it fell. */
+export const MEETABLE: readonly DesKind[] = DES_KINDS.filter(k => demonOf(k) === undefined);
+
+/** When a kind is named: a demon as the manual names it, any other once met, or the demon beaten of a part it is in, which can't be reached without walking that part. */
 export function seenWhen(kind: DesKind): Condition {
-    if (kind.boss !== undefined && kind.boss !== 'vanguard') return { flag: beatenFlag(kind.boss) };
+    const demon = demonOf(kind);
+    if (demon !== undefined) return demonNamed(demon);
     const passed = kind.parts.flatMap(area => {
-        const demon = PART_DEMON.get(area);
-        return demon ? [{ flag: beatenFlag(demon) }] : [];
+        const passedBy = PART_DEMON.get(area);
+        return passedBy ? [{ flag: beatenFlag(passedBy) }] : [];
     });
     return { any: [{ flag: metFlag(kind) }, ...passed] };
 }
@@ -225,4 +236,12 @@ export function whereMet(kind: DesKind): string[] {
         if (last === undefined) return world;
         return parts.length === 1 ? `${world}, part ${last}` : `${world}, parts ${parts.slice(0, -1).join(', ')} and ${last}`;
     });
+}
+
+const kindOfDemon: ReadonlyMap<string, DesKind> = new Map(DES_KINDS.flatMap(k => (k.boss === undefined ? [] : [[k.boss, k]])));
+
+/** What a boss of a part is called, once it may be: the part's demon, or in the opening the Vanguard. None for the two left out. */
+export function bossNamed(part: number, met: ReadonlySet<string>): string | undefined {
+    const kind = kindOfDemon.get(PART_DEMON.get(part) ?? (part === VANGUARD_PART ? 'vanguard' : ''));
+    return kind && met.has(metFlag(kind)) ? kind.name : undefined;
 }

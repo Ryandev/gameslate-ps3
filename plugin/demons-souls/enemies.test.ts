@@ -8,7 +8,7 @@ import { DES_KINDS, ENEMIES_ASSET, findKind, kindSlug, MEETABLE, metFlag, seenWh
 import { fakeDesGuest, fakeDesMemory, type FakeCharacter, type FakeDes } from './fixtures/fake-des.js';
 import { fakeEffects, fakeNpcs, type FakeNpc } from './fixtures/fake-param.js';
 import { inputFile } from './fixtures/fake-disc.js';
-import { beatenFlag, DES_BOSSES, DES_MANUAL } from './manual.js';
+import { DES_BOSSES, DES_MANUAL } from './manual.js';
 import { desPack } from './pack.js';
 import { DES_BLOCKS } from './places.js';
 import { enemyPictureId } from './ref-pictures.js';
@@ -127,7 +127,7 @@ describe('DES-41: where each is met', () => {
     });
 });
 
-describe('DES-42: an enemy is named once met, a demon once beaten', () => {
+describe('DES-42: an enemy is named once met', () => {
     it.each<[string, FakeCharacter, boolean]>([
         ['one near', at(MEET_RANGE - 0.5), true],
         ['one across the yard', at(MEET_RANGE + 0.5), false],
@@ -147,7 +147,7 @@ describe('DES-42: an enemy is named once met, a demon once beaten', () => {
     it('meets only that kind', () => {
         const [state] = played({ characters: [at(2)] });
         expect(Object.keys(state?.flags ?? {}).filter(f => f.startsWith('met-') && state?.flags[f])).toEqual(['met-dregling']);
-        expect(Object.keys(state?.flags ?? {}).filter(f => f.startsWith('met-'))).toHaveLength(MEETABLE.length);
+        expect(Object.keys(state?.flags ?? {}).filter(f => f.startsWith('met-'))).toHaveLength(DES_KINDS.length);
     });
     it('names what lives in a part once its demon is beaten, in this play or one before', () => {
         /* Phalanx's flag */
@@ -161,14 +161,11 @@ describe('DES-42: an enemy is named once met, a demon once beaten', () => {
         const [state] = played({ characters: [at(2, { param: 500100, entity: 800 })] });
         expect(seen('Phalanx', state)).toBe('unmet');
         for (const boss of DES_BOSSES) expect(MEETABLE.some(k => k.boss === boss)).toBe(false);
-        expect(JSON.stringify(state)).not.toContain(metFlag(kind('Phalanx')));
+        expect(state?.flags[metFlag(kind('Phalanx'))]).toBe(false);
     });
     it('names the Vanguard as an enemy is: once met', () => {
         const near = played({ characters: [at(2, { param: 103000 })] })[0];
         expect([seen('Vanguard', near), seen('Vanguard', played({})[0])]).toEqual(['met', 'unmet']);
-    });
-    it('waits for a demon’s own flag', () => {
-        for (const k of DES_KINDS) if (k.boss !== undefined && k.boss !== 'vanguard') expect(seenWhen(k)).toEqual({ flag: beatenFlag(k.boss) });
     });
 });
 

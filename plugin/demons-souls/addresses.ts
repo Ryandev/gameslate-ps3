@@ -38,6 +38,16 @@ export const FLAGS_AREA = 0x3ad0;
 export const FLAGS_BYTES = 0x850;
 
 /*
+ * Every world's own flags 0 to 3199, a bank a world straight after the flags, in the order of the area words' top
+ * byte from 1: where a load leaves the old world's and finds the new one's (Soulbrandt's `des_seamless_game.cpp`,
+ * `kBank1`). The world in play's bank is as old as the load into it: its flags are the ones in play.
+ */
+export const WORLD_FLAGS = FLAGS_BYTES;
+export const WORLD_FLAG_COUNT = 3200;
+export const WORLD_FLAGS_STRIDE = WORLD_FLAG_COUNT / 8;
+export const WORLD_FLAGS_BYTES = 8 * WORLD_FLAGS_STRIDE;
+
+/*
  * The flag each demon's death sets, named by the game's own scripts on the disc: each block's area
  * script sets its demon's flag in the handler that clears the block, and the shared script's count
  * of demons beaten (`GetBossFlagCount`) reads these and the palace's last demon's (read on the

@@ -3,11 +3,13 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import type { DesBoss } from './manual-text.js';
-import { DEMON_FLAG } from './addresses.js';
+import { DEMON_FLAG, WORLD_FLAG_COUNT } from './addresses.js';
 import { PART_DEMON } from './archstones.js';
 import { PART_BOSSES } from './bosses.js';
+import { FIGHT_BEGUN } from './fights.js';
 import { loadPart } from './fixtures/lua-init.js';
-import { DES_BLOCKS } from './places.js';
+import { DES_BLOCKS, worldOf } from './places.js';
+import { WORLD_VISITED } from './reach.js';
 import { blockFile } from './tools/assets.js';
 import { FALSE_WALLS, PART_WAYS, type Opened, type Way } from './ways.js';
 
@@ -51,6 +53,37 @@ describe.runIf(SCRIPTS)("DES-39: the bosses against the disc's scripts", () => {
             return ids.length > 0 ? [[area, [...new Set(ids)]]] : [];
         });
         expect(found.sort()).toEqual([...PART_BOSSES].sort());
+    });
+});
+
+describe.runIf(SCRIPTS)("DES-44: a fight's flags against the disc's scripts", () => {
+    const code = (area: number) => script(blockFile(area)).replace(/--.*/g, '');
+    const each = [...PART_DEMON].flatMap(([area, boss]) => FIGHT_BEGUN[boss].flags.map(flag => ({ boss, area, flag })));
+    it.each(each)('$boss: its part’s script sets flag $flag in play, never as the part loads', ({ area, flag }) => {
+        expect(code(area)).toMatch(new RegExp(`SetEventFlag\\(\\s*${flag}\\s*,\\s*(1|true)\\s*\\)`));
+        for (const tendency of [false, true]) expect(loadPart(script(blockFile(area)), [], tendency).flags.has(flag)).toBe(false);
+    });
+    it.each(each)('$boss: no other part that shares flag $flag sets it', ({ area, flag }) => {
+        const sharing = DES_BLOCKS.filter(b => b.area !== area && (flag >= WORLD_FLAG_COUNT || worldOf(b.area) === worldOf(area)));
+        const setters = sharing.filter(b => new RegExp(`SetEventFlag\\(\\s*${flag}\\s*,\\s*(1|true)\\s*\\)`).test(code(b.area)));
+        expect(setters.map(b => blockFile(b.area))).toEqual([]);
+    });
+    it.each([...PART_DEMON])('part %i: a load takes back the flag of a fight not kept, and leaves one that is', (area, boss) => {
+        const { flags, kept } = FIGHT_BEGUN[boss];
+        const [first = 0, ...rest] = flags;
+        const after = loadPart(script(blockFile(area)), flags, false).flags;
+        expect(after.has(first)).toBe(kept);
+        for (const flag of rest) expect(after.has(flag)).toBe(true);
+    });
+});
+
+describe.runIf(SCRIPTS)("DES-46: the worlds been to against the disc's scripts", () => {
+    it('is set by every part of the world as it loads, and by no other', () => {
+        for (const { area } of DES_BLOCKS) {
+            const loaded = loadPart(script(blockFile(area)), [], false).flags;
+            const own = WORLD_VISITED.get(worldOf(area));
+            expect([...WORLD_VISITED.values()].filter(f => loaded.has(f)), blockFile(area)).toEqual(own === undefined ? [] : [own]);
+        }
     });
 });
 

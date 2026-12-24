@@ -29,6 +29,7 @@ import { DES_AMMO, DES_ARMOUR, DES_CONSUMABLES, DES_MATERIALS, DES_WEAPONS } fro
 import { DES_KEYS, DES_RINGS } from './items.js';
 import { DES_ALL_GROUPS, DES_EVIDENCE_GROUPS, DES_TRACKED, type DesEvidenceGroup } from './evidence.js';
 import { RINGS_WORN, wornState } from './worn.js';
+import { eventFlagSet } from './fights.js';
 import { FAKE_DES, fakeDesGuest, fakeDesMemory, type FakeDes } from './fixtures/fake-des.js';
 import {
     DES_EU_BUILD,
@@ -37,7 +38,6 @@ import {
     countCounter,
     desSource,
     desState,
-    eventFlagSet,
     readDesRaw,
     TENDENCY_WORLDS,
     tendencyLevel,

@@ -16,7 +16,7 @@ import {
     TRANSFORM_BYTES,
 } from './addresses.js';
 import { isBoss } from './bosses.js';
-import { findKind, MEETABLE, metFlag } from './enemies.js';
+import { bossNamed, findKind, MEETABLE, metFlag } from './enemies.js';
 import { personHere, type DesPersonHere } from './people.js';
 import { partOf, worldOf } from './places.js';
 
@@ -165,7 +165,8 @@ export function kindsMet(characters: readonly DesCharacter[], player: DesStand):
 }
 
 /** What the state says of them: the people met, and the enemies near. No name of anyone not met is in it. Only
- * those of the part `place` (an area word) names: each part has a map of its own, and the rest aren't on it. */
+ * those of the part `place` (an area word) names: each part has a map of its own, and the rest aren't on it.
+ * An enemy is "Enemy"; only a boss whose fight has begun has the name its health bar shows. */
 export function actorsOf(
     place: number,
     listed: readonly DesCharacter[],
@@ -189,6 +190,6 @@ export function actorsOf(
                     !personHere(world, c.entity) &&
                     Math.hypot(c.stand.x - player.x, c.stand.y - player.y, c.stand.z - player.z) <= ENEMY_RANGE,
             )
-            .map(c => ({ id: `enemy-${c.index}`, label: 'Enemy', ...at(c.stand) })),
+            .map(c => ({ id: `enemy-${c.index}`, label: (isBoss(world, c.part, c.entity) ? bossNamed(place, met) : undefined) ?? 'Enemy', ...at(c.stand) })),
     };
 }

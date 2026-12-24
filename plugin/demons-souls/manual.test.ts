@@ -219,7 +219,7 @@ describe('DES-12: characters and demons are named once the story reaches them', 
         }
     });
 
-    it('DES-12, DES-14: names each demon only once it is beaten, as a "?" before', () => {
+    it('DES-12, DES-14: names each demon beaten, and none that is neither fought nor beaten: a "?"', () => {
         for (const boss of DES_BOSSES) {
             const e = section('demons').entries.find(x => x.id === bossEntryId(boss));
             if (!e) throw new Error(`no entry for ${boss}`);

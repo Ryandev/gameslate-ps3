@@ -28,6 +28,9 @@ export const PART_BOSSES: ReadonlyMap<number, readonly number[]> = new Map([
     [0x08010000, [300]],
 ]);
 
-/** Whether the character `entity` of a world's part is a boss. */
+/** The Fool's Idol's part. Copies of it stand about in its fight and finding the real one is the fight, so there none is told from the others. */
+const COPIED_BOSS_PART = 0x04000000;
+
+/** Whether the character `entity` of a world's part is a boss the player may be told is one. */
 export const isBoss = (world: number, part: number, entity: number): boolean =>
-    [...PART_BOSSES].some(([area, ids]) => worldOf(area) === world && partOf(area) === part && ids.includes(entity));
+    [...PART_BOSSES].some(([area, ids]) => area !== COPIED_BOSS_PART && worldOf(area) === world && partOf(area) === part && ids.includes(entity));

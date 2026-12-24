@@ -36,16 +36,20 @@ import {
     TRANSFORM,
     TRANSFORM_BYTES,
     WEAPON_SLOTS,
+    WORLD_FLAGS,
+    WORLD_FLAGS_BYTES,
 } from './addresses.js';
 import { actorsOf, followCharacters, kindsMet, peopleNear, type DesCharacter, type DesStand } from './characters.js';
 import { MEETABLE, metFlag } from './enemies.js';
 import { DES_TRACKED, type DesEvidenceGroup } from './evidence.js';
+import { eventFlagSet, fightsBegun } from './fights.js';
 import { DES_AMMO, DES_ARMOUR, DES_CONSUMABLES, DES_MATERIALS, DES_WEAPONS, type DesGear } from './gear.js';
 import { DES_KEYS, DES_RINGS, type DesItem } from './items.js';
 import { nextLevelCost } from './level-cost.js';
+import { visitedFlags } from './reach.js';
 import { treasureFlags } from './treasures.js';
 import { wayFlags } from './ways.js';
-import { DES_BOSSES, beatenFlag } from './manual.js';
+import { DES_BOSSES, beatenFlag, foughtFlag } from './manual.js';
 import { DES_MENUS, areaToPlace, worldOf } from './places.js';
 import { ARMOUR_WORN, HANDS, RINGS_WORN, wornState, type DesWorn } from './worn.js';
 
@@ -95,6 +99,8 @@ export type DesRaw =
           /** the block the player stands in, null while the game has none (a load) */
           readonly block: number | null;
           readonly eventFlags: Bytes;
+          /** each world's own flags, as the last load left them (WORLD_FLAGS_BYTES) */
+          readonly worldFlags: Bytes;
           readonly pgd: Bytes;
           readonly carried: DesCarried;
           readonly tendency: Bytes | null;
@@ -311,6 +317,8 @@ export function readDesRaw(memory: GameMemory, tracked: ReadonlySet<DesEvidenceG
         if (area === AREA_NONE) return { kind: 'title' };
         const eventFlags = memory.read(BigInt(manager), FLAGS_BYTES) ?? miss('the event flags', manager);
         if (eventFlags === null) return null;
+        const worldFlags = memory.read(BigInt(manager + WORLD_FLAGS), WORLD_FLAGS_BYTES) ?? miss("the worlds' own flags", manager + WORLD_FLAGS);
+        if (worldFlags === null) return null;
         const data = readPgd(memory, miss);
         if (data === null) return null;
         const { pgd, carried, root } = data;
@@ -323,7 +331,7 @@ export function readDesRaw(memory: GameMemory, tracked: ReadonlySet<DesEvidenceG
         /* the area changed under the reads: a load, whose character may already be the next world's */
         const moved = wordAt(memory, manager + FLAGS_AREA, 'the area word', miss) !== area;
         const world = moved ? { stand: null, characters: null, cutscene: null } : { stand, characters, cutscene };
-        return { kind: 'play', area, block, eventFlags, pgd, carried, tendency, ...world };
+        return { kind: 'play', area, block, eventFlags, worldFlags, pgd, carried, tendency, ...world };
     };
     /* a page not mapped yet must not pass for a pointer the game cleared (a load) */
     let missed = false;
@@ -545,11 +553,6 @@ function carriedState(carried: DesCarried, tracked: ReadonlySet<DesEvidenceGroup
     };
 }
 
-/** Whether event flag `n` is set: bit (n & 7) of byte (n >> 3). */
-export function eventFlagSet(flags: Bytes, n: number): boolean {
-    return ((flags.readUInt8(n >> 3) >> (n & 7)) & 1) === 1;
-}
-
 /* each demon the manual names: beaten or not, from the flag its death sets */
 function demonFlags(flags: Bytes): Record<string, boolean> {
     return Object.fromEntries(DES_BOSSES.map(boss => [beatenFlag(boss), eventFlagSet(flags, DEMON_FLAG[boss])]));
@@ -565,17 +568,23 @@ function playPhase(raw: Extract<DesRaw, { kind: 'play' }>, tracked: ReadonlySet<
 
 const NOBODY: ReadonlySet<string> = new Set();
 
-/** Who is met at this read: people by their id, kinds of enemy by their flag. */
+/** Who is met at this read: people by their id, demons and kinds of enemy by their flag. The flags are
+ * swapped on a load, so none counts while the next world's may not be there yet. */
 export function metNow(raw: DesRaw): string[] {
-    if (raw.kind !== 'play' || !raw.stand || !raw.characters || raw.cutscene === null) return [];
-    return [...peopleNear(worldOf(raw.area), raw.characters, raw.stand), ...kindsMet(raw.characters, raw.stand)];
+    if (raw.kind !== 'play' || !raw.stand || raw.cutscene === null) return [];
+    const fought = fightsBegun(raw).map(foughtFlag);
+    if (!raw.characters) return fought;
+    return [...fought, ...peopleNear(worldOf(raw.area), raw.characters, raw.stand), ...kindsMet(raw.characters, raw.stand)];
 }
 
 /* each kind of enemy: met since the save was loaded, or not yet */
 const kindFlags = (met: ReadonlySet<string>): Record<string, boolean> => Object.fromEntries(MEETABLE.map(kind => [metFlag(kind), met.has(metFlag(kind))]));
 
+/* each demon's fight: begun, by the game's flags now or since the save was loaded, or not yet */
+const foughtFlags = (met: ReadonlySet<string>): Record<string, boolean> => Object.fromEntries(DES_BOSSES.map(boss => [foughtFlag(boss), met.has(foughtFlag(boss))]));
+
 /** The state for one read: the groups `tracked` leaves out aren't in it (unknown, not 0). `met` is who the
- * player has met so far, the only people it names, and the kinds of enemy (metNow). */
+ * player has met so far, the only people it names, the demons fought and the kinds of enemy (metNow). */
 export function desState(
     raw: DesRaw,
     asOf: number,
@@ -600,7 +609,7 @@ export function desState(
     const { counters: counts, inventory, inventoryUnread } = carried;
     const flags = {
         ...carried.flags,
-        ...(tracked.has('demons') ? demonFlags(raw.eventFlags) : {}),
+        ...(tracked.has('demons') ? { ...demonFlags(raw.eventFlags), ...foughtFlags(met), ...visitedFlags(raw.eventFlags) } : {}),
         ...(tracked.has('characters') ? kindFlags(met) : {}),
     };
     const c = {
