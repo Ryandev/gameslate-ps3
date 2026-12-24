@@ -53,6 +53,9 @@ const catalogue: Catalogue = {
     counters: [
         { id: 'souls', label: 'Souls' },
         { id: 'soulLevel', label: 'Soul Level' },
+        /* none once every stat is at its most: no level is left to buy */
+        { id: 'expToNext', label: 'Souls to next level', amount: true },
+        { id: 'expStep', label: 'Next level costs', amount: true },
         { id: 'hp', label: 'HP', role: 'health', max: 'hpMax' },
         { id: 'hpMax', label: 'Max HP' },
         { id: 'mp', label: 'MP', role: 'magic', max: 'mpMax' },
@@ -77,14 +80,15 @@ const catalogue: Catalogue = {
     counterRow: [
         { kind: 'count', counter: 'soulLevel', label: 'Soul Level' },
         { kind: 'count', counter: 'souls', label: 'Souls' },
+        { kind: 'count', counter: 'expToNext', label: 'Souls to next level' },
     ],
     inventoryLayouts: [
         {
             kind: 'counters',
             id: 'character',
             title: 'Character',
-            /* the soul level and the souls head the page (counterRow) */
-            counters: ['hp', 'mp', 'stamina'],
+            /* the soul level, the souls and what is still to find for the next level head the page (counterRow) */
+            counters: ['hp', 'mp', 'stamina', 'expStep'],
         },
         {
             kind: 'counters',
@@ -141,6 +145,13 @@ function worldTendencies(c: Readonly<Record<string, number>>): string[] {
     return read.length > 0 ? [`World Tendency: ${read.join(', ')}`] : [];
 }
 
+/* how far off the next level is, once the state has it */
+function nextLevel(c: Readonly<Record<string, number>>): string[] {
+    const [left, cost] = [c['expToNext'], c['expStep']];
+    if (left === undefined || cost === undefined) return [];
+    return [`The next soul level costs ${cost} souls${left > 0 ? `, ${left} more than held` : ', already held'}`];
+}
+
 /** Where the player is, for the AI: the place, then what the state holds. */
 function describeState(state: GameState): string[] {
     const c = state.counters ?? {};
@@ -153,6 +164,7 @@ function describeState(state: GameState): string[] {
         ...(state.phase === 'loading' ? ['Another area is loading'] : []),
         ...(c['soulLevel'] !== undefined ? [`Soul level ${c['soulLevel']}`] : []),
         ...(c['souls'] !== undefined ? [`${c['souls']} souls`] : []),
+        ...nextLevel(c),
         ...(c['hp'] !== undefined && c['hpMax'] !== undefined ? [`${c['hp']}/${c['hpMax']} HP`] : []),
         ...worldTendencies(c),
         ...gearWorn(state),

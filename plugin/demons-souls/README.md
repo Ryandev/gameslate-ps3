@@ -31,7 +31,7 @@ map:
     customNotes: true
     wayfinding: false
 panels:
-  vitals: [hp, hpMax, souls, soulLevel, mp, mpMax, stamina, staminaMax]
+  vitals: [hp, hpMax, souls, soulLevel, expToNext, expStep, mp, mpMax, stamina, staminaMax]
   inventory:
     items: partial
     equipment: true
@@ -119,6 +119,8 @@ addresses are leads from them, each confirmed on the game's own screen (Verifica
   are Soulbrandt's leads; the rest was found by laying the list beside the map files (Verification, desb01 to desb06). Which id is who
   (`people.ts`) is the map files' own, and the names of the rows they point at in `npcparam.param`; `characters.test.ts` checks the
   ids, not the names, with `DES_MAP` set.
+- What the next soul level costs: the game's own sum, not a table (`level-cost.ts`). The routine at 0x00227608 (a lead of Soulbrandt's,
+  in its European table) was read in run dslv01's snapshot: it takes the eight stats' sum after the raise, and its four numbers are row 200 of the disc's `calccorrectgraph.param`.
 - A cutscene: the four slots at +0x28, +0x40, +0x58 and +0x70 into `[0x01B3A50C]` (Soulbrandt's
   `kRemoMan`, European table).
 - Tendency (the character's is Untracked): the object at `[[0x01B4F21C] + 0x24]` (Soulbrandt's `des_respec.cpp`, `kQwc`). The
@@ -199,7 +201,8 @@ names only the world, so a part has a number, in the game's order: "Boletarian P
 ## Vitals, Inventory, Missions & Reference
 
 Read live: HP and its maximum (as the Status screen's "HP n/m" and the HUD's red bar), MP and its
-maximum (its "MP n/m"), the eight stats and the soul level (as it lists them), stamina and
+maximum (its "MP n/m"), the eight stats and the soul level (as it lists them), how many more souls the next
+level needs than are held (0 once there are enough) and what it costs in full (the level-up screen's "Souls Required"), stamina and
 its maximum (the Status screen's "Stamina" and the HUD's green bar) and the souls held (the
 HUD's count); what's carried, as the inventory screen's tabs list it: the consumables, the
 upgrade materials and the ammunition with how many of each, the key items, the weapons
@@ -214,7 +217,7 @@ Pure White, as the game's page of that name has it, all five from the start as t
 shades each archstone and names no level; the five words are for the bands the game's own table sets its events by. Whether a cutscene plays is read too. The place is the Nexus, the Tutorial or the world the HUD names
 (Boletarian Palace, Shrine of Storms, Tower of Latria, Valley of Defilement, Stonefang Tunnel),
 with the number of the part the player stands in (Map),
-and Menus at the title, its menus and the profile list. The AI is told the place, the souls, HP, what's in hand, the armour and the rings worn, and each world's tendency.
+and Menus at the title, its menus and the profile list. The AI is told the place, the souls, how far off the next level is, HP, what's in hand, the armour and the rings worn, and each world's tendency.
 
 Ref is a manual, as the game's printed one would be (`manual.ts`, its text in `manual-text.ts`):
 Backstory (the Old One and the fog), The Story So Far (the opening from the start; the palace and
@@ -234,6 +237,7 @@ Each demon and six of the eight people have a picture (Builds), seen only once t
 | Where the player is | the location, all tabs | read live |
 | HP | the Vitals strip, the Character counters | read live |
 | Souls | the top row | read live |
+| Souls to the next level, and its full cost | the top row ("Souls to next level"), the Character counters ("Next level costs"); the AI | worked out from the stats and souls read live, by the game's own sum |
 | Stamina | the Character counters | read live |
 | Rings carried | Inventory, the Rings grid (only the rings carried are drawn) | read live |
 | Key items carried | Inventory, the Key Items grid (only those carried) | read live |
@@ -271,6 +275,7 @@ What ships with a known gap, in a line or two each. [Limitations](#limitations) 
 - **Loading screens read as loading only in part:** the app says loading while the game has no
   character in the world, about half a second of a warp; the rest of the
   screen, and the load of a save, read as play (or as a cutscene, when one follows). Until the game has set up the inventory, it shows as empty.
+- **Every stat at 99:** there is no next level, so "Souls to next level" and "Next level costs" read as not tracked.
 - **The in-game menu** reads as play: the app can't tell it apart yet.
 - **Most maps (untested against the screen):** short walks were held against the game's screen in the Nexus, the three
   of the Tutorial, Boletarian Palace's part 1, Tower of Latria's part 3, Stonefang Tunnel's parts 1 and 3, the Valley of
@@ -691,6 +696,9 @@ What ships with a known gap, in a line or two each. [Limitations](#limitations) 
   - The death lowered the player's own copy of the Valley's tendency at once. The World Tendency page didn't change in the Valley; in the Nexus the copy
     in use had it too, and the page drew the Valley's stone darker, the others as before.
   - On all three loads the new world's event flags came in the same sample as its character (as in des18 and des19).
+- **dslv01 (2026-12-24)** (the Apollo save, `186919fb…` and `e2118849…` after an edit setting the eight stats to 10 each, HP, MP and stamina to a new character's
+  and 60,000 souls; `verify/demons-souls-level-costs.seq`): 23 levels bought from the Maiden in Black, one at a time, the screen's "Souls Required" and "Souls" pictured before each.
+  Every one of the 24 costs, levels 1 to 24, is the sum's, and the souls held fell by it each time. des08's two, past level 100, are the sum's too.
 - Shipped from these (2026-12-23): **MP** (des08's spice; ds3's and ds6's Status screens), **the eight stats
   and the soul level** (des08's level bought; ds3, ds6), **where the player stands and faces** (des01, des06,
   des08, des11) and **cutscenes** (des01) and, in part, **loads** (des09, des11, des12; Caveats).

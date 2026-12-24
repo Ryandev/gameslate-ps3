@@ -75,6 +75,8 @@ it(
             faith: 10,
             luck: 13,
             soulLevel: 13,
+            expStep: 1238,
+            expToNext: 1236,
             palaceTendency: -1,
             shrineTendency: 2,
             latriaTendency: 2,

@@ -129,3 +129,5 @@ screen shipped as not tracked.
   it, and an edge that can't be told stays a plain line. A part whose collision file is missing or can't be read still has its map, with plain lines (the lead's brief, 2026-12-24: "nobody can tell a wall from a
   deadly drop", "a wrong answer is worse than none: an edge you can't tell stays the plain light line").
 - **DES-37** A wall that isn't there is drawn as the wall the player sees, and nothing on the map says otherwise (the same brief: "an illusory wall or a shut secret way reads as the wall the player sees").
+- **DES-38** Beside the soul level, the Inventory says how many more souls the next level needs than the player holds, 0 once they hold enough, and with HP what that level costs in full, as the
+  game's own level-up screen asks; the AI is told both (the maintainer, 2026-12-24, asked of every game "how far off the next level is"). Once every stat is at its most there is no next level, and neither is given.

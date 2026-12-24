@@ -61,7 +61,8 @@ describe('the README', () => {
         expect(item(/^\*\*Enemies' dots/)).toMatch(/dragons/);
         expect(item(/^\*\*Shaded by height/)).toMatch(/lower ground can show/);
         expect(item(/^\*\*Some edges on the Map/)).toMatch(/isn't a promise that an edge is safe[\s\S]*\(untested/);
-        expect(items).toHaveLength(19);
+        expect(item(/^\*\*Every stat at 99/)).toMatch(/not tracked/);
+        expect(items).toHaveLength(20);
     });
 });
 
@@ -96,6 +97,13 @@ describe('describeState', () => {
             'Soul level 12',
             '830 souls',
             '300/410 HP',
+        ]));
+    it('DES-38: tells the AI how far off the next level is', () =>
+        expect(desPack.describeState?.(state('the-nexus', { soulLevel: 12, souls: 830, expStep: 1039, expToNext: 209 }))).toEqual([
+            'In The Nexus',
+            'Soul level 12',
+            '830 souls',
+            'The next soul level costs 1039 souls, 209 more than held',
         ]));
     it('names the Nexus once', () => expect(desPack.describeState?.(state('the-nexus'))).toEqual(['In The Nexus']));
     it('DES-02: names a world as the HUD writes it, once for the AI', () =>
@@ -282,8 +290,15 @@ describe('DES-08, DES-09: the gear grids', () => {
     it('DES-26: shows no counter twice: the soul level and the souls head the page', () => {
         const top = (desPack.catalogue.counterRow ?? []).flatMap(c => (c.kind === 'count' ? [c.counter] : []));
         const all = [...top, ...desPack.catalogue.inventoryLayouts.flatMap(l => (l.kind === 'counters' ? l.counters : []))];
-        expect(top).toEqual(['soulLevel', 'souls']);
+        expect(top).toEqual(['soulLevel', 'souls', 'expToNext']);
         expect(all.filter((id, i) => all.indexOf(id) !== i)).toEqual([]);
+    });
+
+    it('DES-38: says beside the soul level how many more souls the next takes, and with HP what it costs', () => {
+        const label = (id: string) => desPack.catalogue.counters.find(c => c.id === id)?.label;
+        expect((desPack.catalogue.counterRow ?? []).map(c => c.label)).toEqual(['Soul Level', 'Souls', 'Souls to next level']);
+        expect(cards('character', ownState())).toContain('Next level costs: 1660');
+        expect(label('expToNext')).toBe('Souls to next level');
     });
 
     it('DES-26: gives each of the eight stats its number, as a real read does', () => {
@@ -313,6 +328,7 @@ describe('DES-08, DES-09: the gear grids', () => {
             'In Tutorial, part 1',
             'Soul level 15',
             '4321 souls',
+            'The next soul level costs 1660 souls, already held',
             '480/520 HP',
             TENDENCY_LINE,
             "In hand: Soldier's Shield (Left Hand 1), Broadsword (Right Hand 1), Short Spear (Right Hand 2), Bolt (Bolts)",
@@ -325,18 +341,19 @@ describe('DES-08, DES-09: the gear grids', () => {
             desPack.describeState?.(
                 ownState({ weapons: [100300, 100300, 100300, 100300, NO_ITEM, NO_ITEM], armour: [101700, 201700, 301500, 401500] }),
             ),
-        ).toEqual(['In Tutorial, part 1', 'Soul level 15', '4321 souls', '480/520 HP', TENDENCY_LINE, 'Nothing in hand', 'No armour', 'Wearing no ring']));
+        ).toEqual(['In Tutorial, part 1', 'Soul level 15', '4321 souls', 'The next soul level costs 1660 souls, already held', '480/520 HP', TENDENCY_LINE, 'Nothing in hand', 'No armour', 'Wearing no ring']));
 
     it('names to the AI a worn weapon or armour the catalogue lacks by its id', () =>
         expect(
             desPack.describeState?.(ownState({ weapons: [21101, 100300, 100300, 100300, NO_ITEM, NO_ITEM], armour: [190000, 201700, 301500, 401500] })),
-        ).toEqual(['In Tutorial, part 1', 'Soul level 15', '4321 souls', '480/520 HP', TENDENCY_LINE, 'In hand: weapon #21101 (Left Hand 1)', 'Armour: armour #190000', 'Wearing no ring']));
+        ).toEqual(['In Tutorial, part 1', 'Soul level 15', '4321 souls', 'The next soul level costs 1660 souls, already held', '480/520 HP', TENDENCY_LINE, 'In hand: weapon #21101 (Left Hand 1)', 'Armour: armour #190000', 'Wearing no ring']));
 
     it('says nothing of the hands, the armour or the rings while the gear is not read', () =>
         expect(desPack.describeState?.(ownState({ pointers: [[FAKE_DES.PGD_AT + INVENTORY_RECORDS, 0]] }))).toEqual([
             'In Tutorial, part 1',
             'Soul level 15',
             '4321 souls',
+            'The next soul level costs 1660 souls, already held',
             '480/520 HP',
             TENDENCY_LINE,
         ]));

@@ -15,6 +15,7 @@ routes need. Screenshots a run writes here (`*.png`) are game-derived and git-ig
 | `demons-souls.trace` | What the runs from des01 on log ten times a second beside their screenshots (`trace demons-souls.trace 10` in a `.seq`): a label and a guest-address expression a line (`tools/ps3-headless/ds-expr.mjs`). |
 | `demons-souls-level.seq`, `-tendency.seq`, `-warp.seq`, `-scenes.seq` | The runs of 2026-12-23 (des01 to des12). All but `-scenes.seq` load a copy of the Apollo save edited with `tools/ps3-headless/ds-edit.mjs`: the game's README names each edit, with the files' sha1s before and after. |
 | `demons-souls-walks.seq` | The map runs of 2026-12-23 (from des13): a save placed in a part, then short walks ahead, left, back and right, a screenshot after each. |
+| `demons-souls-level-costs.seq` | The run of 2026-12-24 (dslv01): from the Nexus to the Maiden, then levels bought one at a time, the level-up screen pictured before each. |
 | `retroarch-pad.cfg` | Appended to RetroArch's config (`--appendconfig "${RETROARCH_PAD_CONFIG}"`): buttons arrive over UDP and the game keeps running unfocused, so no window needs the keyboard. | named in a route's emulator command |
 
 Set the variables in `.env.local` and export them before a run:

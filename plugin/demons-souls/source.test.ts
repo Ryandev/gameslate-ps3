@@ -349,9 +349,28 @@ describe('counters', () => {
             luck: 11,
             /* 95 - 80 */
             soulLevel: 15,
+            /* level 16's, which the souls held pay for */
+            expStep: 1660,
+            expToNext: 0,
             characterTendency: 0,
             ...Object.fromEntries(TENDENCY_WORLDS.map(w => [w.counter, 0])),
         }));
+
+    it.each([
+        ['none held', { souls: 0 }, 1660],
+        ['some held', { souls: 1000 }, 660],
+        ['one short', { souls: 1659 }, 1],
+        ['just enough', { souls: 1660 }, 0],
+        ['more than enough', { souls: 1661 }, 0],
+    ])('DES-38: with %s, says how many more souls the next level needs, never below 0', (_, f, left) =>
+        expect(decode(f).counters).toMatchObject({ expStep: 1660, expToNext: left }));
+
+    it('DES-38: has neither once every stat is at its most, the rest still read', () => {
+        const { counters } = decode({ souls: 12345, stats: [99, 99, 99, 99, 99, 99, 99, 99] });
+        expect(counters).toMatchObject({ soulLevel: 712, souls: 12345 });
+        expect(Object.keys(counters ?? {})).not.toEqual(expect.arrayContaining(['expStep']));
+        expect(Object.keys(counters ?? {})).not.toEqual(expect.arrayContaining(['expToNext']));
+    });
 
     /* a hacked save's values, past what play allows: shown as the game holds them */
     it.each([
@@ -387,11 +406,12 @@ describe('counters', () => {
         expect(decode(f).counters?.[counter]).toBe(value));
 
     const groupKeys: Record<DesEvidenceGroup, readonly string[]> = {
-        souls: ['souls'],
+        /* what is left to find needs both what a level costs and what is held */
+        souls: ['souls', 'expToNext'],
         hp: ['hp', 'hpMax'],
         mp: ['mp', 'mpMax'],
         stamina: ['stamina', 'staminaMax'],
-        stats: [...DES_STATS, 'soulLevel'],
+        stats: [...DES_STATS, 'soulLevel', 'expStep', 'expToNext'],
         inventory: [],
         equipment: ['worn-ring1'],
         /* what's in hand and worn is read only with what's carried */
@@ -440,7 +460,7 @@ describe('counters', () => {
             1,
         );
         expect(Object.keys(state.counters ?? {}).sort()).toEqual(
-            ['count-consumable-1000', 'hp', 'hpMax', 'mp', 'mpMax', 'soulLevel', 'souls', 'stamina', 'staminaMax', ...DES_STATS, ...TENDENCY_WORLDS.map(w => w.counter), 'worn-leftHand1', 'worn-ring1'].sort(),
+            ['count-consumable-1000', 'expStep', 'expToNext', 'hp', 'hpMax', 'mp', 'mpMax', 'soulLevel', 'souls', 'stamina', 'staminaMax', ...DES_STATS, ...TENDENCY_WORLDS.map(w => w.counter), 'worn-leftHand1', 'worn-ring1'].sort(),
         );
         expect(state.inventory?.sort()).toEqual(['cling-ring', 'consumable-1000', 'weapon-20203']);
         expect(wornSlots(state)).toEqual({ leftHand1: 20203, ring1: 113 });

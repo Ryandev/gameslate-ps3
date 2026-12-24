@@ -41,6 +41,7 @@ import { actorsOf, followCharacters, peopleNear, type DesCharacter, type DesStan
 import { DES_TRACKED, type DesEvidenceGroup } from './evidence.js';
 import { DES_AMMO, DES_ARMOUR, DES_CONSUMABLES, DES_MATERIALS, DES_WEAPONS, type DesGear } from './gear.js';
 import { DES_KEYS, DES_RINGS, type DesItem } from './items.js';
+import { nextLevelCost } from './level-cost.js';
 import { treasureFlags } from './treasures.js';
 import { wayFlags } from './ways.js';
 import { DES_BOSSES, beatenFlag } from './manual.js';
@@ -353,6 +354,8 @@ function statCounters(p: Bytes): Record<string, number> {
         sum += value;
     });
     out['soulLevel'] = sum - SOUL_LEVEL_BASE;
+    const cost = nextLevelCost(DES_STATS.map(stat => out[stat] ?? 0));
+    if (cost !== undefined) out['expStep'] = cost;
     return out;
 }
 
@@ -416,6 +419,8 @@ function counters(p: Bytes, tracked: ReadonlySet<DesEvidenceGroup>): Record<stri
     if (tracked.has('mp')) [out['mp'], out['mpMax']] = pool(p, PGD.mp, PGD.mpMax);
     if (tracked.has('stamina')) [out['stamina'], out['staminaMax']] = pool(p, PGD.stamina, PGD.staminaMax);
     if (tracked.has('stats')) Object.assign(out, statCounters(p));
+    const [cost, souls] = [out['expStep'], out['souls']];
+    if (cost !== undefined && souls !== undefined) out['expToNext'] = Math.max(0, cost - souls);
     return out;
 }
 
