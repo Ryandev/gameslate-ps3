@@ -197,12 +197,20 @@ function groupsFor(bands: readonly Triangle[][], shown: number): Group[] {
     return [...above, ...below, ...shades].filter(g => g.triangles.length > 0);
 }
 
-/** The ground as the app shades it: x and y in the drawing's units, heights in metres. The walkable floor
- * has no walls to hand over. */
-export const heightsOf = (f: Frame, ground: readonly Triangle[]): NonNullable<FloorplanDrawingOutput['heights']> => ({
-    data: encodeHeights({ triangles: ground.map(({ at }) => at.flatMap(([x, y, z]) => [f.scale * x + f.tx, f.ty - f.scale * z, y])), walls: [] }),
-    reach: HEIGHTS_REACH,
-});
+type Side = readonly [Vec3, Vec3];
+
+/** The ground as the app shades it: x and y in the drawing's units, heights in metres. Its open sides go as the walls, which
+ * the app draws as a light line where they are near the player's height (the core's MAP-69): where the ground they are on ends. */
+export function heightsOf(f: Frame, ground: readonly Triangle[], ends: readonly Side[]): NonNullable<FloorplanDrawingOutput['heights']> {
+    const onPage = ([x, , z]: Vec3): [number, number] => [f.scale * x + f.tx, f.ty - f.scale * z];
+    return {
+        data: encodeHeights({
+            triangles: ground.map(({ at }) => at.flatMap(p => [...onPage(p), p[1]])),
+            walls: ends.map(([a, b]) => [...onPage(a), ...onPage(b), Math.min(a[1], b[1]), Math.max(a[1], b[1])]),
+        }),
+        reach: HEIGHTS_REACH,
+    };
+}
 
 export interface BlockMap {
     readonly drawings: ReadonlyArray<{ id: string; drawing: FloorplanDrawingOutput }>;
@@ -309,7 +317,7 @@ export function blockMap(id: string, name: string, whole: readonly Triangle[], p
                 ...edgesOf(ground, SHADED_EDGE, SHADED_EDGE_WIDTH),
                 ...groupsFor(bands, shown).flatMap(layersFor).map((l): FloorplanLayer => ({ ...l, ground: true })),
             ],
-            heights: heightsOf(f, ground),
+            heights: heightsOf(f, ground, ground.flatMap(t => sides.get(t) ?? [])),
         };
     };
     const floorId = (i: number): string => `${id}.${i + 1}`;

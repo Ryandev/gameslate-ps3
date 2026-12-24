@@ -162,8 +162,10 @@ names only the world, so a part has a number, in the game's order: "Boletarian P
 - **Shaded by height:** the app shades the ground by its height relative to the player: theirs is always the same mid grey, higher ground is
   lighter and lower ground darker, and the map shifts as they climb. The levels below show as part of it; the ground
   above a level is only a thin outline, seen where no ground is drawn under it. Where ground lies over ground on one level, the one nearest the player's height shows. The build
-  hands over the walkable floor's own triangles (`heightsOf` in `tools/maps.ts`); the grey stops changing 30 metres away. A device that can't shade
+  hands over the walkable floor's own triangles, and their open sides (`heightsOf` in `tools/maps.ts`); the grey stops changing 30 metres away. A device that can't shade
   shows the drawing above instead. Maps built before this must be rebuilt from the cog.
+- **Edges:** where the ground near the player's height ends, at a wall or a drop, is a light line, and it moves with them as they climb: it tells the walk they are on from the
+  others. A device that can't shade has every edge of the level so.
 - **It shows the walkable floor, not the walls:** a table, a pillar or a wall is a gap in it, and the floor ends about half a
   metre short of a wall.
 - **Treasures:** a pin on each thing the disc places to be taken, on the level it lies on, labelled "Treasure" and no more: what
@@ -287,7 +289,7 @@ What ships with a known gap, in a line or two each. [Limitations](#limitations) 
 
 ## Limitations
 
-- **Not shown:** the map's walls; the doors of the Tower of Latria's seventy or so cells, which would bury the rest (those that need a key are pinned); a door that springs open on
+- **Not shown:** the walls themselves (the disc's own collision isn't read, so an edge doesn't say whether it is a wall or a drop); the doors of the Tower of Latria's seventy or so cells, which would bury the rest (those that need a key are pinned); a door that springs open on
   the player, a trapdoor, floor switches, collapsing bridges, a stair a jailer lets down and moving platforms, on purpose or as no place says where they stop; a ladder
   that is there in one world tendency only; whether the last demon's fog in Boletarian Palace's part 4 is gone (the app leaves that demon out); which key a door wants; the marks the game keeps on some of the floor
   (its doors, say): ground it closes off is drawn as floor; the demons' souls carried (no run found their
@@ -620,7 +622,7 @@ What ships with a known gap, in a line or two each. [Limitations](#limitations) 
   - The app itself (the core's daemon and web app, a copy, on the dev machine) found the disc's folder where the manifest names it, built all twenty, and drew
     the arrow on the level of the place it was given.
 - **The ways through (2026-12-24, no run made for it):** every event flag desb02 and des27 logged has flag 0 of the palace's own, the main gate's, and Phalanx's set. desb02's screen
-  shows that gate raised from the causeway, and des27's, from inside the hall, the way out of it open to the outside with no fog in it. The same save has 10, 50, 240, 241 and 242 set (two doors
+  shows that gate raised from the causeway, and des27's, from inside the hall, the way out of it open to the outside with no fog in it. In des27 the player also walks through the place of the hall's other fog. The same save has 10, 50, 240, 241 and 242 set (two doors
   and three fog gates it was past), none of them on a screen. The scripts' loads, run on every mix of each way's flags, leave each open exactly when its pin says so.
   The pins were looked at in the app at phone and iPad size on maps built from the disc, the palace's with desb02's flags.
 - **The treasures (2026-12-23), des18 and des19** (`verify/demons-souls-treasure-valley.seq`, every event flag read ten times a second):

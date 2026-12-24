@@ -103,13 +103,29 @@ describe('DES-29: the ground handed over with its heights', () => {
             const [u = NaN, v = NaN, y = NaN] = triangles.subarray(k * 3, k * 3 + 3);
             return [(u - tx) / sx, (v - ty) / sy, y].map(n => Math.round(n * 100) / 100).join();
         });
-        return { corners: [...new Set(corners)].sort(), triangles: corners.length / 3, walls: walls.length, reach: heights.reach };
+        return { corners: [...new Set(corners)].sort(), triangles: corners.length / 3, reach: heights.reach, walls: wallsOf(walls, affine) };
     };
+    /* each wall's ends and heights, back in the block's units */
+    const wallsOf = (walls: Float32Array, [sx, , tx, , sy, ty]: MapLayer['affine']) =>
+        Array.from({ length: walls.length / 6 }, (_, k) => {
+            const [u1 = NaN, v1 = NaN, u2 = NaN, v2 = NaN, low = NaN, high = NaN] = walls.subarray(k * 6, k * 6 + 6);
+            const ends = [[(u1 - tx) / sx, (v1 - ty) / sy], [(u2 - tx) / sx, (v2 - ty) / sy]].map(p => p.map(n => Math.round(n * 100) / 100).join());
+            return [...ends.sort(), low, high].join(' ');
+        }).sort();
     const cornersOf = (x0: number, z0: number, x1: number, z1: number, y: number) => [[x0, z0], [x1, z0], [x0, z1], [x1, z1]].map(([x, z]) => `${x},${z},${y}`);
     const HALL_CORNERS = cornersOf(0, 0, 40, 40, 0);
 
-    it('holds a floor’s own ground where the map draws it, and no walls', () =>
-        expect(handedOver(0)).toEqual({ corners: HALL_CORNERS.sort(), triangles: 2, walls: 0, reach: 30 }));
+    it('holds a floor’s own ground where the map draws it', () =>
+        expect(handedOver(0)).toMatchObject({ corners: HALL_CORNERS.sort(), triangles: 2, reach: 30 }));
+    it('DES-35: holds where that ground ends, as lines at its height, and not the ends of the ground above', () => {
+        expect(handedOver(0).walls).toEqual(['0,0 0,40 0 0', '0,0 40,0 0 0', '0,40 40,40 0 0', '40,0 40,40 0 0']);
+        expect(handedOver(1).walls.filter(w => w.endsWith(' 0 0'))).toEqual(handedOver(0).walls);
+        expect(handedOver(1).walls.filter(w => w.endsWith(' 12 12'))).toHaveLength(8);
+    });
+    it('DES-35: has a slope’s side from its lowest to its highest, and no line where ground goes on', () => {
+        const ramp = blockMap('x', 'x', floorOf(slab(0, 0, 10, 10, 0), slab(10, 0, 20, 10, 0, 3)));
+        expect(handedOver(0, ramp).walls).toEqual(['0,0 0,10 0 0', '0,0 10,0 0 0', '0,10 10,10 0 0', '10,0 20,0 0 3', '10,10 20,10 0 3', '20,0 20,10 3 3']);
+    });
     it('holds the floors below too, and never the ground above', () => {
         expect(handedOver(1).triangles).toBe(6);
         expect(handedOver(1).corners).toEqual([...HALL_CORNERS, ...cornersOf(0, 30, 40, 36, 12), ...cornersOf(50, 0, 60, 10, 12)].sort());

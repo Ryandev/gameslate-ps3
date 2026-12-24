@@ -123,3 +123,5 @@ screen shipped as not tracked.
   a world loads and at the title, are unknown, never open or shut. One the game keeps no lasting flag for, or none is proved, says nothing of its state
   (the same brief: "A wrong "opened" is worse than none").
 - **DES-34** A way's label says what the player sees there and never what is behind it: a demon's fog gate reads as every other (the same brief: "must not name what is behind it before the player has reached it").
+- **DES-35** Where the ground near the player's height ends, the shaded map has a light line (the core's MAP-69), and none where ground goes on or at the ends of the ground above
+  the level (the same brief: "Walls or edges on the Outline, if the collision or walking data gives them cleanly"; kept on before and after pictures at phone size).
