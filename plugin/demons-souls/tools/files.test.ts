@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { fakeBnd, fakeMsb, fakeNvm, MSB_SECTIONS, type FakeEvent, slab } from '../fixtures/fake-disc.js';
-import { readBnd, readFloor, readMsb, readNvm, readTreasures, type Vec3 } from './files.js';
+import { fakeBnd, fakeMsb, fakeNvm, MSB_SECTIONS, type FakeEvent, type FakeRegion, slab } from '../fixtures/fake-disc.js';
+import { readBnd, readFloor, readMsb, readNvm, readRegions, readTreasures, type Vec3 } from './files.js';
 
 const NO_ID = 0xffffffff;
 const floorOf = (msb: Uint8Array, files: ReadonlyArray<readonly [string, Uint8Array]>) => readFloor(msb, fakeBnd(files));
@@ -59,6 +59,16 @@ describe("DES-18: the disc's map files", () => {
         ['a part of a model not listed', () => readMsb(fakeMsb([{ model: 'n0', modelAt: 1 }])), /part of no model/],
         ['a block with no floor', () => floorOf(fakeMsb([{ model: 'n0', type: 0 }]), [['n0.nvm', mesh]]), /no walkable floor/],
     ])('refuses %s', (_, read, message) => expect(read).toThrow(message));
+});
+
+describe('DES-32: the regions a block has', () => {
+    const regions = (...list: FakeRegion[]) => readRegions(fakeMsb([{ model: 'n0' }], MSB_SECTIONS, [], list));
+    it('are known by their numbers, each where it is, those of one number together', () =>
+        expect([...regions({ id: 2_000, position: [1, 2, 3] }, { position: [9, 9, 9] }, { id: 2_001, position: [4, 5, 6] }, { id: 2_000, position: [7, 8, 9] })]).toEqual([
+            [2_000, [[1, 2, 3], [7, 8, 9]]],
+            [2_001, [[4, 5, 6]]],
+        ]));
+    it('refuse a block with no list of them', () => expect(() => readRegions(fakeMsb([{ model: 'n0' }]))).toThrow(/no regions/));
 });
 
 describe('DES-23: the treasures a block places', () => {

@@ -116,3 +116,10 @@ screen shipped as not tracked.
   the entry names the demon, so once beaten. The two demons Ref doesn't name have none.
 - **DES-31** Ref's people have a picture, cut from the loading screen that introduces them, seen only where the entry is
   named; the README names those the game has no such picture of. On the Map, the dot of a person met wears their face where a loading screen shows it.
+- **DES-32** The maps pin the ways through each part, where the disc places them, on the floor each is on: doors, gates and drawbridges, fog gates, levers and handles,
+  lifts and ladders, in four groups the player can switch off apart (the lead's brief, 2026-12-24: "Doors, fog gates, lifts, ladders and levers as pins"). A ladder between two levels has a pin at each end that says
+  which way it goes; one within a level, one pin. What springs on the player (a door in an ambush, a trapdoor) has none.
+- **DES-33** A way the player has opened, passed or pulled is marked so exactly when the disc's own script would leave it open on a load, from the event flag it reads. Another world's, and all of them while
+  a world loads and at the title, are unknown, never open or shut. One the game keeps no lasting flag for, or none is proved, says nothing of its state
+  (the same brief: "A wrong "opened" is worse than none").
+- **DES-34** A way's label says what the player sees there and never what is behind it: a demon's fog gate reads as every other (the same brief: "must not name what is behind it before the player has reached it").

@@ -53,12 +53,14 @@ describe('the README', () => {
         expect(item(/^\*\*Treasure pins/)).toMatch(/\(untested/);
         expect(item(/^\*\*A treasure too heavy/)).toMatch(/marked collected/);
         expect(item(/^\*\*Archstone pins/)).toMatch(/\(untested/);
+        expect(item(/^\*\*Ways through/)).toMatch(/\(untested/);
+        expect(item(/^\*\*Opened, but shut again/)).toMatch(/shuts again on each load/);
         expect(item(/^\*\*People met are forgotten/)).toMatch(/restarts/);
         expect(item(/^\*\*Most people/)).toMatch(/\(untested\)/);
         expect(item(/^\*\*At the seam of two parts/)).toMatch(/don't show/);
         expect(item(/^\*\*Enemies' dots/)).toMatch(/dragons/);
         expect(item(/^\*\*Shaded by height/)).toMatch(/lower ground can show/);
-        expect(items).toHaveLength(16);
+        expect(items).toHaveLength(18);
     });
 });
 
@@ -369,9 +371,13 @@ describe('DES-08, DES-09: the gear grids', () => {
         expect(unseen(line)).toBe(false);
     });
 
-    it('DES-23, DES-25: shows the treasures and the archstones until the player hides them', () =>
+    it('DES-23, DES-25, DES-32: shows the treasures, the archstones and the ways through until the player hides them', () =>
         expect(desPack.catalogue.pinCategories).toEqual([
             { id: 'treasures', label: 'Treasures', shownByDefault: true, icon: 'bonus', doneWord: 'Collected' },
             { id: 'archstones', label: 'Archstones', shownByDefault: true, icon: 'exit' },
+            { id: 'doors', label: 'Doors', shownByDefault: true, icon: 'door' },
+            { id: 'fog-gates', label: 'Fog Gates', shownByDefault: true, icon: 'powerup' },
+            { id: 'levers', label: 'Levers', shownByDefault: true, icon: 'switch', doneWord: 'Activated' },
+            { id: 'climbs', label: 'Lifts & Ladders', shownByDefault: true, icon: 'ammo' },
         ]));
 });

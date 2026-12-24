@@ -52,8 +52,8 @@ describe('DES-24: a treasure taken', () => {
     });
     it('has its set declared by the pack for each world a map draws', () => {
         const worlds = DES_BLOCKS.filter((b, i) => DES_BLOCKS.findIndex(o => o.area >>> 24 === b.area >>> 24) === i);
-        const named = worlds.map(b => Object.keys(decode(b.area, []).flagSets ?? {}));
+        const named = worlds.map(b => Object.keys(decode(b.area, [], without('ways')).flagSets ?? {}));
         expect(new Set(named.flat())).toEqual(new Set(TREASURE_SETS));
-        expect(desPack.catalogue.flagSets).toEqual(TREASURE_SETS);
+        expect(desPack.catalogue.flagSets).toEqual(expect.arrayContaining([...TREASURE_SETS]));
     });
 });

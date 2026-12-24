@@ -42,6 +42,7 @@ import { DES_TRACKED, type DesEvidenceGroup } from './evidence.js';
 import { DES_AMMO, DES_ARMOUR, DES_CONSUMABLES, DES_MATERIALS, DES_WEAPONS, type DesGear } from './gear.js';
 import { DES_KEYS, DES_RINGS, type DesItem } from './items.js';
 import { treasureFlags } from './treasures.js';
+import { wayFlags } from './ways.js';
 import { DES_BOSSES, beatenFlag } from './manual.js';
 import { DES_MENUS, areaToPlace, worldOf } from './places.js';
 import { ARMOUR_WORN, HANDS, RINGS_WORN, wornState, type DesWorn } from './worn.js';
@@ -594,6 +595,10 @@ export function desState(
         ...counts,
     };
     const loading = raw.stand === null || raw.cutscene === null;
+    const sets = {
+        ...(tracked.has('treasures') && !loading ? treasureFlags(raw.area, raw.eventFlags) : {}),
+        ...(tracked.has('ways') && !loading ? wayFlags(raw.area, raw.eventFlags) : {}),
+    };
     return {
         phase: playPhase(raw, tracked),
         provenance,
@@ -603,7 +608,7 @@ export function desState(
         ...(raw.stand && raw.characters && raw.block !== null && !loading ? actorsOf(raw.block, raw.characters, raw.stand, met, bearingOf) : {}),
         ...(Object.keys(c).length > 0 ? { counters: c } : {}),
         /* swapped on a load: not read while the next world's may not be there yet */
-        ...(tracked.has('treasures') && !loading ? { flagSets: treasureFlags(raw.area, raw.eventFlags) } : {}),
+        ...(Object.keys(sets).length > 0 ? { flagSets: sets } : {}),
         ...(inventory ? { inventory } : {}),
         ...(inventoryUnread ? { inventoryUnread } : {}),
         objectives: {},

@@ -2,11 +2,12 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { isValidAssetOutput, worldToMapPoint, type AssetOutput, type InputFile } from '@gameslate/sdk';
 import { describe, expect, it } from 'vitest';
-import { fakeBlock, inputFile, slab, type FakeMesh } from '../fixtures/fake-disc.js';
+import { fakeBlock, fakeBnd, fakeMsb, fakeNvm, fakeWays, inputFile, MSB_SECTIONS, slab, WAY_AT, type FakeMesh } from '../fixtures/fake-disc.js';
 import { DES_BLOCKS, type DesBlock } from '../places.js';
 import { blockFile, desExtractor, drawnFloor } from './assets.js';
 import { PART_DEMON } from '../archstones.js';
 import { isTreasureFlag } from '../treasures.js';
+import { PART_WAYS } from '../ways.js';
 import { PART_NAVMESH, readFloor, readMsb, readTreasures, type Triangle } from './files.js';
 import { bounds, cutFloors } from './floors.js';
 import { VIEW_H, VIEW_W } from './maps.js';
@@ -18,7 +19,7 @@ const locationOf = (outputs: readonly AssetOutput[]) => outputs.flatMap(o => (o.
 /* a block of one mesh and things to take on it, 5 m into it, one parked on a dummy and one no one can take */
 const withTreasure = (block: DesBlock, id: number) =>
     fakeBlock(blockFile(block.area), [FLOOR], [
-        { model: 'n0' }, { model: 'body', type: 1, position: [5, 0, 5], id }, { model: 'body', type: 9, position: [900, 0, 900], id: 10_999 }, { model: 'body', type: 1, position: [6, 0, 6], id: 1_500 },
+        { model: 'n0' }, { model: 'body', type: 1, position: [5, 0, 5], id }, { model: 'body', type: 9, position: [900, 0, 900], id: 10_999 }, { model: 'body', type: 1, position: [6, 0, 6], id: 1_600 },
     ], [{ part: 1 }, { part: 2 }, { part: 3 }]);
 const treasuresOf = (outputs: readonly AssetOutput[]) =>
     locationOf(outputs).flatMap(o => (o.location.map?.layers ?? []).flatMap(l => l.landmarks.filter(p => p.category === 'treasures')));
@@ -48,6 +49,39 @@ describe('DES-25: the archstones on each map', () => {
         expect(built(block)[0]).not.toHaveProperty('hiddenWhen');
     });
     it.each(DES_BLOCKS.filter(b => unnamed.includes(b.id)))('$id: none', block => expect(built(block)).toEqual([]));
+});
+
+const WAY_CATEGORIES = ['doors', 'fog-gates', 'levers', 'climbs'];
+const waysOf = (outputs: readonly AssetOutput[]) =>
+    locationOf(outputs).flatMap(o => (o.location.map?.layers ?? []).flatMap(l => l.landmarks.filter(p => WAY_CATEGORIES.includes(p.category ?? ''))));
+
+describe('DES-32: the ways on each map', () => {
+    it.each(DES_BLOCKS)('$id has each of its own, where the disc places it', block => {
+        const pins = waysOf(desExtractor().buildAsset(`map.${block.id}`, fakeBlock(blockFile(block.area), [FLOOR])));
+        const { ways, ladders } = PART_WAYS.get(block.area) ?? { ways: [], ladders: [] };
+        /* a ladder here starts and ends on the one level */
+        expect(pins.map(p => p.label)).toEqual([...ways.map(w => w.label), ...ladders.map(() => 'Ladder')]);
+        for (const p of pins) expect(p.world).toEqual(WAY_AT);
+        expect(new Set(pins.map(p => p.id)).size).toBe(pins.length);
+        for (const p of pins) expect(p.id).toContain(block.area.toString(16));
+        /* DES-33: a state only where the table has one */
+        expect(pins.map(p => p.collectedBy !== undefined)).toEqual([...ways.map(w => w.opened !== undefined), ...ladders.map(() => false)]);
+    });
+    it('is refused where the disc lacks one, or has it twice', () => {
+        const block = DES_BLOCKS.find(b => b.area === 0x02000000);
+        if (!block) throw new Error('no block');
+        const name = blockFile(block.area);
+        const { parts, regions } = fakeWays(name);
+        const build = (p: typeof parts, r: typeof regions) =>
+            desExtractor().buildAsset(`map.${block.id}`, [
+                inputFile(`mapstudio/${name}.msb`, fakeMsb([{ model: 'n0' }, ...p], MSB_SECTIONS, [], r)),
+                inputFile(`${name}/${name}.nvmbnd`, fakeBnd([['n0.nvm', fakeNvm(FLOOR)]])),
+            ]);
+        expect(() => build(parts, regions)).not.toThrow();
+        expect(() => build(parts.slice(1), regions)).toThrow(/object 1000 is placed 0 times/);
+        expect(() => build([...parts, ...parts.slice(0, 1)], regions)).toThrow(/object 1000 is placed 2 times/);
+        expect(() => build(parts, regions.slice(1))).toThrow(/region 2026 is placed 0 times/);
+    });
 });
 
 describe('DES-18: maps built from the player’s disc', () => {
@@ -170,6 +204,15 @@ describe.runIf(DES_MAP)('DES-18, DES-19: the maps of the disc', () => {
         expect(arrivals.sort()).toEqual(['Boletarian Palace, part 1', 'Shrine of Storms, part 1', 'Stonefang Tunnel, part 1', 'Valley of Defilement, part 1']);
         /* a waypoint is kept by the id alone, so two parts' stones never share one */
         expect(new Set(ids).size).toBe(ids.length);
+    }, 300_000);
+    it('DES-32: finds every way of the table on the disc, by the ground drawn', () => {
+        for (const b of DES_BLOCKS) {
+            const pins = waysOf(desExtractor().buildAsset(`map.${b.id}`, fromDisc(b)));
+            const { ways, ladders } = PART_WAYS.get(b.area) ?? { ways: [], ladders: [] };
+            expect(pins.length, b.id).toBeGreaterThanOrEqual(ways.length + ladders.length);
+            const corners = drawnFloor(b, floorOf(b)).flatMap(t => t.at);
+            for (const { id, world } of pins) expect(Math.min(...corners.map(c => Math.hypot(...c.map((v, i) => v - (world[i] ?? NaN))))), id).toBeLessThan(12);
+        }
     }, 300_000);
     it('has ground over ground on a level only in the parts the README names', () => {
         const some = DES_BLOCKS.filter(b => cutFloors(drawnFloor(b, floorOf(b))).unparted > 0.025);

@@ -2,7 +2,7 @@ import { MapLayerSchema, decodeHeights, floorplanToSvg, isValidAssetOutput, sele
 import { describe, expect, it } from 'vitest';
 import { fakeBnd, fakeMsb, fakeNvm, slab, type FakeMesh } from '../fixtures/fake-disc.js';
 import { readFloor } from './files.js';
-import { ABOVE_SHADE, BELOW_SHADES, FLOOR_EDGE, FLOOR_SHADES, OTHER_EDGE, SHADED_EDGE, VIEW_H, VIEW_W, blockMap, frameOf, openSides, outline, treasurePin } from './maps.js';
+import { ABOVE_SHADE, BELOW_SHADES, FLOOR_EDGE, FLOOR_SHADES, OTHER_EDGE, SHADED_EDGE, VIEW_H, VIEW_W, blockMap, frameOf, openSides, outline, treasurePin, wayPin } from './maps.js';
 
 const floorOf = (...meshes: FakeMesh[]) =>
     readFloor(fakeMsb(meshes.map((_, i) => ({ model: `n${i}` }))), fakeBnd(meshes.map((m, i) => [`n${i}.nvm`, fakeNvm(m)])));
@@ -194,6 +194,32 @@ describe('the outline and the edges', () => {
         expect(sides(slab(0, 0, 10, 10, 5), slab(10, 0, 50, 10, 0, 30)).some(([a, b]) => a[0] === 10 && b[0] === 10 && a[1] === 5)).toBe(true));
     it('draws none at a step between pieces', () => expect(open(slab(0, 0, 10, 10, 0), slab(10, 0, 20, 10, 0.5))).toBe(6));
     it('draws one at a drop between pieces', () => expect(open(slab(0, 0, 10, 10, 0), slab(10, 0, 20, 10, 5))).toBe(8));
+});
+
+describe('DES-32: the pins of the ways through', () => {
+    const built = (ladders: Parameters<typeof blockMap>[4]) =>
+        blockMap('test-place', 'Test Place', floorOf(HALL, WALK, TOWER), [], ladders).layers.map(l => l.landmarks.filter(p => p.kind !== 'calibration'));
+    it('a ladder between levels has a pin at each end, each saying which way it goes', () =>
+        expect(built([{ id: 'way-r1', top: [20, 12, 33], bottom: [20, 0, 33] }])).toEqual([
+            [{ id: 'way-r1-bottom', label: 'Ladder Up', kind: 'poi', category: 'climbs', world: [20, 0, 33] }],
+            [{ id: 'way-r1-top', label: 'Ladder Down', kind: 'poi', category: 'climbs', world: [20, 12, 33] }],
+        ]));
+    it('one within a level has one pin, where it starts up', () =>
+        expect(built([{ id: 'way-r1', top: [20, 3, 33], bottom: [20, 0, 33] }])).toEqual([
+            [{ id: 'way-r1', label: 'Ladder', kind: 'poi', category: 'climbs', world: [20, 0, 33] }],
+            [],
+        ]));
+    it('has both its ends inside the drawing', () => {
+        const { layers } = blockMap('test-place', 'Test Place', floorOf(HALL, WALK, TOWER), [], [{ id: 'l', top: [150, 12, 20], bottom: [-90, 0, 20] }]);
+        const us = layers.flatMap(l => l.landmarks.filter(p => p.category === 'climbs').map(({ world: [x, y, z] }) => worldToMapPoint(l, at(x, y, z)).u));
+        expect(us).toHaveLength(2);
+        for (const u of us) expect(Math.abs(u - VIEW_W / 2)).toBeLessThan(VIEW_W / 2 - 50);
+    });
+    it('DES-33: one the game keeps no flag for says nothing of its state', () => {
+        const way = { id: 'w', kind: 'doors', label: 'Door' } as const;
+        expect(wayPin(way, [1, 0, 1])).toEqual({ id: 'w', kind: 'poi', label: 'Door', category: 'doors', world: [1, 0, 1] });
+        expect(wayPin({ ...way, opened: { flag: 'x' } }, [1, 0, 1]).collectedBy).toEqual({ flag: 'x' });
+    });
 });
 
 describe('DES-23: the treasure pins', () => {

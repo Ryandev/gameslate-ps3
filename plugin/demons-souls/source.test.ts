@@ -403,6 +403,7 @@ describe('counters', () => {
         position: [],
         scenes: [],
         treasures: [],
+        ways: [],
         /* no counters: characters.test.ts holds what it leaves out */
         characters: [],
     };
@@ -424,7 +425,7 @@ describe('counters', () => {
 
     it('ships souls, the pools, the stats, what is carried and worn, the demons beaten, the position, the scenes, the treasures taken, the people and enemies and the worlds’ tendencies, the groups the README records evidence for', () => {
         expect([...DES_TRACKED].sort()).toEqual([
-            'characters', 'demons', 'equipment', 'gear', 'hp', 'inventory', 'mp', 'position', 'scenes', 'souls', 'stamina', 'stats', 'treasures', 'world-tendency', 'worn',
+            'characters', 'demons', 'equipment', 'gear', 'hp', 'inventory', 'mp', 'position', 'scenes', 'souls', 'stamina', 'stats', 'treasures', 'ways', 'world-tendency', 'worn',
         ]);
         const state = desState(
             readDesRaw(

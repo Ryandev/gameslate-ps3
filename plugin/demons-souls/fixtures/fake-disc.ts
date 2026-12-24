@@ -1,5 +1,6 @@
 import type { InputFile } from '@gameslate/sdk';
 import type { Vec3 } from '../tools/files.js';
+import { PART_WAYS } from '../ways.js';
 
 /*
  * A hand-made disc in the layouts tools/files.ts reads: every shape, name and place here is a test's
@@ -29,6 +30,12 @@ export interface FakeEvent {
     readonly type?: number;
     /** the part it lies on, by its place in the list; -1 for none */
     readonly part: number;
+}
+
+export interface FakeRegion {
+    /** its number; -1, none, by default */
+    readonly id?: number;
+    readonly position: Vec3;
 }
 
 /** A level rectangle from (x0, z0) to (x1, z1); `y1` is the height at its far x. */
@@ -116,6 +123,7 @@ export function fakeMsb(
     parts: readonly FakePart[],
     [modelSection, eventSection, partSection]: readonly [string, string, string] = MSB_SECTIONS,
     events: readonly FakeEvent[] = [],
+    regions?: readonly FakeRegion[],
 ): Uint8Array {
     const w = new Writer();
     const models = [...new Set(parts.map(p => p.model))];
@@ -145,6 +153,15 @@ export function fakeMsb(
         w.word(e + data, 0);
         w.word(e + data + 4, event.part);
     });
+    if (regions)
+        section('POINT_PARAM_ST', regions.length, false, (i, e) => {
+            const region = regions[i];
+            if (!region) return;
+            region.position.forEach((v, k) => w.word(e + 0x10 + 4 * k, v, true));
+            const data = 0x40 + 4 * i;
+            w.word(e + 0x34, data);
+            w.word(e + data, region.id ?? -1);
+        });
     section(partSection, parts.length, true, (i, e) => {
         const part = parts[i];
         if (!part) return;
@@ -167,11 +184,25 @@ export const inputFile = (name: string, data: Uint8Array): InputFile => ({
     read: (offset, length) => data.slice(offset, offset + length),
 });
 
+/** What a block's ways stand on or in, all at one spot: a block without them is no disc's. */
+export const WAY_AT: Vec3 = [1, 0, 1];
+export function fakeWays(block: string): { parts: FakePart[]; regions: FakeRegion[] } {
+    const area = parseInt([...block.matchAll(/\d\d/g)].map(([n]) => Number(n).toString(16).padStart(2, '0')).join(''), 16);
+    const { ways, ladders } = PART_WAYS.get(area) ?? { ways: [], ladders: [] };
+    const spots = ways.map(w => w.at);
+    const ids = [...spots.flatMap(s => ('region' in s ? [s.region] : [])), ...ladders.flatMap(l => [l.top, l.bottom])];
+    return {
+        parts: spots.flatMap(s => ('object' in s ? [{ model: 'way', type: 1, id: s.object, position: WAY_AT }] : [])),
+        regions: ids.map(id => ({ id, position: WAY_AT })),
+    };
+}
+
 /** A block's two files, one part a mesh. */
 export function fakeBlock(block: string, meshes: readonly FakeMesh[], parts?: readonly FakePart[], events?: readonly FakeEvent[]): InputFile[] {
     const name = (i: number): string => `n${i}`;
+    const ways = fakeWays(block);
     return [
-        inputFile(`mapstudio/${block}.msb`, fakeMsb(parts ?? meshes.map((_, i) => ({ model: name(i) })), MSB_SECTIONS, events)),
+        inputFile(`mapstudio/${block}.msb`, fakeMsb([...(parts ?? meshes.map((_, i) => ({ model: name(i) }))), ...ways.parts], MSB_SECTIONS, events, ways.regions)),
         inputFile(`${block}/${block}.nvmbnd`, fakeBnd(meshes.map((m, i) => [`N:\\map\\${name(i).toUpperCase()}.nvm`, fakeNvm(m)]))),
     ];
 }

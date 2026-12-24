@@ -135,10 +135,13 @@ const PART = { type: 4, model: 0xc, position: 0x14, rotation: 0x20, scale: 0x2c 
 const MODELS = 'model_param_st';
 const PARTS = 'parts_param_st';
 const EVENTS = 'event_param_st';
+const POINTS = 'point_param_st';
 /* a treasure's own data hangs off its event: the part it lies on; a part's off the part: its number */
 const EVENT = { type: 8, data: 0x14 } as const;
 const TREASURE = { type: 4, part: 4 } as const;
 const ENTITY = { data: 0x58, id: 0 } as const;
+/* a region's place, and where its number is */
+const POINT = { position: 0x10, data: 0x34 } as const;
 /** No part. */
 const NONE = 0xffffffff;
 
@@ -201,6 +204,19 @@ export function readTreasures(bytes: Uint8Array): MsbTreasure[] {
         if (r.u32(part + PART.type) !== PART_OBJECT) return [];
         return [{ position: r.vec3(part + PART.position), id: entityId(r, part) }];
     });
+}
+
+/** The regions of a block that have a number, by it: where each is. The disc gives some numbers to several. */
+export function readRegions(bytes: Uint8Array): Map<number, Vec3[]> {
+    const r = new Reader(bytes, 'MSB');
+    const points = sections(r).get(POINTS);
+    if (!points) throw new Error('MSB: no regions');
+    const out = new Map<number, Vec3[]>();
+    for (const at of points) {
+        const id = r.u32(at + r.u32(at + POINT.data));
+        if (id !== NONE) out.set(id, [...(out.get(id) ?? []), r.vec3(at + POINT.position)]);
+    }
+    return out;
 }
 
 const RADIANS = Math.PI / 180;

@@ -104,6 +104,11 @@ addresses are leads from them, each confirmed on the game's own screen (Verifica
   (10,240 up in each world; the Tutorial's from 14,000).
 - The archstones: the objects `o0301` (where the player arrives) and `o0300` (where a demon fell, numbered 1975 up by part) in the part's `.msb`. Each part's script
   draws the second once its demon's flag is set and hides it before (`scripts.test.ts`, with `DES_SCRIPTS` set).
+- The ways through: event flags in the same manager, 0 to 1,727 in each world (the Tutorial's two among the treasures'). The numbers are the
+  disc's own scripts': on a load, each part's script stands a door open, or takes a fog gate away, by its flag, and play sets that flag as the
+  player opens it. A demon's fog goes by the demon's flag. The doors, fog, levers and some lifts are the part's `.msb` objects by number, the ladders' ends and the
+  other lifts its regions (`ways.ts`, numbers only; `scripts.test.ts` runs the scripts' loads on every flag with `DES_SCRIPTS` set, and `tools/assets.test.ts`
+  finds each on the disc with `DES_MAP` set).
 - Where the player stands: `[[[[0x01B3D960] + 0x1BC] + 0x20] + 0x10]`, the turn about the vertical in
   radians at +4 and x, y (up) and z at +0x10 (Soulbrandt's `kChrMan` in its European table, and its
   notes on the character's movement).
@@ -166,6 +171,10 @@ names only the world, so a part has a number, in the game's order: "Boletarian P
 - **Archstones:** a pin on the one the player arrives at, in the first parts of Boletarian Palace, the Shrine of Storms, the
   Valley of Defilement and Stonefang Tunnel (the disc places none in the Tower of Latria's), and one where a demon fell, on the map only once that demon is beaten.
   The Nexus's, the Tutorial's and the one in Boletarian Palace's last part have none.
+- **Ways through:** pins for doors, gates and drawbridges ("Doors" in the Map's options), fog gates ("Fog Gates"), levers and handles ("Levers"), and lifts and
+  ladders ("Lifts & Ladders"), each of the four with its own switch. One the player has opened, passed or pulled is marked "Opened" or "Activated", read live, in the world the player is in.
+  Lifts and ladders have no such mark: the game keeps none that lasts. A ladder between two levels has a pin at each end, "Ladder Down" and
+  "Ladder Up"; a lift, one at each end. A label never says what is behind: a demon's fog reads "Fog Gate" as any other does.
 - **People:** everyone the game has in play by name (merchants, the Maiden in Black, those the player freed), a dot where each stands,
   live, with their face where a loading screen shows it (twelve of them). Someone shows once the player has come within eight metres of them, on their floor, and from then on, in the Nexus too when they
   move there; the dead and the gone aren't in play, so they go. Nobody else is named, on the Map or to the AI. Only the part the player is in shows its people and enemies. "NPCs" in the Map's options hides them.
@@ -223,6 +232,7 @@ Each demon and six of the eight people have a picture (Builds), seen only once t
 | World Tendency, a line for each world | Inventory, World Tendency; the AI | read live |
 | Archstones, a demon's once it's beaten | the Map's Archstones pins | placed from the disc; the demon's flag read live; untested but for Phalanx's (Caveats) |
 | Treasures, and those taken | the Map's Treasures pins | read live; untested but for two (Caveats) |
+| Doors, fog gates, levers, lifts and ladders, and those opened | the Map's Doors, Fog Gates, Levers and Lifts & Ladders pins | placed from the disc; opened read live; untested but for one gate and one fog (Caveats) |
 | People met, where they stand | the Map, a dot each ("NPCs" in its options); the AI | read live; four seen (Caveats) |
 | Enemies near, where they stand and face | the Map, a dot each ("Enemies" in its options); the AI, how to call them only | read live |
 | Maps of the twenty parts, with levels | Map, once built from the disc (cog) | checked against the screen in nine of them; the rest untested there (Caveats) |
@@ -252,6 +262,10 @@ What ships with a known gap, in a line or two each. [Limitations](#limitations) 
   dummy out of the world, or marks as not to be had, has no pin.
 - **Archstone pins (untested but for one):** a run has stood at the one Phalanx leaves; the others are placed from the disc and shown by the
   game's own scripts' word (checked by `scripts.test.ts` with `DES_SCRIPTS` set).
+- **Ways through (untested but for two):** a run has shown the main gate of Boletarian Palace's part 1 raised, and Phalanx's fog gone, with their flags set (desb02, des27). The rest are placed from
+  the disc and marked by its own scripts' word, which `scripts.test.ts` runs with `DES_SCRIPTS` set. No run has opened one and watched its pin change.
+- **Opened, but shut again:** the gate in Boletarian Palace's part 3 stands open, and reads so, until it shuts behind the player; then its lever opens it for good.
+  The door before the Old Hero shuts again on each load until that demon is beaten, and so does its pin.
 - **People met are forgotten when the game or GameSlate restarts:** the game keeps no list of them that a run has found, so each shows
   again once the player comes near.
 - **Most people (untested):** runs saw the Maiden in Black, Stockpile Thomas, Blacksmith Boldwin, the Crestfallen Warrior and the Filthy Man where the game's list has them; the others' names are the disc's own tables' word, and no run has freed someone and seen them move.
@@ -273,7 +287,9 @@ What ships with a known gap, in a line or two each. [Limitations](#limitations) 
 
 ## Limitations
 
-- **Not shown:** the map's walls, doors, lifts and ladders; the marks the game keeps on some of the floor
+- **Not shown:** the map's walls; the doors of the Tower of Latria's seventy or so cells, which would bury the rest (those that need a key are pinned); a door that springs open on
+  the player, a trapdoor, floor switches, collapsing bridges, a stair a jailer lets down and moving platforms, on purpose or as no place says where they stop; a ladder
+  that is there in one world tendency only; whether the last demon's fog in Boletarian Palace's part 4 is gone (the app leaves that demon out); which key a door wants; the marks the game keeps on some of the floor
   (its doors, say): ground it closes off is drawn as floor; the demons' souls carried (no run found their
   tab); spells; what's in storage; the character's own tendency and missions.
   How to Play leaves out the directional buttons, Start and Select (no three sources named them
@@ -603,6 +619,10 @@ What ships with a known gap, in a line or two each. [Limitations](#limitations) 
     octagon's west edge) and the Nexus on des06's and des08's hold too.
   - The app itself (the core's daemon and web app, a copy, on the dev machine) found the disc's folder where the manifest names it, built all twenty, and drew
     the arrow on the level of the place it was given.
+- **The ways through (2026-12-24, no run made for it):** every event flag desb02 and des27 logged has flag 0 of the palace's own, the main gate's, and Phalanx's set. desb02's screen
+  shows that gate raised from the causeway, and des27's, from inside the hall, the way out of it open to the outside with no fog in it. The same save has 10, 50, 240, 241 and 242 set (two doors
+  and three fog gates it was past), none of them on a screen. The scripts' loads, run on every mix of each way's flags, leave each open exactly when its pin says so.
+  The pins were looked at in the app at phone and iPad size on maps built from the disc, the palace's with desb02's flags.
 - **The treasures (2026-12-23), des18 and des19** (`verify/demons-souls-treasure-valley.seq`, every event flag read ten times a second):
   the walk from the Valley of Defilement part 1's start to the nearest pin, two saves with only the world and part edited.
   - **des18** (Apollo, `6a5f5863…` and `ab15a00a…` after the edit): the game offers to search the remains at the pin. On Cross one flag was set, the number the disc

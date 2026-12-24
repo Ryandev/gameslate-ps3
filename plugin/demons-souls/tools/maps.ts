@@ -1,5 +1,6 @@
 import { encodeHeights, type Condition, type FloorplanDrawingOutput, type FloorplanLayer, type MapLandmark, type MapLayer } from '@gameslate/sdk';
 import { PIN_CATEGORIES } from '../pin-categories.js';
+import type { WayKind } from '../ways.js';
 import { bounds, cutFloors, groundAt, heightOf, partAt } from './floors.js';
 import type { Triangle, Vec3 } from './files.js';
 
@@ -246,19 +247,49 @@ export const archstonePin = ({ id, hiddenWhen }: { readonly id: string; readonly
     ...(hiddenWhen ? { hiddenWhen } : {}),
 });
 
+const WAY_CATEGORY: Readonly<Record<WayKind, Pick<MapLandmark, 'category'>>> = {
+    doors: { category: PIN_CATEGORIES.doors },
+    fog: { category: PIN_CATEGORIES.fog },
+    levers: { category: PIN_CATEGORIES.levers },
+    climbs: { category: PIN_CATEGORIES.climbs },
+};
+
+/** A way's pin: its label says what it is, not where it goes (DES-34), and `opened` when it is open, where the game
+ * keeps that (DES-33). */
+export const wayPin = (
+    { id, kind, label, opened }: { readonly id: string; readonly kind: WayKind; readonly label: string; readonly opened?: Condition | undefined },
+    at: Vec3,
+): MapLandmark => ({ ...pinAt(at), id, label, ...WAY_CATEGORY[kind], ...(opened ? { collectedBy: opened } : {}) });
+
+/** A ladder's ends, and the id its pins are kept by. */
+export interface LadderEnds {
+    readonly id: string;
+    readonly top: Vec3;
+    readonly bottom: Vec3;
+}
+
+/* one pin where both ends are on one level: two would lie on each other */
+function ladderPins({ id, top, bottom }: LadderEnds, levelOf: (y: number) => number): MapLandmark[] {
+    const pin = (end: string, label: string, at: Vec3) => wayPin({ id: `${id}${end}`, kind: 'climbs', label }, at);
+    if (levelOf(top[1]) === levelOf(bottom[1])) return [pin('', 'Ladder', bottom)];
+    return [pin('-top', 'Ladder Down', top), pin('-bottom', 'Ladder Up', bottom)];
+}
+
 /* a jump off the top or a fall off the bottom is still that floor */
 const BEYOND = 100;
 
 /** A block's floors, lowest first, each with its drawing. */
-export function blockMap(id: string, name: string, whole: readonly Triangle[], pins: readonly MapLandmark[] = []): BlockMap {
+export function blockMap(id: string, name: string, whole: readonly Triangle[], placed: readonly MapLandmark[] = [], ladders: readonly LadderEnds[] = []): BlockMap {
     const { cuts, unparted } = cutFloors(whole);
     const floor = cuts.reduce(partAt, whole);
-    const f = frameOf(floor, pins.map(p => p.world));
+    const f = frameOf(floor, [...placed.map(p => p.world), ...ladders.flatMap(l => [l.top, l.bottom])]);
     const sides = openSides(floor);
     const heights = floor.map(t => heightOf(t.at));
     const [low, high] = bounds(heights);
     const edges = [low - BEYOND, ...cuts, high + BEYOND];
     const ranges = cuts.concat(high).map((_, i): [number, number] => [edges[i] ?? low, edges[i + 1] ?? high]);
+    const onLevel = (y: number, [from, to]: readonly [number, number]): boolean => y >= from && y < to;
+    const pins = [...placed, ...ladders.flatMap(l => ladderPins(l, y => ranges.findIndex(range => onLevel(y, range))))];
     const bands = ranges.map(([from, to]) => floor.filter(t => heightOf(t.at) >= from && heightOf(t.at) < to));
     const edgesOf = (triangles: readonly Triangle[], stroke: string, strokeWidth: number): FloorplanLayer[] => {
         const line = triangles.flatMap(t => sides.get(t) ?? []).map(([a, b]) => `M${text(onMap(f, a))}L${text(onMap(f, b))}`).join('');
@@ -299,7 +330,7 @@ export function blockMap(id: string, name: string, whole: readonly Triangle[], p
             landmarks: [
                 ...calibration(f, (bands[i] ?? []).map(t => heightOf(t.at))[0] ?? low),
                 /* on the floor its height is in, as the player is */
-                ...pins.filter(({ world: [, y] }) => y >= yRange[0] && y < yRange[1]),
+                ...pins.filter(({ world: [, y] }) => onLevel(y, yRange)),
             ],
         })),
     };

@@ -1,4 +1,4 @@
-import { actorLabelToSlug, type AssetList, type AssetOutput, type InputFile } from '@gameslate/sdk';
+import { actorLabelToSlug, type AssetList, type AssetOutput, type InputFile, type MapLandmark } from '@gameslate/sdk';
 import type { AssetExtractor } from '@gameslate/sdk/plugin';
 import { archstoneOf } from '../archstones.js';
 import { DES_BOSSES } from '../manual.js';
@@ -6,12 +6,13 @@ import { DES_PEOPLE_NAMES, type PersonId } from '../people.js';
 import { DES_BLOCKS, type DesBlock } from '../places.js';
 import { demonModels, demonPictureId, DEMON_PICTURES, FACE_PICTURES, PERSON_PICTURES, personPictureId, type ScreenPicture } from '../ref-pictures.js';
 import { isTreasureFlag, takenWhen } from '../treasures.js';
-import { PART_OBJECT, readFloor, readMsb, readTreasures, type Triangle } from './files.js';
+import { PART_WAYS, openedWhen, type Spot } from '../ways.js';
+import { PART_OBJECT, readFloor, readMsb, readRegions, readTreasures, type MsbPart, type Triangle, type Vec3 } from './files.js';
 import { aboveTheDrop } from './floors.js';
 import { demonStill, FACE_SIDE, imageOutput, modelFile, screenFile, wholeOf } from './pictures.js';
 import { screenPicture } from './screens.js';
 import { STILL_HEIGHT, STILL_WIDTH } from './still.js';
-import { archstonePin, blockMap, treasurePin, MAP_HYSTERESIS_MS, VIEW_H, VIEW_W } from './maps.js';
+import { archstonePin, blockMap, treasurePin, wayPin, type LadderEnds, MAP_HYSTERESIS_MS, VIEW_H, VIEW_W } from './maps.js';
 
 /*
  * Demon's Souls' maps and pictures, built in the core's sandbox from the player's own disc. A map is one asset a
@@ -41,6 +42,29 @@ function filesOf(block: DesBlock, inputs: readonly InputFile[]): { msb: InputFil
 /** The ground a block's map draws: the Nexus's is its hall and the galleries over it (DES-22). */
 export const drawnFloor = (block: DesBlock, floor: readonly Triangle[]): readonly Triangle[] => (block.id === NEXUS_ID ? aboveTheDrop(floor) : floor);
 
+/** The pins of a part's ways, and its ladders' ends, where its files place them. One they don't place is an error: the
+ * numbers are this disc's. */
+function waysOf(area: number, parts: readonly MsbPart[], msb: Uint8Array): { pins: MapLandmark[]; ladders: LadderEnds[] } {
+    const part = PART_WAYS.get(area);
+    if (!part) return { pins: [], ladders: [] };
+    const regions = readRegions(msb);
+    const only = (what: string, [at, ...more]: readonly Vec3[]): Vec3 => {
+        if (!at || more.length > 0) throw new Error(`${blockFile(area)}: ${what} is placed ${at ? more.length + 1 : 0} times`);
+        return at;
+    };
+    const region = (id: number): Vec3 => only(`region ${id}`, regions.get(id) ?? []);
+    const object = (id: number): Vec3 => only(`object ${id}`, parts.filter(p => p.type === PART_OBJECT && p.id === id).map(p => p.position));
+    const spot = (at: Spot) => ('object' in at ? { key: `${at.object}`, place: object(at.object) } : { key: `r${at.region}`, place: region(at.region) });
+    const prefix = `way-${area.toString(16)}`;
+    return {
+        pins: part.ways.map(({ kind, label, at, opened }) => {
+            const { key, place } = spot(at);
+            return wayPin({ id: `${prefix}-${key}`, kind, label, opened: opened && openedWhen(area, opened) }, place);
+        }),
+        ladders: part.ladders.map(({ top, bottom }) => ({ id: `${prefix}-r${bottom}`, top: region(top), bottom: region(bottom) })),
+    };
+}
+
 function buildBlock(block: DesBlock, inputs: readonly InputFile[]): AssetOutput[] {
     const files = filesOf(block, inputs);
     if (!files) throw new Error(`${block.name}: no ${blockFile(block.area)} among ${inputs.length} files`);
@@ -48,11 +72,13 @@ function buildBlock(block: DesBlock, inputs: readonly InputFile[]): AssetOutput[
     const treasures = readTreasures(msb)
         .filter(t => isTreasureFlag(t.id))
         .map(({ position, id }) => treasurePin(id, position, takenWhen(block.area, id)));
-    const archstones = readMsb(msb).flatMap(part => {
+    const parts = readMsb(msb);
+    const archstones = parts.flatMap(part => {
         const stone = part.type === PART_OBJECT ? archstoneOf(block.area, part) : undefined;
         return stone ? [archstonePin(stone, part.position)] : [];
     });
-    const map = blockMap(block.id, block.name, drawnFloor(block, readFloor(msb, wholeOf(files.nvm))), [...treasures, ...archstones]);
+    const { pins, ladders } = waysOf(block.area, parts, msb);
+    const map = blockMap(block.id, block.name, drawnFloor(block, readFloor(msb, wholeOf(files.nvm))), [...treasures, ...archstones, ...pins], ladders);
     return [
         ...map.drawings.map(({ id, drawing }): AssetOutput => ({ kind: 'floorplan', id, drawing })),
         {

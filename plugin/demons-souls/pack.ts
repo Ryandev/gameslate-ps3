@@ -17,6 +17,7 @@ import {
     weaponItemId,
 } from './source.js';
 import { TREASURE_SETS } from './treasures.js';
+import { WAY_SETS } from './ways.js';
 import { ARMOUR_WORN, HANDS, RINGS_WORN, WORN_COUNTERS, WORN_LAYOUTS, wornNames } from './worn.js';
 
 const items = (list: readonly DesItem[], category: string) =>
@@ -72,7 +73,7 @@ const catalogue: Catalogue = {
         /* how many of each consumable, material and ammunition is carried: its slot's ×N */
         ...COUNTED.map(({ id, label }) => ({ id: countCounter(id), label, amount: true as const })),
     ],
-    flagSets: [...TREASURE_SETS],
+    flagSets: [...TREASURE_SETS, ...WAY_SETS],
     counterRow: [
         { kind: 'count', counter: 'soulLevel', label: 'Soul Level' },
         { kind: 'count', counter: 'souls', label: 'Souls' },
@@ -112,6 +113,10 @@ const catalogue: Catalogue = {
     pinCategories: [
         { id: PIN_CATEGORIES.treasures, label: 'Treasures', shownByDefault: true, icon: 'bonus', doneWord: 'Collected' },
         { id: PIN_CATEGORIES.archstones, label: 'Archstones', shownByDefault: true, icon: 'exit' },
+        { id: PIN_CATEGORIES.doors, label: 'Doors', shownByDefault: true, icon: 'door' },
+        { id: PIN_CATEGORIES.fog, label: 'Fog Gates', shownByDefault: true, icon: 'powerup' },
+        { id: PIN_CATEGORIES.levers, label: 'Levers', shownByDefault: true, icon: 'switch', doneWord: 'Activated' },
+        { id: PIN_CATEGORIES.climbs, label: 'Lifts & Ladders', shownByDefault: true, icon: 'ammo' },
     ],
 };
 

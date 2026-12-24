@@ -47,6 +47,9 @@ export const DES_EVIDENCE_GROUPS = [
     /* the treasures taken in the world in play: each one's event flag (treasures.ts), set as the
      * player examines what it lies on */
     'treasures',
+    /* the doors opened, fog gates passed and levers pulled in the world in play: the event flags its own
+     * scripts open them by on a load (ways.ts) */
+    'ways',
     /* the people and enemies in play, where they stand: the world's list of characters against who the screen
      * shows beside the player, and one struck down gone from it */
     'characters',
@@ -69,6 +72,7 @@ export const DES_TRACKED: ReadonlySet<DesEvidenceGroup> = new Set<DesEvidenceGro
     'position',
     'scenes',
     'treasures',
+    'ways',
     'characters',
 ]);
 
