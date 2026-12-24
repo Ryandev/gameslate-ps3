@@ -66,6 +66,8 @@ describe('DES-32: the ways on each map', () => {
         for (const p of pins) expect(p.id).toContain(block.area.toString(16));
         /* DES-33: a state only where the table has one */
         expect(pins.map(p => p.collectedBy !== undefined)).toEqual([...ways.map(w => w.opened !== undefined), ...ladders.map(() => false)]);
+        /* one the game puts there later is off the map until then */
+        expect(pins.map(p => p.hiddenWhen !== undefined)).toEqual([...ways.map(w => w.placedBy !== undefined), ...ladders.map(() => false)]);
     });
     it('is refused where the disc lacks one, or has it twice', () => {
         const block = DES_BLOCKS.find(b => b.area === 0x02000000);

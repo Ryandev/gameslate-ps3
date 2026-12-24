@@ -174,7 +174,8 @@ names only the world, so a part has a number, in the game's order: "Boletarian P
   Valley of Defilement and Stonefang Tunnel (the disc places none in the Tower of Latria's), and one where a demon fell, on the map only once that demon is beaten.
   The Nexus's, the Tutorial's and the one in Boletarian Palace's last part have none.
 - **Ways through:** pins for doors, gates and drawbridges ("Doors" in the Map's options), fog gates ("Fog Gates"), levers and handles ("Levers"), and lifts and
-  ladders ("Lifts & Ladders"), each of the four with its own switch. One the player has opened, passed or pulled is marked "Opened" or "Activated", read live, in the world the player is in.
+  ladders ("Lifts & Ladders"), each of the four with its own switch. One the player has opened, passed or pulled is marked "Opened" or "Activated", read live, in the world the player is in; one a demon's
+  death opens, from any world. Phalanx's fog has no pin until the main gate is up, as the game puts none there before.
   Lifts and ladders have no such mark: the game keeps none that lasts. A ladder between two levels has a pin at each end, "Ladder Down" and
   "Ladder Up"; a lift, one at each end. A label never says what is behind: a demon's fog reads "Fog Gate" as any other does.
 - **People:** everyone the game has in play by name (merchants, the Maiden in Black, those the player freed), a dot where each stands,
@@ -267,7 +268,6 @@ What ships with a known gap, in a line or two each. [Limitations](#limitations) 
 - **Ways through (untested but for two):** a run has shown the main gate of Boletarian Palace's part 1 raised, and Phalanx's fog gone, with their flags set (desb02, des27). The rest are placed from
   the disc and marked by its own scripts' word, which `scripts.test.ts` runs with `DES_SCRIPTS` set. No run has opened one and watched its pin change.
 - **Opened, but shut again:** the gate in Boletarian Palace's part 3 stands open, and reads so, until it shuts behind the player; then its lever opens it for good.
-  The door before the Old Hero shuts again on each load until that demon is beaten, and so does its pin.
 - **People met are forgotten when the game or GameSlate restarts:** the game keeps no list of them that a run has found, so each shows
   again once the player comes near.
 - **Most people (untested):** runs saw the Maiden in Black, Stockpile Thomas, Blacksmith Boldwin, the Crestfallen Warrior and the Filthy Man where the game's list has them; the others' names are the disc's own tables' word, and no run has freed someone and seen them move.
@@ -289,7 +289,7 @@ What ships with a known gap, in a line or two each. [Limitations](#limitations) 
 
 ## Limitations
 
-- **Not shown:** the walls themselves (the disc's own collision isn't read, so an edge doesn't say whether it is a wall or a drop); the doors of the Tower of Latria's seventy or so cells, which would bury the rest (those that need a key are pinned); a door that springs open on
+- **Not shown:** the walls themselves (the disc's own collision isn't read, so an edge doesn't say whether it is a wall or a drop); the doors of the Tower of Latria's seventy or so cells, most of which need a key, which would bury the rest (the doors between its corridors and stairs are pinned); a door that springs open on
   the player, a trapdoor, floor switches, collapsing bridges, a stair a jailer lets down and moving platforms, on purpose or as no place says where they stop; a ladder
   that is there in one world tendency only; whether the last demon's fog in Boletarian Palace's part 4 is gone (the app leaves that demon out); which key a door wants; the marks the game keeps on some of the floor
   (its doors, say): ground it closes off is drawn as floor; the demons' souls carried (no run found their

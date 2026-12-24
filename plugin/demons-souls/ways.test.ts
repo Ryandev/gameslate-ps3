@@ -6,7 +6,7 @@ import { fakeDesGuest, fakeDesMemory, type FakeDes } from './fixtures/fake-des.j
 import { desPack } from './pack.js';
 import { DES_BLOCKS } from './places.js';
 import { desState, readDesRaw } from './source.js';
-import { openedWhen, PART_WAYS, WAY_SETS, type Opened } from './ways.js';
+import { absentWhen, openedWhen, PART_WAYS, WAY_SETS, type Opened } from './ways.js';
 
 /* not a budget: these tests build a whole save, seconds each in a loaded check */
 vi.setConfig({ testTimeout: 60_000 });
@@ -45,6 +45,11 @@ describe('DES-33: a way open', () => {
         const others = Object.values(DEMON_FLAG).filter(f => f !== DEMON_FLAG.phalanx);
         expect(isOpen(PALACE, 'demon', decode(LATRIA, [DEMON_FLAG.phalanx]))).toBe('met');
         expect(isOpen(PALACE, 'demon', decode(PALACE, others))).toBe('unmet');
+    });
+    it('of a fog the game puts there later is off the map until then, and only then', () => {
+        const later = [...(PART_WAYS.get(PALACE)?.ways ?? [])].flatMap(w => absentWhen(PALACE, w) ?? []);
+        expect(later).toHaveLength(2);
+        for (const absent of later) expect([decode(PALACE, []), decode(PALACE, [0]), decode(LATRIA, [])].map(s => evaluate(absent, s))).toEqual(['met', 'unmet', 'unknown']);
     });
     /* `clear` above all: a flag not read must not pass for one not set */
     it.each<[string, () => GameState]>([

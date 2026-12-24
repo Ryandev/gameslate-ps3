@@ -68,12 +68,12 @@ const claims = (area: number, o: Opened, flags: ReadonlySet<number>): boolean =>
     if ('clear' in o) return !flags.has(o.clear);
     return 'any' in o ? o.any.some(one => claims(area, one, flags)) : o.all.every(one => claims(area, one, flags));
 };
-/* what the rest of a load goes by: Phalanx's fog is only put there once the main gate is up; the hero's door is shut
- * again on every load until they are beaten; Latria's scene of the machine, once seen, isn't played again */
+/* what the rest of a load goes by: Phalanx's fog is only put there once the main gate is up; the hero's door goes by
+ * their fight's opening scene, always seen by their death; Latria's scene of the machine, once seen, isn't played again */
 const SETTLED: ReadonlyMap<string, readonly number[]> = new Map([
     ['2000000-1999', [0]],
     ['2000000-1995', [0]],
-    ['3020000-1408', [DEMON_FLAG['old-hero']]],
+    ['3020000-1408', [1108]],
     ['4000000-1100', [353]],
 ]);
 /* an object stands open, or pulled, at the end of its first animation; Latria's machine is off at its fourth */
@@ -102,6 +102,21 @@ describe.runIf(SCRIPTS)('DES-33: when a way is open, against the disc’s script
                 seenOpen.add(isOpen);
             }
         expect(seenOpen).toEqual(new Set([false, true]));
+    });
+
+    /* a flag a load clears says something of the moment, not of the way: the hero's opening scene sets one with the door behind them shut.
+     * The palace's gate that goes by the world's tendency alone is cleared, then set, by the load itself */
+    it.each(STATED.filter(s => s.name !== 'm02_00_00_00 1040'))('$name: no load clears its flags', ({ area, opened }) => {
+        for (const flag of flagsOf(area, opened)) expect(script(blockFile(area))).not.toMatch(new RegExp(`^[^-\\n]*SingleReset\\(\\s*proxy\\s*,\\s*${flag}\\s*\\)`, 'm'));
+    });
+
+    it('has nothing where a way will be until its flag puts it there', () => {
+        const later = STATED.filter(({ way }) => way.placedBy !== undefined);
+        expect(later.map(l => l.object)).toEqual([1999, 1995]);
+        for (const { area, object, way } of later) {
+            const load = (flags: readonly number[]) => loadPart(script(blockFile(area)), flags, false).gone.has(object);
+            expect([load([]), load([way.placedBy ?? -1])]).toEqual([true, false]);
+        }
     });
 
     it.each(STATED)('$name: play sets each of its flags', ({ area, opened }) => {

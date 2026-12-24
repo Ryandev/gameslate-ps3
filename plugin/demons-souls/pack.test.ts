@@ -54,7 +54,7 @@ describe('the README', () => {
         expect(item(/^\*\*A treasure too heavy/)).toMatch(/marked collected/);
         expect(item(/^\*\*Archstone pins/)).toMatch(/\(untested/);
         expect(item(/^\*\*Ways through/)).toMatch(/\(untested/);
-        expect(item(/^\*\*Opened, but shut again/)).toMatch(/shuts again on each load/);
+        expect(item(/^\*\*Opened, but shut again/)).toMatch(/its lever opens it for good/);
         expect(item(/^\*\*People met are forgotten/)).toMatch(/restarts/);
         expect(item(/^\*\*Most people/)).toMatch(/\(untested\)/);
         expect(item(/^\*\*At the seam of two parts/)).toMatch(/don't show/);

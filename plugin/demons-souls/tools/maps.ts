@@ -265,9 +265,9 @@ const WAY_CATEGORY: Readonly<Record<WayKind, Pick<MapLandmark, 'category'>>> = {
 /** A way's pin: its label says what it is, not where it goes (DES-34), and `opened` when it is open, where the game
  * keeps that (DES-33). */
 export const wayPin = (
-    { id, kind, label, opened }: { readonly id: string; readonly kind: WayKind; readonly label: string; readonly opened?: Condition | undefined },
+    { id, kind, label, opened, hiddenWhen }: { readonly id: string; readonly kind: WayKind; readonly label: string; readonly opened?: Condition | undefined; readonly hiddenWhen?: Condition | undefined },
     at: Vec3,
-): MapLandmark => ({ ...pinAt(at), id, label, ...WAY_CATEGORY[kind], ...(opened ? { collectedBy: opened } : {}) });
+): MapLandmark => ({ ...pinAt(at), id, label, ...WAY_CATEGORY[kind], ...(opened ? { collectedBy: opened } : {}), ...(hiddenWhen ? { hiddenWhen } : {}) });
 
 /** A ladder's ends, and the id its pins are kept by. */
 export interface LadderEnds {

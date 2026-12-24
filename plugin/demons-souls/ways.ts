@@ -32,6 +32,8 @@ export interface Way {
     readonly at: Spot;
     /** absent: the game keeps no lasting flag for it, or none is proved, and the pin says nothing of its state */
     readonly opened?: Opened;
+    /** the flag that puts it there: before it is set the game has nothing in its place, so no pin */
+    readonly placedBy?: number;
 }
 
 /** A ladder's two ends: one pin where both are on one level. */
@@ -57,6 +59,7 @@ const lever = by('levers', 'Lever');
 const handle = by('levers', 'Handle');
 const lift = by('climbs', 'Lift');
 const liftAt = (region: number): Way => ({ kind: 'climbs', label: 'Lift', at: { region } });
+const afterFlag = (placedBy: number, way: Way): Way => ({ ...way, placedBy });
 const ladder = (top: number, bottom: number): Ladder => ({ top, bottom });
 const part = (ways: readonly Way[], ladders: readonly Ladder[] = []): PartWays => ({ ways, ladders });
 
@@ -78,8 +81,9 @@ export const PART_WAYS: ReadonlyMap<number, PartWays> = new Map([
                 fog(1055, set(240)),
                 fog(1056, set(241)),
                 fog(1057, set(242)),
-                fog(1999, 'demon'),
-                fog(1995, 'demon'),
+                /* put there as the main gate goes up */
+                afterFlag(0, fog(1999, 'demon')),
+                afterFlag(0, fog(1995, 'demon')),
             ],
             [ladder(2026, 2027)],
         ),
@@ -137,7 +141,8 @@ export const PART_WAYS: ReadonlyMap<number, PartWays> = new Map([
             door(1406, set(1074)),
             door(1409, set(1160)),
             door(1401, set(1122)),
-            door(1408, set(1108)),
+            /* behind the demon; 1108, by which a load stands it open, is set as the fight starts, with the door still shut */
+            door(1408, 'demon'),
             fog(1499, set(1111)),
             fog(1500, set(1112)),
             fog(1997, 'demon'),
@@ -148,7 +153,7 @@ export const PART_WAYS: ReadonlyMap<number, PartWays> = new Map([
     [
         0x04000000,
         part([
-            /* those that need a key; the seventy cells' own doors would bury them */
+            /* the corridors' and stairs' doors; the seventy cells' own would bury them */
             door(1080, set(200)),
             door(1082, set(201)),
             door(1087, set(202)),
@@ -259,6 +264,9 @@ function demonOf(area: number): DesBoss {
     if (demon === undefined) throw new Error(`no demon named for part ${area.toString(16)}`);
     return demon;
 }
+
+/** When the game has nothing yet where a way of this part will be. */
+export const absentWhen = (area: number, { placedBy }: Way): Condition | undefined => (placedBy === undefined ? undefined : { not: flagWhen(area, placedBy) });
 
 /** When the game has a way of this part open. */
 export function openedWhen(area: number, opened: Opened): Condition {

@@ -6,7 +6,7 @@ import { DES_PEOPLE_NAMES, type PersonId } from '../people.js';
 import { DES_BLOCKS, type DesBlock } from '../places.js';
 import { demonModels, demonPictureId, DEMON_PICTURES, FACE_PICTURES, PERSON_PICTURES, personPictureId, type ScreenPicture } from '../ref-pictures.js';
 import { isTreasureFlag, takenWhen } from '../treasures.js';
-import { PART_WAYS, openedWhen, type Spot } from '../ways.js';
+import { PART_WAYS, absentWhen, openedWhen, type Spot } from '../ways.js';
 import { PART_OBJECT, readFloor, readMsb, readRegions, readTreasures, type MsbPart, type Triangle, type Vec3 } from './files.js';
 import { aboveTheDrop } from './floors.js';
 import { demonStill, FACE_SIDE, imageOutput, modelFile, screenFile, wholeOf } from './pictures.js';
@@ -57,9 +57,10 @@ function waysOf(area: number, parts: readonly MsbPart[], msb: Uint8Array): { pin
     const spot = (at: Spot) => ('object' in at ? { key: `${at.object}`, place: object(at.object) } : { key: `r${at.region}`, place: region(at.region) });
     const prefix = `way-${area.toString(16)}`;
     return {
-        pins: part.ways.map(({ kind, label, at, opened }) => {
+        pins: part.ways.map(way => {
+            const { kind, label, at, opened } = way;
             const { key, place } = spot(at);
-            return wayPin({ id: `${prefix}-${key}`, kind, label, opened: opened && openedWhen(area, opened) }, place);
+            return wayPin({ id: `${prefix}-${key}`, kind, label, opened: opened && openedWhen(area, opened), hiddenWhen: absentWhen(area, way) }, place);
         }),
         ladders: part.ladders.map(({ top, bottom }) => ({ id: `${prefix}-r${bottom}`, top: region(top), bottom: region(bottom) })),
     };
