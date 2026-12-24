@@ -1,6 +1,6 @@
 import { themeFromSeeds, type Catalogue, type GamePack, type GameState } from '@gameslate/sdk';
 import type { CatalogueSlot } from '@gameslate/sdk';
-import { ENEMIES_ASSET } from './enemies.js';
+import { ENEMIES_ASSET, ENEMY_FILTERS } from './enemies.js';
 import { DES_AMMO, DES_ARMOUR, DES_CONSUMABLES, DES_MATERIALS, DES_WEAPONS, type DesGear } from './gear.js';
 import { DES_KEYS, DES_RINGS, type DesItem } from './items.js';
 import { DES_MANUAL } from './manual.js';
@@ -54,7 +54,8 @@ const catalogue: Catalogue = {
     counters: [
         { id: 'souls', label: 'Souls' },
         { id: 'soulLevel', label: 'Soul Level' },
-        /* none once every stat is at its most: no level is left to buy */
+        /* none once every stat is at its most: no level is left to buy. Not the catalogue's `levelProgress`: the app takes
+         * none left to go for the top level, and here it is a level the player can buy (DES-48) */
         { id: 'expToNext', label: 'Souls to next level', amount: true },
         { id: 'expStep', label: 'Next level costs', amount: true },
         { id: 'hp', label: 'HP', role: 'health', max: 'hpMax' },
@@ -120,6 +121,7 @@ const catalogue: Catalogue = {
             id: 'enemies',
             title: 'Enemies',
             intro: 'Each is named once you have met it, or beaten the demon of a part it lives in; a great demon once its fight has begun. HP is for a first game with the world tendency neutral.',
+            filters: ENEMY_FILTERS,
         },
     },
     chips: [],

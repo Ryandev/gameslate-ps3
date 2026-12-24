@@ -3,13 +3,12 @@ import path from 'node:path';
 import { GameStateSchema } from '@gameslate/sdk';
 import { describe, expect, it } from 'vitest';
 import { CHARACTER, CHARACTERS_MOST, CUTSCENE_ROOT, CHARACTER_COUNT, CHARACTER_LIST, CHARACTER_PATH, CHARACTER_ROOT, TRANSFORM } from './addresses.js';
-import { PART_BOSSES } from './bosses.js';
-import { ENEMY_RANGE, fightOf, MEET_HEIGHT, MEET_RANGE } from './characters.js';
+import { BOSS_AND_COPIES, PART_BOSSES } from './bosses.js';
+import { ENEMY_RANGE, MEET_HEIGHT, MEET_RANGE } from './characters.js';
 import { DES_ALL_GROUPS } from './evidence.js';
 import { FAKE_DES, fakeDesGuest, fakeDesMemory, type FakeCharacter, type FakeDes } from './fixtures/fake-des.js';
 import { desPack } from './pack.js';
 import { DES_PEOPLE_HERE, personHere } from './people.js';
-import { worldOf } from './places.js';
 import { desSource, desState, readDesRaw } from './source.js';
 import { blockFile } from './tools/assets.js';
 import { readMsb } from './tools/files.js';
@@ -43,7 +42,7 @@ function played(...steps: FakeDes[]) {
 describe('DES-28: the enemies on the map', () => {
     it('shows each enemy in play where it stands and as it faces, under one plain word', () =>
         expect(decode({ area: PALACE, characters: [{ stand: [12.5, 41.25, -9.5, Math.PI / 2] }] }).enemies).toEqual([
-            { id: 'enemy-0', label: 'Enemy', x: 12.5, y: 41.25, z: -9.5, headingDeg: expect.closeTo(270, 3) },
+            { id: 'enemy-0', label: 'Enemy', x: 12.5, y: 41.25, z: -9.5, headingDeg: expect.closeTo(270, 3), health: { left: 74, full: 74 } },
         ]));
     it('keeps each its own id, whoever else is there', () =>
         expect(decode({ characters: [{ hp: 0 }, {}, boldwin(), {}] }).enemies?.map(e => e.id)).toEqual(['enemy-1', 'enemy-3']));
@@ -64,7 +63,7 @@ describe('DES-28: the enemies on the map', () => {
         ['one far below', { stand: beside(0, -ENEMY_RANGE - 1) }],
     ])('leaves out %s', (_, c) => expect(decode({ characters: [c, {}] }).enemies?.map(e => e.id)).toEqual(['enemy-1']));
     it('shows one whose turn is no number, without it', () =>
-        expect(decode({ characters: [{ stand: [3, 41, -7, NaN] }] }).enemies).toEqual([{ id: 'enemy-0', label: 'Enemy', x: 3, y: 41, z: -7 }]));
+        expect(decode({ characters: [{ stand: [3, 41, -7, NaN] }] }).enemies).toEqual([{ id: 'enemy-0', label: 'Enemy', x: 3, y: 41, z: -7, health: { left: 74, full: 74 } }]));
     it('shows a weak one: only a thing has one health at most', () => expect(decode({ characters: [{ hp: 2, hpMax: 2 }] }).enemies).toHaveLength(1));
     it('says nothing of anyone while the part the player is in is not known', () => {
         const state = decode({ characters: [{}], pointers: [[FAKE_DES.BLOCK_SLOT, 0]] });
@@ -97,31 +96,37 @@ describe('DES-28: the enemies on the map', () => {
     });
 });
 
-describe("DES-39: an enemy's health, and which are bosses", () => {
-    const fights = (area: number, ...characters: FakeCharacter[]) => {
-        const raw = readDesRaw(fakeDesMemory(fakeDesGuest({ area, characters })));
-        if (raw?.kind !== 'play' || !raw.characters) throw new Error('no read');
-        return raw.characters.map(c => fightOf(worldOf(raw.area), c));
-    };
-    it('reads what each has left and its full health, as the game holds them', () =>
-        expect(fights(PALACE, { hp: 12, hpMax: 99 }, { hp: 0, hpMax: 74 }, { hp: 2000, hpMax: 1092 })).toEqual([
-            { health: { left: 12, full: 99 } },
-            { health: { left: 0, full: 74 } },
-            { health: { left: 2000, full: 1092 } },
+describe("DES-39: an enemy's health, and a boss's mark, on the Map", () => {
+    const fights = (f: FakeDes, met?: ReadonlySet<string>) => decode({ area: PALACE, ...f }, met).enemies?.map(({ label, health, boss }) => ({ label, health, boss }));
+    it('gives what each has left and its full health, as the game holds them', () =>
+        expect(fights({ characters: [{ hp: 12, hpMax: 99 }, { hp: 0, hpMax: 74 }, { hp: 2000, hpMax: 1092 }, { hp: 1, hpMax: 2 }] })?.map(e => e.health)).toEqual([
+            { left: 12, full: 99 },
+            { left: 2000, full: 1092 },
+            { left: 1, full: 2 },
         ]));
-    it('gives a health the app can show for every enemy it lists', () => {
-        const fight = fights(PALACE, { hp: 1, hpMax: 2 })[0];
-        expect(fight?.health.left).toBeGreaterThanOrEqual(0);
-        expect(fight?.health.full).toBeGreaterThanOrEqual(1);
+    it('marks a boss while it is hurt, and not while it waits behind its fog, named or not', () => {
+        const phalanx = { entity: 800, hp: 74, hpMax: 74 };
+        expect(fights({ characters: [phalanx] })).toEqual([{ label: 'Enemy', health: { left: 74, full: 74 }, boss: undefined }]);
+        expect(fights({ characters: [{ ...phalanx, hp: 73 }] })).toEqual([{ label: 'Enemy', health: { left: 73, full: 74 }, boss: true }]);
+        expect(fights({ characters: [phalanx] }, new Set(['met-phalanx']))).toEqual([{ label: 'Phalanx', health: { left: 74, full: 74 }, boss: undefined }]);
     });
     it.each<[string, number, FakeCharacter, boolean]>([
         ['Phalanx', PALACE, { entity: 800 }, true],
         ['one of the many about it', PALACE, {}, false],
-        ["Phalanx's number in another part", PALACE, { entity: 800, part: 1 }, false],
         ["Phalanx's number in another world", STONEFANG, { entity: 800 }, false],
-        ['the first Maneater', 0x04010000, { entity: 807 }, true],
-        ['the second', 0x04010000, { entity: 817 }, true],
-    ])('says whether %s is a boss', (_, area, c, boss) => expect(fights(area, c)).toEqual([{ health: { left: 74, full: 74 }, ...(boss ? { boss: true } : {}) }]));
+        ['the first Maneater', 0x04010000, { entity: 807, part: 1 }, true],
+        ['the second', 0x04010000, { entity: 817, part: 1 }, true],
+        ["the palace's last, which is never named", 0x02030000, { entity: 821, part: 3 }, true],
+    ])('hurt, says whether %s is a boss', (_, area, c, boss) =>
+        expect(fights({ area, characters: [{ ...c, hp: 5 }] })).toEqual([{ label: 'Enemy', health: { left: 5, full: 74 }, boss: boss ? true : undefined }]),
+    );
+    it("gives the Fool's Idol and its copies neither health nor mark, hurt or named: a bar under one would say it is the real one", () => {
+        const characters = BOSS_AND_COPIES.map((entity, i) => ({ entity, hp: i === 0 ? 5 : 74 }));
+        const nothing = { label: 'Enemy', health: undefined, boss: undefined };
+        expect(fights({ area: 0x04000000, characters }, new Set(['met-fools-idol']))).toEqual(BOSS_AND_COPIES.map(() => nothing));
+        /* the same numbers in the world's next part are others */
+        expect(fights({ area: 0x04010000, characters: [{ entity: 812, part: 1 }] })?.[0]?.health).toEqual({ left: 74, full: 74 });
+    });
 });
 
 describe('DES-27: the people on the map', () => {
@@ -330,5 +335,11 @@ describe.runIf(MAP)('DES-39: the bosses against the disc', () => {
     it.each([...PART_BOSSES].map(([area, ids]) => [blockFile(area), ids] as const))('%s places each of its bosses once', (file, ids) => {
         const placed = readMsb(fs.readFileSync(path.join(MAP ?? '', 'mapstudio', `${file}.msb`))).filter(p => p.type === PART_CHARACTER);
         for (const id of ids) expect(placed.filter(p => p.id === id)).toHaveLength(1);
+    });
+    it("places the Fool's Idol and its copies as one model, and no more of them than listed", () => {
+        const placed = readMsb(fs.readFileSync(path.join(MAP ?? '', 'mapstudio', `${blockFile(0x04000000)}.msb`))).filter(p => p.type === PART_CHARACTER);
+        const model = placed.find(p => p.id === BOSS_AND_COPIES[0])?.model;
+        expect(model).toBeDefined();
+        expect(placed.filter(p => p.model === model).map(p => p.id).sort()).toEqual([...BOSS_AND_COPIES]);
     });
 });

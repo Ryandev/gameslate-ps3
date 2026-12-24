@@ -1,5 +1,5 @@
 import type { ActorFacts, ActorNotesFile } from '@gameslate/sdk';
-import { DES_KINDS, kindSlug, seenWhen, whereMet, type DesKind } from '../enemies.js';
+import { DES_KINDS, filtersOf, kindSlug, seenWhen, whereMet, type DesKind } from '../enemies.js';
 import { enemyPictureId } from '../ref-pictures.js';
 import { Reader } from './files.js';
 
@@ -98,6 +98,7 @@ export function enemyNotes(npcparam: Uint8Array, speffectparam: Uint8Array): Act
                         seenWhen: seenWhen(kind),
                         ...(picture ? { picture } : {}),
                         where: whereMet(kind),
+                        filters: filtersOf(kind),
                         ...numbersOf(kind.rows.map(numbers)),
                         ...(kind.tip ? { tip: kind.tip } : {}),
                     },

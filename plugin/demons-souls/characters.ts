@@ -1,4 +1,4 @@
-import type { GameState } from '@gameslate/sdk';
+import type { EnemyActor, GameState } from '@gameslate/sdk';
 import type { GameMemory } from '@gameslate/sdk/plugin';
 import {
     CHARACTER,
@@ -15,7 +15,7 @@ import {
     TRANSFORM,
     TRANSFORM_BYTES,
 } from './addresses.js';
-import { isBoss } from './bosses.js';
+import { isBoss, isCopiedBoss } from './bosses.js';
 import { bossNamed, findKind, MEETABLE, metFlag } from './enemies.js';
 import { personHere, type DesPersonHere } from './people.js';
 import { partOf, worldOf } from './places.js';
@@ -121,18 +121,16 @@ export const MEET_RANGE = 8;
 /** Someone a floor up or down isn't met by walking past. */
 export const MEET_HEIGHT = 3;
 
-/** An enemy's health as the game holds it, and whether the game gives it a boss's bar. */
-export interface DesFight {
-    readonly health: { readonly left: number; readonly full: number };
-    readonly boss?: true;
+/** What the Map shows of a fight with an enemy: its health as the game holds it, a boss's name once it may be told, and
+ * a boss's mark while it is hurt. The app puts up a marked one's bar as soon as it is near, and one named may still be
+ * behind its fog: at its opening scene, or after a death, which gives it its health back. */
+function fightOf(place: number, c: DesCharacter, met: ReadonlySet<string>): Pick<EnemyActor, 'label' | 'health' | 'boss'> {
+    const world = worldOf(place);
+    if (isCopiedBoss(world, c.part, c.entity)) return { label: 'Enemy' };
+    const health = { left: c.hp, full: c.hpMax };
+    if (!isBoss(world, c.part, c.entity)) return { label: 'Enemy', health };
+    return { label: bossNamed(place, met) ?? 'Enemy', health, ...(c.hp < c.hpMax ? { boss: true } : {}) };
 }
-
-/** What a fight with one of the world's characters shows. The state leaves it out until the sdk has a field for it (sdk 0.33.0);
- * the shape is that field's. */
-export const fightOf = (world: number, c: DesCharacter): DesFight => ({
-    health: { left: c.hp, full: c.hpMax },
-    ...(isBoss(world, c.part, c.entity) ? { boss: true } : {}),
-});
 
 /** Who is in play and alive among the world's people. */
 function peopleAlive(world: number, characters: readonly DesCharacter[]): Array<{ who: DesPersonHere; at: DesCharacter }> {
@@ -190,6 +188,6 @@ export function actorsOf(
                     !personHere(world, c.entity) &&
                     Math.hypot(c.stand.x - player.x, c.stand.y - player.y, c.stand.z - player.z) <= ENEMY_RANGE,
             )
-            .map(c => ({ id: `enemy-${c.index}`, label: (isBoss(world, c.part, c.entity) ? bossNamed(place, met) : undefined) ?? 'Enemy', ...at(c.stand) })),
+            .map(c => ({ id: `enemy-${c.index}`, ...fightOf(place, c, met), ...at(c.stand) })),
     };
 }

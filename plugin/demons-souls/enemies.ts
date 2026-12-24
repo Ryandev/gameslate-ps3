@@ -1,8 +1,9 @@
-import { actorLabelToSlug, type Condition } from '@gameslate/sdk';
+import { actorLabelToSlug, type ActorFacts, type ActorFilter, type Condition } from '@gameslate/sdk';
 import { PART_DEMON } from './archstones.js';
 import type { DesBoss } from './manual-text.js';
 import { beatenFlag, demonNamed, foughtFlag } from './manual.js';
 import { DES_BLOCKS } from './places.js';
+import { reachedWhen } from './reach.js';
 
 /*
  * The kinds of enemy Ref lists: what each is called, which rows of the disc's character table (`npcparam.param`) are
@@ -237,6 +238,33 @@ export function whereMet(kind: DesKind): string[] {
         return parts.length === 1 ? `${world}, part ${last}` : `${world}, parts ${parts.slice(0, -1).join(', ')} and ${last}`;
     });
 }
+
+const KIND_FILTER = 'kind';
+const BOSS_CHOICE = 'boss';
+const AREA_FILTER = 'area';
+
+/** The parts that place any kind, as the list's areas. */
+const AREAS = DES_BLOCKS.filter(({ area }) => DES_KINDS.some(k => k.parts.includes(area)));
+
+/** The chips over the list: the bosses, and the part an enemy is met in, none named before the player has reached it. */
+export const ENEMY_FILTERS: ActorFilter[] = [
+    { id: KIND_FILTER, label: 'Kind', choices: [{ id: BOSS_CHOICE, label: 'Bosses' }] },
+    {
+        id: AREA_FILTER,
+        label: 'Area',
+        choices: AREAS.map(({ id, name, area }) => {
+            const revealWhen = reachedWhen(area);
+            return { id, label: name, locationId: id, ...(revealWhen ? { revealWhen } : {}) };
+        }),
+        startsOnHere: true,
+    },
+];
+
+/** Which of those chips a kind is under. */
+export const filtersOf = (kind: DesKind): NonNullable<ActorFacts['filters']> => ({
+    ...(kind.boss === undefined ? {} : { [KIND_FILTER]: [BOSS_CHOICE] }),
+    [AREA_FILTER]: AREAS.filter(({ area }) => kind.parts.includes(area)).map(({ id }) => id),
+});
 
 const kindOfDemon: ReadonlyMap<string, DesKind> = new Map(DES_KINDS.flatMap(k => (k.boss === undefined ? [] : [[k.boss, k]])));
 

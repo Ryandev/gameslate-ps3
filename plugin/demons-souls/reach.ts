@@ -2,10 +2,10 @@ import type { Bytes, Condition } from '@gameslate/sdk';
 import { PART_DEMON } from './archstones.js';
 import { eventFlagSet } from './fights.js';
 import { beatenFlag } from './manual.js';
-import { worldOf } from './places.js';
+import { areaToPlace, worldOf } from './places.js';
 
 /*
- * Which parts the player has reached: what a filter by area may name, once the app has one (gameslate#458). The game keeps
+ * Which parts the player has reached: what the enemy list's filter by area may name (enemies.ts). The game keeps
  * one flag a world, set by every part's script of that world as it loads; a later part opens only past the
  * demon of the part before it. Numbers only, checked by scripts.test.ts with DES_SCRIPTS set.
  */
@@ -27,9 +27,14 @@ export const visitedFlags = (flags: Bytes): Record<string, boolean> =>
 
 const ONE_PART = 0x10000;
 
-/** When a part, by its area word, has been reached; none for the Nexus's and the Tutorial's, there from the start. */
+/* the Tutorial's first part, where a game starts */
+const START = 0x08000000;
+
+/** When a part, by its area word, has been reached; none for the Nexus and the Tutorial's first. The game keeps no such flag for the
+ * Tutorial's later parts, which come before every world: the player is there now, or has been to a world. */
 export function reachedWhen(area: number): Condition | undefined {
     const before = PART_DEMON.get(area - ONE_PART);
     if (before !== undefined) return { flag: beatenFlag(before) };
+    if (worldOf(area) === worldOf(START) && area !== START) return { any: [{ at: areaToPlace(area).id }, ...[...WORLD_VISITED.keys()].map(w => ({ flag: visitedFlag(w) }))] };
     return WORLD_VISITED.has(worldOf(area)) ? { flag: visitedFlag(worldOf(area)) } : undefined;
 }

@@ -266,8 +266,8 @@ fifteen once its fight has begun, as in Demons, and from then on the Map calls i
 | Treasures, and those taken | the Map's Treasures pins | read live; untested but for two (Caveats) |
 | Doors, fog gates, levers, lifts and ladders, and those opened | the Map's Doors, Fog Gates, Levers and Lifts & Ladders pins | placed from the disc; opened read live; untested but for one gate and one fog (Caveats) |
 | People met, where they stand | the Map, a dot each ("NPCs" in its options); the AI | read live; four seen (Caveats) |
-| Enemies near, where they stand and face, a boss by its name once its fight has begun | the Map, a dot each ("Enemies" in its options); the AI, how to call them only | read live |
-| The enemies: health, souls, where each is met, how to beat a demon | Ref, Enemies, once built from the disc (cog) | from the disc's own tables; met, and a demon's fight begun, read live (untested but for Phalanx's: Caveats) |
+| Enemies near, where they stand and face, the health each has left, a boss by its name once its fight has begun | the Map, a dot each ("Enemies" in its options); the AI, how to call them only | read live |
+| The enemies: health, souls, where each is met, how to beat a demon | Ref, Enemies, with chips for the bosses and for each part reached, once built from the disc (cog) | from the disc's own tables; met, and a demon's fight begun, read live (untested but for Phalanx's: Caveats) |
 | Maps of the twenty parts, with levels | Map, once built from the disc (cog) | checked against the screen in nine of them; the rest untested there (Caveats) |
 | The manual: Backstory, The Story So Far, Characters, How to Play, Demons | Ref | written; past the opening, each part, and the people met in it open on a demon beaten (untested past Phalanx), a demon on its fight begun (untested but for Phalanx's: Caveats), read live |
 
@@ -315,8 +315,10 @@ What ships with a known gap, in a line or two each. [Limitations](#limitations) 
 - **Most people (untested):** runs saw the Maiden in Black, Stockpile Thomas, Blacksmith Boldwin, the Crestfallen Warrior and the Filthy Man where the game's list has them; the others' names are the disc's own tables' word, and no run has freed someone and seen them move.
 - **At the seam of two parts,** the next part's people and enemies don't show until the player is in it, nor does someone met count a
   wall between: near is near.
-- **Enemies' dots:** dragons and a few others of no side aren't shown, nor is what an enemy is, but for a boss's name. The health each has left, its full health and which are bosses are read, but
-  not shown: the app's bars come with a later GameSlate.
+- **Enemies' dots:** dragons and a few others of no side aren't shown, nor is what an enemy is, but for a boss's name. A hurt one has a bar
+  under it. A boss has the bar along the top from the first
+  blow it takes, not from the start of its fight as the game's own: a boss near may still be behind its fog. The Fool's Idol and its copies have none, as a
+  bar would tell the real one. The bar has a boss's name only once the list of enemies is built (cog), and never the two demons Ref leaves out.
 - **Enemies in Ref (untested in play):** the health is a first game's with the world tendency neutral; a whiter or blacker world changes it a little, and a second game a lot. Souls are the
   character table's. Black phantoms, which have more of both, aren't in the numbers. No run has watched a name open; which enemies the player has met is forgotten when the game or GameSlate restarts, but
   for the parts whose demon is beaten. One hurt within forty metres counts as met whoever hurt it, a dragon's fire too.
@@ -351,7 +353,8 @@ What ships with a known gap, in a line or two each. [Limitations](#limitations) 
   player's face, which the game shapes from numbers in files the build can't reach together, and no loading screen has them. Ostrava,
   Yuria, Patches, Scirvir, Selen Vinland and Old King Doran keep a plain dot, as their screens hide their faces. The lining of the Dragon God's mouth is
   missing from its picture (its texture is in another archive).
-- **Not shown:** pictures of the enemies that aren't demons; how to beat the Vanguard (too few sources tell); the Old Monk's health, which is that of whoever is called to fight.
+- **Not shown:** a level bar on the Map: the app would call the next level bought and paid for "top level" (how many souls it still needs is on the Inventory);
+  pictures of the enemies that aren't demons; how to beat the Vanguard (too few sources tell); the Old Monk's health, which is that of whoever is called to fight.
 - **Not shown:** Ref's pictures and its enemies until they're built, by their own three builds in the cog: "chr folder" for the demons, "menu folder" for the people, "param folder" for the enemies' numbers. Build the maps
   first: the game's start builds them only while nothing of this game's is built, and it makes no pictures. Every folder's button
   reads "Rebuild maps" once anything is built: the map folder's drops the rest, so build the three again after it; the other three drop nothing.

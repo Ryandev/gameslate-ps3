@@ -131,12 +131,13 @@ screen shipped as not tracked.
 - **DES-37** A wall that isn't there is drawn as the wall the player sees, and nothing on the map says otherwise (the same brief: "an illusory wall or a shut secret way reads as the wall the player sees").
 - **DES-38** Beside the soul level, the Inventory says how many more souls the next level needs than the player holds, 0 once they hold enough, and with HP what that level costs in full, as the
   game's own level-up screen asks; the AI is told both (the maintainer, 2026-12-24, asked of every game "how far off the next level is"). Once every stat is at its most there is no next level, and neither is given.
-- **DES-39** Each living enemy the Map shows is read with the health it has left and its full health, as the game holds them, and whether it is a boss: one the disc's own scripts give the long bar at the foot of
-  the screen (the maintainer, 2026-12-24, asked of every game "health bars on enemies and bosses"). The app draws neither yet: it waits for the core's bars (gameslate#458).
+- **DES-39** Each living enemy the Map shows has the health it has left and its full health, as the game holds them (the maintainer, 2026-12-24, asked of every game "health bars on enemies and bosses"). A boss, one the disc's own
+  scripts give the long bar at the foot of the screen, is marked as one while it is hurt: one waiting behind its fog, at its scene or after a death, isn't, or the app would put its bar up early. The Fool's Idol
+  and its copies have neither health nor mark: a bar under the one the player has hurt would say which is real.
 - **DES-40** Ref lists each kind of enemy and demon the disc's map files place, the demons first, with its health, its souls and what does nothing to it (poison, plague, bleeding), read
   from the player's own disc when they build it, a demon with the picture its Ref page has. Where a kind has several, a range is shown, its black phantoms left out. Health is a first game's
   with the world tendency neutral, and the list says so. The palace's last demon and the Nexus's are not in it, as in Ref (DES-10). (The maintainer, 2026-12-24, asked for an enemy list
-  that can be filtered by bosses and area; the filter is the core's, gameslate#458.)
+  that can be filtered by bosses and area: DES-47.)
 - **DES-41** Each says where it is met, a line a world with its parts, as the disc's map files have it, checked against them.
 - **DES-42** An enemy is named once the player has come near one or hurt one since the save was loaded, or has beaten the demon of a part it lives in; a demon Ref tells of once its fight has begun,
   as there (DES-44). The Vanguard, which Ref leaves out and the opening puts in the player's way, is named as an enemy is. Until then it is only counted.
@@ -146,5 +147,9 @@ screen shipped as not tracked.
   demons whose flag the game keeps it also holds after a restart; the README names them, and the ones where it doesn't. Beaten stays its own mark.
 - **DES-45** On the Map and to the AI a boss is called by its name from the start of its fight, as the game's own bar calls it, and "Enemy" before; the Vanguard once met; the two demons Ref leaves out, never. The Fool's Idol
   stays "Enemy" like its copies, and none is marked a boss: finding the real one is the fight.
-- **DES-46** The app knows which parts of the worlds the player has reached: the first part of a world from the flag the game keeps of having been there, a later one once the demon of the part before it is beaten. Nothing
-  shows it yet: it is for a filter of the enemies by area that names no part still ahead (gameslate#458).
+- **DES-46** The app knows which parts of the worlds the player has reached: the first part of a world from the flag the game keeps of having been there, a later one once the demon of the part before it is beaten,
+  and the Tutorial's later parts while there or once any world has been reached. The list of enemies offers
+  its areas by it (DES-47; gameslate#458).
+- **DES-47** The list of enemies has chips to narrow it: the bosses, and the part an enemy is met in, opening on the part the player is in. A part not yet reached (DES-46) isn't offered below the "Everything" spoiler setting, and an enemy
+  not yet met stays unnamed under any chip (gameslate#458).
+- **DES-48** The Map's level bar is left out: the app reads none left to go as the top level, and here it means the next level can be bought (DES-38 says how far off it is, on the Inventory and to the AI).

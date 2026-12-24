@@ -302,6 +302,9 @@ describe('DES-08, DES-09: the gear grids', () => {
         expect(cards('character', ownState())).toContain('Next level costs: 1660');
         expect(label('expToNext')).toBe('Souls to next level');
     });
+    it('DES-48: names no level bar, which would call a level the player can buy the top one', () => {
+        expect(desPack.catalogue.levelProgress).toBeUndefined();
+    });
 
     it('DES-26: gives each of the eight stats its number, as a real read does', () => {
         const state = ownState({ stats: [15, 11, 13, 14, 12, 9, 10, 16] });

@@ -2,7 +2,7 @@ import { evaluate, GameStateSchema, type GameState } from '@gameslate/sdk';
 import { describe, expect, it } from 'vitest';
 import { DEMON_FLAG, WORLD_FLAG_COUNT, WORLD_FLAGS } from './addresses.js';
 import { PART_DEMON } from './archstones.js';
-import { isBoss, PART_BOSSES } from './bosses.js';
+import { PART_BOSSES } from './bosses.js';
 import { DES_KINDS, seenWhen } from './enemies.js';
 import { DES_ALL_GROUPS } from './evidence.js';
 import { FIGHT_BEGUN } from './fights.js';
@@ -121,7 +121,7 @@ describe('DES-45: the name over a boss on the Map', () => {
         const [state] = played({ area, characters, eventFlags: [382] });
         expect(namedIn(state)).toEqual(['fools-idol']);
         expect(labels(state)).toEqual(['Enemy', 'Enemy', 'Enemy']);
-        expect([806, 812, 813].map(entity => isBoss(4, 0, entity))).toEqual([false, false, false]);
+        expect(state?.enemies?.map(e => e.boss)).toEqual([undefined, undefined, undefined]);
     });
     it.each(FIGHTS.filter(([boss]) => boss !== 'fools-idol'))('%s has its own once its fight has begun, and "Enemy" before', (boss, area, flags) => {
         const characters = [...bossOf(area), { param: 200010, stand: [3, 0, 0, 0] as const }];
@@ -150,17 +150,22 @@ describe('DES-46: the parts the player has reached', () => {
             const [state] = played(f);
             return state && when !== undefined && evaluate(when, state) === 'met';
         }).map(b => b.area);
+    const LATER_TUTORIAL = [0x08010000, 0x08020000];
     it.each([
         [8084, 0x02000000],
         [8085, 0x03010000],
         [8086, 0x04000000],
         [8087, 0x05000000],
         [8088, 0x06000000],
-    ])('flag %i: the first part of a world, 0x%x, and no other', (flag, area) => expect(reached({ eventFlags: [flag] })).toEqual([area]));
+    ])('flag %i: the first part of a world, 0x%x, and no other', (flag, area) => expect(reached({ eventFlags: [flag] })).toEqual([...LATER_TUTORIAL, area]));
+    it.each(LATER_TUTORIAL)('the Tutorial’s later part 0x%x while there, and not before', area => {
+        expect(reached({ area })).toEqual([area]);
+        expect(reached({ area: 0x08000000 })).toEqual([]);
+    });
     it.each(
         FIGHTS.flatMap(([boss, area]) => (DES_BLOCKS.some(b => b.area === area + 0x10000) ? [[boss, area + 0x10000] as const] : [])),
     )('%s beaten: the part after it, 0x%x', (boss, area) => expect(reached({ eventFlags: [DEMON_FLAG[boss]] })).toEqual([area]));
-    it('asks nothing of the Nexus and the Tutorial, and something of every other part', () =>
-        expect(DES_BLOCKS.filter(b => reachedWhen(b.area) === undefined).map(b => worldOf(b.area))).toEqual([1, 8, 8, 8]));
+    it("asks nothing of the Nexus and the Tutorial's first part, and something of every other part", () =>
+        expect(DES_BLOCKS.filter(b => reachedWhen(b.area) === undefined).map(b => worldOf(b.area))).toEqual([1, 8]));
     it('has a demon for the part before each later one', () => expect(PART_DEMON.size).toBe(FIGHTS.length));
 });

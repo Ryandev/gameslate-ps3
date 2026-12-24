@@ -1,10 +1,10 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { ActorNotesFileSchema, evaluate, GameStateSchema, type GameState } from '@gameslate/sdk';
+import { ActorNotesFileSchema, ActorFiltersSchema, evaluate, GameStateSchema, type GameState } from '@gameslate/sdk';
 import { describe, expect, it } from 'vitest';
 import { DEMON_FLAG } from './addresses.js';
 import { ENEMY_RANGE, MEET_RANGE } from './characters.js';
-import { DES_KINDS, ENEMIES_ASSET, findKind, kindSlug, MEETABLE, metFlag, seenWhen, whereMet, type DesKind } from './enemies.js';
+import { DES_KINDS, ENEMIES_ASSET, ENEMY_FILTERS, findKind, kindSlug, MEETABLE, metFlag, seenWhen, whereMet, type DesKind } from './enemies.js';
 import { fakeDesGuest, fakeDesMemory, type FakeCharacter, type FakeDes } from './fixtures/fake-des.js';
 import { fakeEffects, fakeNpcs, type FakeNpc } from './fixtures/fake-param.js';
 import { inputFile } from './fixtures/fake-disc.js';
@@ -46,6 +46,41 @@ const seen = (name: string, state: GameState | undefined) => {
     if (!state) throw new Error('no state');
     return evaluate(seenWhen(kind(name)), state);
 };
+
+describe('DES-47: the chips over the list', () => {
+    const choices = (id: string) => ENEMY_FILTERS.find(f => f.id === id)?.choices ?? [];
+    const offered = (f: FakeDes) => {
+        const [state] = played(f);
+        if (!state) throw new Error('no state');
+        return choices('area').filter(c => c.revealWhen === undefined || evaluate(c.revealWhen, state) === 'met').map(c => c.id);
+    };
+    const list = built();
+    const under = (filter: string, choice: string) => DES_KINDS.filter(k => list[kindSlug(k)]?.filters?.[filter]?.includes(choice)).map(k => k.name);
+    it('are the bosses, then the areas, and the pack hands them to the list', () => {
+        expect(ActorFiltersSchema.parse(desPack.catalogue.actorNotes?.reference?.filters)).toEqual(ENEMY_FILTERS);
+        expect(ENEMY_FILTERS.map(f => [f.id, f.label, f.startsOnHere])).toEqual([
+            ['kind', 'Kind', undefined],
+            ['area', 'Area', true],
+        ]);
+    });
+    it('keep the demons and the Vanguard under Bosses', () => expect(under('kind', 'boss')).toEqual(DES_KINDS.filter(k => k.boss !== undefined).map(k => k.name)));
+    it('keep each kind under every part that places it, and offer no part without one', () => {
+        for (const { id, area } of DES_BLOCKS) expect(under('area', id), id).toEqual(DES_KINDS.filter(k => k.parts.includes(area)).map(k => k.name));
+        expect(choices('area').map(c => c.id)).toEqual(DES_BLOCKS.filter(b => DES_KINDS.some(k => k.parts.includes(b.area))).map(b => b.id));
+        expect(under('area', 'boletarian-palace-1')).toContain('Phalanx');
+    });
+    it('name each part as the Map does, and know it as the place the player is in', () => {
+        for (const c of choices('area')) expect(DES_BLOCKS.find(b => b.id === c.locationId)).toMatchObject({ id: c.id, name: c.label });
+        expect(played({ area: 0x02010000 })[0]?.locationId).toBe('boletarian-palace-2');
+    });
+    it('offer no part the player has not reached', () => {
+        const opening = ['tutorial-1', 'tutorial-2'];
+        expect(offered({ area: 0x08000000 })).toEqual(['tutorial-1']);
+        expect(offered({ area: 0x08010000 })).toEqual(opening);
+        expect(offered({ eventFlags: [8084] })).toEqual([...opening, 'boletarian-palace-1']);
+        expect(offered({ eventFlags: [8084, 8088, DEMON_FLAG.phalanx] })).toEqual([...opening, 'boletarian-palace-1', 'boletarian-palace-2', 'stonefang-tunnel-1']);
+    });
+});
 
 describe('DES-40: the list of enemies', () => {
     it('has each kind once, under a name and a key of its own, no row in two', () => {
