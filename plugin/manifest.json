@@ -1,7 +1,7 @@
 {
   "id": "ps3",
   "name": "PlayStation 3",
-  "version": "0.2.20",
+  "version": "0.2.21",
   "sdkApi": 5,
   "minSdk": "0.35.0",
   "credits": [
