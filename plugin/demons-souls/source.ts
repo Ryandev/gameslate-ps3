@@ -421,15 +421,20 @@ function bearingOf(yaw: number): number {
 }
 const standPosition = ({ x, y, z, yaw }: DesStand): NonNullable<GameState['position']> => ({ x, y, z, headingDeg: bearingOf(yaw) });
 
-function counters(p: Bytes, tracked: ReadonlySet<DesEvidenceGroup>): Record<string, number> {
+function counters(p: Bytes, tracked: ReadonlySet<DesEvidenceGroup>, sellsLevels: boolean): Record<string, number> {
     const out: Record<string, number> = {};
     if (tracked.has('souls')) out['souls'] = p.readInt32BE(PGD.souls);
     if (tracked.has('hp')) [out['hp'], out['hpMax']] = pool(p, PGD.hp, PGD.hpMax);
     if (tracked.has('mp')) [out['mp'], out['mpMax']] = pool(p, PGD.mp, PGD.mpMax);
     if (tracked.has('stamina')) [out['stamina'], out['staminaMax']] = pool(p, PGD.stamina, PGD.staminaMax);
     if (tracked.has('stats')) Object.assign(out, statCounters(p));
+    if (!tracked.has('stats')) return out;
+    /* with every stat at its most no level is left to buy: 0 to go and no cost, which the app reads as the top level.
+     * With a cost, 0 is a level that can be bought: it takes the souls held, read, and the Maiden in Black, who sells
+     * none before the palace's first demon falls, to say so (DES-48) */
     const [cost, souls] = [out['expStep'], out['souls']];
-    if (cost !== undefined && souls !== undefined) out['expToNext'] = Math.max(0, cost - souls);
+    if (cost === undefined) out['expToNext'] = 0;
+    else if (souls !== undefined && (souls < cost || sellsLevels)) out['expToNext'] = Math.max(0, cost - souls);
     return out;
 }
 
@@ -613,7 +618,7 @@ export function desState(
         ...(tracked.has('characters') ? kindFlags(met) : {}),
     };
     const c = {
-        ...counters(raw.pgd, tracked),
+        ...counters(raw.pgd, tracked, tracked.has('demons') && eventFlagSet(raw.eventFlags, DEMON_FLAG.phalanx)),
         ...(raw.tendency ? tendencyCounters(raw.tendency, tracked) : {}),
         ...counts,
     };

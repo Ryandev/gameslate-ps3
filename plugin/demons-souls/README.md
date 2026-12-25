@@ -250,7 +250,7 @@ fifteen once its fight has begun, as in Demons, and from then on the Map calls i
 | Where the player is | the location, all tabs | read live |
 | HP | the Vitals strip, the Character counters | read live |
 | Souls | the top row | read live |
-| Souls to the next level, and its full cost | the top row ("Souls to next level"), the Character counters ("Next level costs"); the AI | worked out from the stats and souls read live, by the game's own sum |
+| Souls to the next level, and its full cost | the level bar on the Map and beside HP on the Inventory ("209 to level 13", or "Ready for level 13" once enough are held), the Character counters ("Next level costs", the full price); the AI | worked out from the stats and souls read live, by the game's own sum |
 | Stamina | the Character counters | read live |
 | Rings carried | Inventory, the Rings grid (only the rings carried are drawn) | read live |
 | Key items carried | Inventory, the Key Items grid (only those carried) | read live |
@@ -289,7 +289,9 @@ What ships with a known gap, in a line or two each. [Limitations](#limitations) 
 - **Loading screens read as loading only in part:** the app says loading while the game has no
   character in the world, about half a second of a warp; the rest of the
   screen, and the load of a save, read as play (or as a cutscene, when one follows). Until the game has set up the inventory, it shows as empty.
-- **Every stat at 99:** there is no next level, so "Souls to next level" and "Next level costs" read as not tracked.
+- **"Ready for level 13" can come early (untested in play):** the Maiden in Black sells no level before Phalanx is beaten, so with enough souls held the level bar is gone until then. She also wants the player to have spoken to
+  the Monumental, which no read tells: until they have, the bar can say a level is ready that she won't sell yet.
+- **Every stat at 99:** there is no next level: the level bar reads "Level 712, top level", and "Next level costs" as not tracked (untested in play).
 - **The in-game menu** reads as play: the app can't tell it apart yet.
 - **Most maps (untested against the screen):** short walks were held against the game's screen in the Nexus, the three
   of the Tutorial, Boletarian Palace's part 1, Tower of Latria's part 3, Stonefang Tunnel's parts 1 and 3, the Valley of
@@ -353,8 +355,7 @@ What ships with a known gap, in a line or two each. [Limitations](#limitations) 
   player's face, which the game shapes from numbers in files the build can't reach together, and no loading screen has them. Ostrava,
   Yuria, Patches, Scirvir, Selen Vinland and Old King Doran keep a plain dot, as their screens hide their faces. The lining of the Dragon God's mouth is
   missing from its picture (its texture is in another archive).
-- **Not shown:** a level bar on the Map: the app would call the next level bought and paid for "top level" (how many souls it still needs is on the Inventory);
-  pictures of the enemies that aren't demons; how to beat the Vanguard (too few sources tell); the Old Monk's health, which is that of whoever is called to fight.
+- **Not shown:** pictures of the enemies that aren't demons; how to beat the Vanguard (too few sources tell); the Old Monk's health, which is that of whoever is called to fight.
 - **Not shown:** Ref's pictures and its enemies until they're built, by their own three builds in the cog: "chr folder" for the demons, "menu folder" for the people, "param folder" for the enemies' numbers. Build the maps
   first: the game's start builds them only while nothing of this game's is built, and it makes no pictures. Every folder's button
   reads "Rebuild maps" once anything is built: the map folder's drops the rest, so build the three again after it; the other three drop nothing.

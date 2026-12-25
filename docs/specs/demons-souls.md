@@ -129,8 +129,8 @@ screen shipped as not tracked.
   it, and an edge that can't be told stays a plain line. A part whose collision file is missing or can't be read still has its map, with plain lines (the lead's brief, 2026-12-24: "nobody can tell a wall from a
   deadly drop", "a wrong answer is worse than none: an edge you can't tell stays the plain light line").
 - **DES-37** A wall that isn't there is drawn as the wall the player sees, and nothing on the map says otherwise (the same brief: "an illusory wall or a shut secret way reads as the wall the player sees").
-- **DES-38** Beside the soul level, the Inventory says how many more souls the next level needs than the player holds, 0 once they hold enough, and with HP what that level costs in full, as the
-  game's own level-up screen asks; the AI is told both (the maintainer, 2026-12-24, asked of every game "how far off the next level is"). Once every stat is at its most there is no next level, and neither is given.
+- **DES-38** The level bar (DES-48) says how many more souls the next level needs than the player holds, and the Inventory, with HP, what that level costs in full, as the
+  game's own level-up screen asks; the AI is told both (the maintainer, 2026-12-24, asked of every game "how far off the next level is"). With either unread, nothing says how far off it is. Once every stat is at its most there is no next level, and no cost.
 - **DES-39** Each living enemy the Map shows has the health it has left and its full health, as the game holds them (the maintainer, 2026-12-24, asked of every game "health bars on enemies and bosses"). A boss, one the disc's own
   scripts give the long bar at the foot of the screen, is marked as one while it is hurt: one waiting behind its fog, at its scene or after a death, isn't, or the app would put its bar up early. The Fool's Idol
   and its copies have neither health nor mark: a bar under the one the player has hurt would say which is real.
@@ -152,4 +152,6 @@ screen shipped as not tracked.
   its areas by it (DES-47; gameslate#458).
 - **DES-47** The list of enemies has chips to narrow it: the bosses, and the part an enemy is met in, opening on the part the player is in. A part not yet reached (DES-46) isn't offered below the "Everything" spoiler setting, and an enemy
   not yet met stays unnamed under any chip (gameslate#458).
-- **DES-48** The Map's level bar is left out: the app reads none left to go as the top level, and here it means the next level can be bought (DES-38 says how far off it is, on the Inventory and to the AI).
+- **DES-48** The Map, and the Inventory beside HP, have the app's level bar: the souls still to find for the next soul level ("209 to level 13"), "Ready for level 13" once the player holds enough, and the
+  top level once every stat is at its most (gameslate#471; until then the app read a level ready to buy as the top one, and the bar was left out). The bar takes the place of the Inventory's "Souls to next level" count, which said the same number twice.
+  Before Phalanx is beaten the Maiden in Black sells no level, so with enough held the bar is gone until then rather than say one is ready.

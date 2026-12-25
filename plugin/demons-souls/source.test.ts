@@ -330,6 +330,7 @@ describe('counters', () => {
                 mp: [30, 44],
                 stamina: [70, 102],
                 stats: [15, 11, 13, 14, 12, 9, 10, 11],
+                eventFlags: [DEMON_FLAG.phalanx],
             }).counters,
         ).toEqual({
             souls: 12345,
@@ -363,13 +364,22 @@ describe('counters', () => {
         ['just enough', { souls: 1660 }, 0],
         ['more than enough', { souls: 1661 }, 0],
     ])('DES-38: with %s, says how many more souls the next level needs, never below 0', (_, f, left) =>
-        expect(decode(f).counters).toMatchObject({ expStep: 1660, expToNext: left }));
+        expect(decode({ ...f, eventFlags: [DEMON_FLAG.phalanx] }).counters).toMatchObject({ expStep: 1660, expToNext: left }));
 
-    it('DES-38: has neither once every stat is at its most, the rest still read', () => {
+    it('DES-48: calls no level ready before Phalanx is beaten, or while the demons are unread, and still counts what is short', () => {
+        const without = new Set([...DES_EVIDENCE_GROUPS].filter(g => g !== 'demons'));
+        const others = Object.values(DEMON_FLAG).filter(f => f !== DEMON_FLAG.phalanx);
+        for (const { counters } of [decode({ souls: 1660 }), decode({ souls: 1660, eventFlags: others }), decode({ souls: 1660, eventFlags: [DEMON_FLAG.phalanx] }, without)]) {
+            expect(counters).toMatchObject({ souls: 1660, expStep: 1660 });
+            expect(Object.keys(counters ?? {})).not.toContain('expToNext');
+        }
+        expect(decode({ souls: 1659 }).counters).toMatchObject({ expToNext: 1 });
+    });
+
+    it('DES-48: has none to go and no cost once every stat is at its most, which reads as the top level, the rest still read', () => {
         const { counters } = decode({ souls: 12345, stats: [99, 99, 99, 99, 99, 99, 99, 99] });
-        expect(counters).toMatchObject({ soulLevel: 712, souls: 12345 });
-        expect(Object.keys(counters ?? {})).not.toEqual(expect.arrayContaining(['expStep']));
-        expect(Object.keys(counters ?? {})).not.toEqual(expect.arrayContaining(['expToNext']));
+        expect(counters).toMatchObject({ soulLevel: 712, souls: 12345, expToNext: 0 });
+        expect(Object.keys(counters ?? {})).not.toContain('expStep');
     });
 
     /* a hacked save's values, past what play allows: shown as the game holds them */
@@ -429,6 +439,7 @@ describe('counters', () => {
     };
     it.each(DES_EVIDENCE_GROUPS)('DES-03: leaves out exactly what group %s reads while it is off', group => {
         const f: FakeDes = {
+            souls: 5,
             rings: [113, NO_ITEM],
             weapons: [20203, EMPTY_HAND, EMPTY_HAND, EMPTY_HAND, NO_ITEM, NO_ITEM],
             armour: [101700, 200600, 301500, 401500],
@@ -451,6 +462,7 @@ describe('counters', () => {
             readDesRaw(
                 fakeDesMemory(
                     fakeDesGuest({
+                        souls: 5,
                         rings: [113, NO_ITEM],
                         weapons: [20203, EMPTY_HAND, EMPTY_HAND, EMPTY_HAND, NO_ITEM, NO_ITEM],
                         records: [[CATEGORY.ring, 113, 1], [CATEGORY.weapon, 20203, 1], [CATEGORY.goods, 1000, 3]],

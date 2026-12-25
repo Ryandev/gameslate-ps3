@@ -54,8 +54,7 @@ const catalogue: Catalogue = {
     counters: [
         { id: 'souls', label: 'Souls' },
         { id: 'soulLevel', label: 'Soul Level' },
-        /* none once every stat is at its most: no level is left to buy. Not the catalogue's `levelProgress`: the app takes
-         * none left to go for the top level, and here it is a level the player can buy (DES-48) */
+        /* the level bar's (`levelProgress`); no cost once every stat is at its most: no level is left to buy */
         { id: 'expToNext', label: 'Souls to next level', amount: true },
         { id: 'expStep', label: 'Next level costs', amount: true },
         { id: 'hp', label: 'HP', role: 'health', max: 'hpMax' },
@@ -82,14 +81,14 @@ const catalogue: Catalogue = {
     counterRow: [
         { kind: 'count', counter: 'soulLevel', label: 'Soul Level' },
         { kind: 'count', counter: 'souls', label: 'Souls' },
-        { kind: 'count', counter: 'expToNext', label: 'Souls to next level' },
     ],
+    levelProgress: { toNext: 'expToNext', step: 'expStep', level: 'soulLevel' },
     inventoryLayouts: [
         {
             kind: 'counters',
             id: 'character',
             title: 'Character',
-            /* the soul level, the souls and what is still to find for the next level head the page (counterRow) */
+            /* the soul level and the souls head the page (counterRow), and the level bar beside HP says what is still to find */
             counters: ['hp', 'mp', 'stamina', 'expStep'],
         },
         {
@@ -160,7 +159,8 @@ function worldTendencies(c: Readonly<Record<string, number>>): string[] {
 /* how far off the next level is, once the state has it */
 function nextLevel(c: Readonly<Record<string, number>>): string[] {
     const [left, cost] = [c['expToNext'], c['expStep']];
-    if (left === undefined || cost === undefined) return [];
+    if (left === undefined) return cost === undefined ? [] : [`The next soul level costs ${cost} souls`];
+    if (cost === undefined) return ['Every stat is at its most: no soul level is left to buy'];
     return [`The next soul level costs ${cost} souls${left > 0 ? `, ${left} more than held` : ', already held'}`];
 }
 
