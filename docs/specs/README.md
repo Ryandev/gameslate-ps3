@@ -28,3 +28,4 @@ particular to these games is here.
 | File | Ids |
 |---|---|
 | `demons-souls.md` | DES |
+| `pads.md` | PAD |

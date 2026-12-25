@@ -240,7 +240,8 @@ describe('DES-13: How to Play names only the buttons three sources agree on', ()
     });
 
     it('DES-13: labels its controls rows by the PS3’s sticks and buttons, never the d-pad, Start or Select', () => {
-        const labels = how().flatMap(e => (e.rows ?? []).map(r => r.label));
+        /* a button with several uses says which after a comma: "Circle, tapped" */
+        const labels = how().flatMap(e => (e.rows ?? []).map(r => r.label.split(',')[0]));
         expect(new Set(labels)).toEqual(new Set(['Left stick', 'Right stick', 'Circle', 'R1', 'R2', 'L1', 'L2', 'R3', 'Triangle', 'Square', 'Cross']));
         for (const t of how().flatMap(e => (e.rows ?? []).flatMap(r => [r.label, r.detail]))) expect(t, t).not.toMatch(/d-pad|directional|\bstart\b|\bselect\b/i);
         /* the prose may say "from the start"; the buttons are capitalised */

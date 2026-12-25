@@ -1,3 +1,5 @@
+import type { ReferenceRow } from '@gameslate/sdk';
+
 /*
  * The Ref page's manual text for Demon's Souls (the PS3 original, not the 2020 remake), in our own
  * words from guides that agree (the commit names them). When each entry shows is manual.ts's call.
@@ -59,7 +61,7 @@ export interface DesHowTo {
     readonly id: string;
     readonly title: string;
     readonly summary?: string;
-    readonly rows?: ReadonlyArray<{ readonly label: string; readonly detail: string }>;
+    readonly rows?: readonly ReferenceRow[];
     readonly notes?: readonly string[];
 }
 
@@ -279,37 +281,43 @@ export const DES_HOW_TO_PLAY: readonly DesHowTo[] = [
         id: 'moving',
         title: 'Getting around',
         rows: [
-            { label: 'Left stick', detail: 'Move your character.' },
-            { label: 'Right stick', detail: 'Turn the camera.' },
-            { label: 'Circle', detail: 'Tap to hop back, or tap while steering to roll. Hold it while moving to sprint.' },
+            { label: 'Left stick', detail: 'Move your character.', buttons: ['L3'], short: 'Move' },
+            { label: 'Right stick', detail: 'Turn the camera.', buttons: ['R3'], short: 'Turn the camera' },
+            { label: 'Circle, tapped', detail: 'Hop back.', buttons: ['Circle'], short: 'Hop back' },
+            { label: 'Circle, tapped while steering', detail: 'Roll.', buttons: ['Circle'], when: ['with a direction'], short: 'Roll' },
+            { label: 'Circle, held while moving', detail: 'Sprint.', buttons: ['Circle'], when: ['held', 'with a direction'], short: 'Sprint' },
         ],
     },
     {
         id: 'fighting',
         title: 'Fighting',
         rows: [
-            { label: 'R1', detail: 'Attack with the weapon in your right hand.' },
-            { label: 'R2', detail: 'Make a strong attack with it.' },
-            { label: 'L1', detail: 'Guard with a shield, or attack with a small weapon in your left hand.' },
-            { label: 'L2', detail: 'Parry. Press R1 straight after a parry for a riposte.' },
-            { label: 'R3', detail: 'Press the right stick in to lock onto a target, and again to let go.' },
-            { label: 'Triangle', detail: 'Hold your right-hand weapon in both hands for extra punch.' },
+            { label: 'R1', detail: 'Attack with the weapon in your right hand.', buttons: ['R1'], short: 'Attack' },
+            { label: 'R1, straight after a parry', detail: 'Riposte.', buttons: ['R1'], short: 'Riposte, after a parry' },
+            { label: 'R2', detail: 'Make a strong attack with that weapon.', buttons: ['R2'], short: 'Strong attack' },
+            { label: 'L1, with a shield', detail: 'Guard.', buttons: ['L1'], short: 'Guard' },
+            { label: 'L1, with a small weapon', detail: 'Attack with it in your left hand.', buttons: ['L1'], short: 'Left-hand attack' },
+            { label: 'L2', detail: 'Parry.', buttons: ['L2'], short: 'Parry' },
+            { label: 'R3', detail: 'Press the right stick in to lock onto a target, and again to let go.', buttons: ['R3'], when: ['pressed in'], short: 'Lock on' },
+            { label: 'Triangle', detail: 'Hold your right-hand weapon in both hands for extra punch.', buttons: ['Triangle'], short: 'Two-hand your weapon' },
         ],
     },
     {
         id: 'bows',
         title: 'Shooting',
         rows: [
-            { label: 'L1', detail: 'With a bow held in both hands, switch to aiming.' },
-            { label: 'R1', detail: 'Draw and loose an arrow.' },
+            { label: 'L1', detail: 'With a bow held in both hands, switch to aiming.', buttons: ['L1'], short: 'Aim a bow' },
+            { label: 'R1', detail: 'Draw and loose an arrow.', buttons: ['R1'], short: 'Shoot an arrow' },
         ],
     },
     {
         id: 'items',
         title: 'Items and people',
         rows: [
-            { label: 'Square', detail: 'Use the item shown on screen.' },
-            { label: 'Cross', detail: 'Talk, open a door or chest, or pick something up.' },
+            { label: 'Square', detail: 'Use the item shown on screen.', buttons: ['Square'], short: 'Use the item shown' },
+            { label: 'Cross, by a person', detail: 'Talk.', buttons: ['Cross'], when: ['at the right spot'], short: 'Talk' },
+            { label: 'Cross, at a door or chest', detail: 'Open it.', buttons: ['Cross'], when: ['at the right spot'], short: 'Open doors and chests' },
+            { label: 'Cross, by something to take', detail: 'Pick it up.', buttons: ['Cross'], when: ['at the right spot'], short: 'Pick up' },
         ],
     },
     {

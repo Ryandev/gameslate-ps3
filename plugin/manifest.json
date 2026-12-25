@@ -3,7 +3,7 @@
   "name": "PlayStation 3",
   "version": "0.2.21",
   "sdkApi": 5,
-  "minSdk": "0.35.0",
+  "minSdk": "0.36.0",
   "credits": [
     {
       "name": "Soulbrandt (JonathanDC64)",

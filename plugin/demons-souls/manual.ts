@@ -129,6 +129,7 @@ export function manualSections(): ReferenceSection[] {
         {
             id: 'how_to_play',
             title: 'How to Play',
+            pad: 'ps',
             intro: 'The PlayStation 3 controller and the rules of the land, all from the start.',
             entries: DES_HOW_TO_PLAY.map(h => ({
                 id: `how_${h.id}`,
