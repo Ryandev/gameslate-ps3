@@ -185,6 +185,8 @@ names only the world, so a part has a number, in the game's order: "Boletarian P
   above a level is only a thin outline, seen where no ground is drawn under it. Where ground lies over ground on one level, the one nearest the player's height shows. The build
   hands over the walkable floor's own triangles, and their open sides (`heightsOf` in `tools/maps.ts`); the grey stops changing 30 metres away. A device that can't shade
   shows the drawing above instead. Maps built before this must be rebuilt from the cog.
+- **Other floors' lines** are the ordinary line's ink at a low `stroke-opacity`, so they stay faint in the app's Hybrid view too. This needs a core that reads `stroke-opacity` (gameslate#536): an older
+  one draws them as bright as the floor shown, in the Outline too. The `minSdk` can't say so, as the sdk hasn't changed.
 - **Painted:** each level also has a picture in the game's own textures and light, seen from straight above in the same frame, for the app's Render view. What stands two metres over the ground right there is cut away, so a roof
   goes and a bridge stays. The levels below show darker, with a shadow at the foot of a fall; the ground is lighter than in the game, most where the game is darkest. Past the ground's edge there is a dark
   metre, the foot of the wall, and then nothing. Doors, crates, lifts, statues and other objects aren't in it: they are kept in another folder. A stair, a bridge or a lift that is an object is a

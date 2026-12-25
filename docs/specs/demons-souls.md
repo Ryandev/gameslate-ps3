@@ -163,3 +163,5 @@ screen shipped as not tracked.
   wall's (DES-37); and ground the disc has no model of is a dark tint, never a hole (the lead's brief, 2026-12-25: "a picture shows no place the outline doesn't").
 - **DES-53** A picture reads on a phone: a part's ground is raised to one lightness on the whole, most where the game leaves it darkest, the levels below are darker, the foot of a fall has a shadow, and no line
   is painted in (the same brief: "Light enough to read on a phone; no lines painted in").
+- **DES-54** Lines drawn over the picture (the app's Hybrid) tell the floor shown from the others: another floor's edges are the ordinary line's ink at a low stroke opacity, which Hybrid keeps, not a
+  dimmer colour, which it replaces; the floor shown has its edge at full strength. The Outline looks as it did (the lead, 2026-12-25: other floors came out in Hybrid as clear white lines).

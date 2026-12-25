@@ -33,10 +33,16 @@ export const BELOW_SHADES = ['#383d49', '#31353f', '#2b2f38', '#262930', '#22252
 export const ABOVE_SHADE = '#878ea0';
 /** The edge of the ground: a wall or a drop. */
 export const FLOOR_EDGE = '#dfe8fa';
+/** Another floor's edge over its own fill, for a device that can't shade: Hybrid draws none of these. */
 export const OTHER_EDGE = '#59606f';
+/** How strong another floor's lines are, in FLOOR_EDGE's ink. By opacity, not a dimmer colour: Hybrid inks every line alike and
+ * keeps only its opacity. On the app's dark page they look as OTHER_EDGE and SHADED_EDGE do. */
+export const ABOVE_EDGE_OPACITY = 0.34;
+export const BELOW_EDGE_OPACITY = 0.45;
 const FLOOR_EDGE_WIDTH = 1.4;
 const OTHER_EDGE_WIDTH = 0.8;
-/** The shaded ground's outline, drawn under it: it keeps the darkest ground apart from the page. */
+/** The shown floor's outline, drawn under its shaded ground: it keeps the darkest ground apart from the page. A colour, so that
+ * Hybrid, which draws no `walls` line, has this one at full strength. */
 export const SHADED_EDGE = '#6e7586';
 const SHADED_EDGE_WIDTH = 2;
 /** The height difference where the app's grey stops changing, in metres. */
@@ -410,15 +416,15 @@ export function blockMap(
     const [low, high] = bounds(floor.map(t => heightOf(t.at)));
     const onLevel = (y: number, [from, to]: readonly [number, number]): boolean => y >= from && y < to;
     const pins = [...placed, ...ladders.flatMap(l => ladderPins(l, y => ranges.findIndex(range => onLevel(y, range))))];
-    const edgesOf = (triangles: readonly Triangle[], stroke: string, strokeWidth: number): FloorplanLayer[] => {
+    const edgesOf = (triangles: readonly Triangle[], look: Pick<FloorplanLayer, 'stroke' | 'strokeWidth' | 'strokeOpacity'>): FloorplanLayer[] => {
         const line = triangles.flatMap(t => sides.get(t) ?? []).map(([a, b]) => `M${text(onMap(f, a))}L${text(onMap(f, b))}`).join('');
-        return line ? [{ stroke, strokeWidth, lineCap: 'round', paths: [line] }] : [];
+        return line ? [{ ...look, lineCap: 'round', paths: [line] }] : [];
     };
     const linesFrom = (triangles: readonly Triangle[], [from, to]: readonly [number, number]): Line[] =>
         linesOf(f.scale, [...triangles.flatMap(t => ends.get(t) ?? []), ...closed.filter(({ side: [[, y]] }) => y >= from && y < to)]);
     const layersFor = ({ triangles, fill, edge }: Group): FloorplanLayer[] => {
         const path = outline(f, triangles);
-        return [{ fill, fillRule: 'nonzero', paths: [path] }, { stroke: fill, strokeWidth: SEAM_WIDTH, paths: [path] }, ...(edge ? edgesOf(triangles, edge, OTHER_EDGE_WIDTH) : [])];
+        return [{ fill, fillRule: 'nonzero', paths: [path] }, { stroke: fill, strokeWidth: SEAM_WIDTH, paths: [path] }, ...(edge ? edgesOf(triangles, { stroke: edge, strokeWidth: OTHER_EDGE_WIDTH }) : [])];
     };
     const drawingOf = (shown: number): FloorplanDrawingOutput => {
         const ground = bands.slice(0, shown + 1).flat();
@@ -429,8 +435,9 @@ export function blockMap(
             width: VIEW_W,
             height: VIEW_H,
             layers: [
-                ...edgesOf(bands.slice(shown + 1).flat(), OTHER_EDGE, OTHER_EDGE_WIDTH),
-                ...edgesOf(ground, SHADED_EDGE, SHADED_EDGE_WIDTH),
+                ...edgesOf(bands.slice(shown + 1).flat(), { stroke: FLOOR_EDGE, strokeWidth: OTHER_EDGE_WIDTH, strokeOpacity: ABOVE_EDGE_OPACITY }),
+                ...edgesOf(bands.slice(0, shown).flat(), { stroke: FLOOR_EDGE, strokeWidth: SHADED_EDGE_WIDTH, strokeOpacity: BELOW_EDGE_OPACITY }),
+                ...edgesOf(bands[shown] ?? [], { stroke: SHADED_EDGE, strokeWidth: SHADED_EDGE_WIDTH }),
                 ...groupsFor(bands, shown).flatMap(layersFor).map((l): FloorplanLayer => ({ ...l, ground: true })),
                 ...(own ? [{ stroke: FLOOR_EDGE, strokeWidth: FLOOR_EDGE_WIDTH, lineCap: 'round' as const, walls: true as const, paths: [own] }] : []),
             ],
