@@ -274,7 +274,7 @@ describe.runIf(DES_MAP)('DES-50, DES-52: the pictures of the disc', () => {
     const inputs = (block: DesBlock): InputFile[] => {
         const name = blockFile(block.area);
         const folder = (dir: string, ending: string): string[] => fs.readdirSync(path.join(DES_MAP ?? '', dir)).filter(f => f.endsWith(ending)).map(f => `${dir}/${f}`);
-        const files = [`mapstudio/${name}.msb`, `${name}/${name}.nvmbnd`, ...folder(name, '.flver'), ...folder(name.slice(0, 3), '.tpf')];
+        const files = [`mapstudio/${name}.msb`, `${name}/${name}.nvmbnd`, ...folder(name, '.hkxfilebnd'), ...folder(name, '.flver'), ...folder(name.slice(0, 3), '.tpf')];
         return files.map(f => inputFile(f, fs.readFileSync(path.join(DES_MAP ?? '', f))));
     };
     const scaleOf = (outputs: readonly AssetOutput[]): number => {

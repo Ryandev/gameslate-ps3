@@ -151,7 +151,7 @@ The build of all twenty takes 24 to 30 seconds on the dev machine (`gameslate ex
 
 **The painted maps** are made in the same build, after every outline, from the same folder's level models (`<part>/*.flver`) and its world's textures (`<world>/*.tpf`), each as unpacked on the
 disc. `tools/pieces.ts` and `tools/level-textures.ts` read the two layouts (FLVER, TPF: facts as for the demons' pictures below, no code); `tools/painted.ts` draws.
-Outlines and pictures of all twenty take four to five minutes on two builders on a busy dev machine (2026-12-25, `gameslate extract-assets`; under a minute of it the outlines'), 1.3 GB of memory at most, and the 64 pictures 5 MB. A folder without
+Outlines and pictures of all twenty take three to five minutes on two builders on a busy dev machine (2026-12-25, `gameslate extract-assets`; under a minute of it the outlines'), 1.3 GB of memory at most, and the 64 pictures 5 MB. A folder without
 the models or the textures still gets its outlines, and the cog's list says so.
 
 **Ref's pictures and its list of enemies** come from the same disc's `chr`, `menu` and `param` folders, each with a build of its own in the cog (Limitations):
