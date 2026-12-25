@@ -182,15 +182,15 @@ export function openSides(floor: readonly Triangle[]): Map<Triangle, Side[]> {
 }
 
 interface Group {
-    readonly triangles: Triangle[];
+    readonly triangles: readonly Triangle[];
     readonly fill: string;
     /** the shown floor's own has its lines over all of it instead */
     readonly edge?: string;
 }
 
 /* bottom to top: the floors above, the highest first; those below, the lowest first; then this one */
-function groupsFor(bands: readonly Triangle[][], shown: number): Group[] {
-    const other = (fill: string) => (triangles: Triangle[]): Group => ({ triangles, fill, edge: OTHER_EDGE });
+function groupsFor(bands: ReadonlyArray<readonly Triangle[]>, shown: number): Group[] {
+    const other = (fill: string) => (triangles: readonly Triangle[]): Group => ({ triangles, fill, edge: OTHER_EDGE });
     const above = bands.slice(shown + 1).reverse().map(other(ABOVE_SHADE));
     const below = bands.slice(0, shown).map((triangles, i) => other(BELOW_SHADES[Math.min(shown - i, BELOW_SHADES.length) - 1] ?? BELOW_SHADES[0])(triangles));
     const own = bands[shown] ?? [];
@@ -364,6 +364,35 @@ function ladderPins({ id, top, bottom }: LadderEnds, levelOf: (y: number) => num
 /* a jump off the top or a fall off the bottom is still that floor */
 const BEYOND = 100;
 
+/** A block's ground as every drawing of it is laid out: its levels, lowest first, and the one frame they share. */
+export interface Ground {
+    readonly frame: Frame;
+    readonly floor: readonly Triangle[];
+    /** each level's heights, from its lowest up to where the next begins */
+    readonly ranges: ReadonlyArray<readonly [number, number]>;
+    /** each level's own ground */
+    readonly bands: ReadonlyArray<readonly Triangle[]>;
+    readonly unparted: number;
+}
+
+export function groundOf(whole: readonly Triangle[], placed: readonly MapLandmark[] = [], ladders: readonly LadderEnds[] = []): Ground {
+    const { cuts, unparted } = cutFloors(whole);
+    const floor = cuts.reduce(partAt, whole);
+    const [low, high] = bounds(floor.map(t => heightOf(t.at)));
+    const edges = [low - BEYOND, ...cuts, high + BEYOND];
+    const ranges = cuts.concat(high).map((_, i): [number, number] => [edges[i] ?? low, edges[i + 1] ?? high]);
+    return {
+        frame: frameOf(floor, [...placed.map(p => p.world), ...ladders.flatMap(l => [l.top, l.bottom])]),
+        floor,
+        ranges,
+        bands: ranges.map(([from, to]) => floor.filter(t => heightOf(t.at) >= from && heightOf(t.at) < to)),
+        unparted,
+    };
+}
+
+/** A level's id, which its drawing, its picture and its place in the map all go by. */
+export const levelId = (block: string, level: number): string => `${block}.${level + 1}`;
+
 /** A block's floors, lowest first, each with its drawing. */
 export function blockMap(
     id: string,
@@ -373,20 +402,14 @@ export function blockMap(
     ladders: readonly LadderEnds[] = [],
     collisionOf?: (sides: readonly Side[]) => Collision | undefined,
 ): BlockMap {
-    const { cuts, unparted } = cutFloors(whole);
-    const floor = cuts.reduce(partAt, whole);
-    const f = frameOf(floor, [...placed.map(p => p.world), ...ladders.flatMap(l => [l.top, l.bottom])]);
+    const { frame: f, floor, ranges, bands, unparted } = groundOf(whole, placed, ladders);
     const sides = openSides(floor);
     const collision = collisionOf?.([...sides.values()].flat());
     const ends = new Map(floor.map(t => [t, collision ? collision.sorted(sides.get(t) ?? []) : (sides.get(t) ?? []).map((side): End => ({ kind: 'unknown', side }))]));
     const closed = (collision?.closed ?? []).map((side): End => ({ kind: 'wall', side }));
-    const heights = floor.map(t => heightOf(t.at));
-    const [low, high] = bounds(heights);
-    const edges = [low - BEYOND, ...cuts, high + BEYOND];
-    const ranges = cuts.concat(high).map((_, i): [number, number] => [edges[i] ?? low, edges[i + 1] ?? high]);
+    const [low, high] = bounds(floor.map(t => heightOf(t.at)));
     const onLevel = (y: number, [from, to]: readonly [number, number]): boolean => y >= from && y < to;
     const pins = [...placed, ...ladders.flatMap(l => ladderPins(l, y => ranges.findIndex(range => onLevel(y, range))))];
-    const bands = ranges.map(([from, to]) => floor.filter(t => heightOf(t.at) >= from && heightOf(t.at) < to));
     const edgesOf = (triangles: readonly Triangle[], stroke: string, strokeWidth: number): FloorplanLayer[] => {
         const line = triangles.flatMap(t => sides.get(t) ?? []).map(([a, b]) => `M${text(onMap(f, a))}L${text(onMap(f, b))}`).join('');
         return line ? [{ stroke, strokeWidth, lineCap: 'round', paths: [line] }] : [];
@@ -414,7 +437,7 @@ export function blockMap(
             heights: heightsOf(f, ground, linesFrom(ground, [lowest, top])),
         };
     };
-    const floorId = (i: number): string => `${id}.${i + 1}`;
+    const floorId = (i: number): string => levelId(id, i);
     return {
         unparted,
         drawings: bands.map((_, i) => ({ id: floorId(i), drawing: drawingOf(i) })),
@@ -423,7 +446,7 @@ export function blockMap(
             name: ranges.length > 1 ? `Level ${i + 1}` : name,
             priority: i + 1,
             rooms: [],
-            yRange,
+            yRange: [yRange[0], yRange[1]],
             svg: `maps/${floorId(i)}.svg`,
             affine: [f.scale, 0, f.tx, 0, -f.scale, f.ty],
             /* a position's bearing is already the page's: up is z, clockwise (source.ts) */

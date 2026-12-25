@@ -1,4 +1,4 @@
-import type { Vec3 } from './files.js';
+import type { MsbPart, Vec3 } from './files.js';
 import type { Bone, Surface } from './flver.js';
 
 /*
@@ -17,14 +17,14 @@ export interface Turn {
 }
 
 /* where a bone's own space lies in the model's: three rows of a turn and a shift */
-type Place = readonly number[];
-const NOWHERE: Place = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0];
+export type Place = readonly number[];
+export const NOWHERE: Place = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0];
 const RADIANS = Math.PI / 180;
 
 const at = (m: Place, row: number, column: number): number => m[row * 4 + column] ?? 0;
 
 /* `inner`, then `outer` */
-function chained(outer: Place, inner: Place): Place {
+export function chained(outer: Place, inner: Place): Place {
     const out: number[] = [];
     for (let row = 0; row < 3; row++)
         for (let column = 0; column < 4; column++) {
@@ -41,8 +41,16 @@ const aboutZ = (a: number): Place => [Math.cos(a), -Math.sin(a), 0, 0, Math.sin(
 const shifted = ([x, y, z]: Vec3): Place => [1, 0, 0, x, 0, 1, 0, y, 0, 0, 1, z];
 const sized = ([x, y, z]: Vec3): Place => [x, 0, 0, 0, 0, y, 0, 0, 0, 0, z, 0];
 
-/** Where each bone's joint is as the model is modelled. */
-export function joints(bones: readonly Bone[]): Vec3[] {
+/* turned about x, then z, then y, in radians, as both a bone and a part of a block are */
+const placeOfOwn = (translation: Vec3, [x, y, z]: Vec3, scale: Vec3): Place =>
+    chained(shifted(translation), chained(aboutY(y), chained(aboutZ(z), chained(aboutX(x), sized(scale)))));
+
+/** Where a block puts one of its parts. */
+export const partPlace = ({ position, rotation: [x, y, z], scale }: Pick<MsbPart, 'position' | 'rotation' | 'scale'>): Place =>
+    placeOfOwn(position, [x * RADIANS, y * RADIANS, z * RADIANS], scale);
+
+/** Where each bone lies in the model, as it is modelled. */
+export function bonePlaces(bones: readonly Bone[]): Place[] {
     const places = new Map<number, Place>();
     const placeOf = (i: number): Place => {
         const [known, bone] = [places.get(i), bones[i]];
@@ -50,14 +58,15 @@ export function joints(bones: readonly Bone[]): Vec3[] {
         if (!bone) return NOWHERE;
         /* held first, so bones that hang from each other can't go round for ever */
         places.set(i, NOWHERE);
-        const { translation, rotation: [x, y, z], scale } = bone;
-        const own = chained(shifted(translation), chained(aboutY(y), chained(aboutZ(z), chained(aboutX(x), sized(scale)))));
-        const place = chained(placeOf(bone.parent), own);
+        const place = chained(placeOf(bone.parent), placeOfOwn(bone.translation, bone.rotation, bone.scale));
         places.set(i, place);
         return place;
     };
-    return bones.map((_, i) => [at(placeOf(i), 0, 3), at(placeOf(i), 1, 3), at(placeOf(i), 2, 3)]);
+    return bones.map((_, i) => placeOf(i));
 }
+
+/** Where each bone's joint is as the model is modelled. */
+export const joints = (bones: readonly Bone[]): Vec3[] => bonePlaces(bones).map(m => [at(m, 0, 3), at(m, 1, 3), at(m, 2, 3)]);
 
 /* whether `bone` is `root` or hangs from it */
 function hangsFrom(bones: readonly Bone[], bone: number, root: number): boolean {

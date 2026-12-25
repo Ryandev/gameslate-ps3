@@ -75,7 +75,9 @@
           "files": [
             "mapstudio/*.msb",
             "*/*.nvmbnd",
-            "*/*.hkxfilebnd"
+            "*/*.hkxfilebnd",
+            "*/*.flver",
+            "*/*.tpf"
           ]
         },
         {

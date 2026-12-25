@@ -3,6 +3,7 @@ import path from 'node:path';
 import { decodeHeights, isValidAssetOutput, worldToMapPoint, type AssetOutput, type InputFile } from '@gameslate/sdk';
 import { describe, expect, it } from 'vitest';
 import { fakeBlock, fakeBnd, fakeMsb, fakeNvm, fakeWays, inputFile, MSB_SECTIONS, slab, upright, WAY_AT, type FakeMesh } from '../fixtures/fake-disc.js';
+import { board, fakeFlver, fakeTpf, flat } from '../fixtures/fake-chr.js';
 import { DES_BLOCKS, type DesBlock } from '../places.js';
 import { blockFile, desExtractor, drawnFloor } from './assets.js';
 import { PART_DEMON } from '../archstones.js';
@@ -14,6 +15,7 @@ import { bounds, cutFloors } from './floors.js';
 import { openSides, VIEW_H, VIEW_W } from './maps.js';
 
 const FLOOR = slab(0, 0, 20, 20, 0);
+const ONLY_OUTLINES = 'no level models (.flver) and textures (.tpf) here, so the maps are only outlines';
 const disc = (): InputFile[] => DES_BLOCKS.flatMap(b => fakeBlock(blockFile(b.area), [FLOOR]));
 const locationOf = (outputs: readonly AssetOutput[]) => outputs.flatMap(o => (o.kind === 'location' ? [o] : []));
 
@@ -147,7 +149,7 @@ describe('DES-18: maps built from the player’s disc', () => {
     it('names a block’s files by its area word', () => expect(blockFile(0x02010000)).toBe('m02_01_00_00'));
     it('lists a map a block, each saying its place', () => {
         const { assets, notes } = desExtractor().listAssets(disc(), 'folder');
-        expect(notes).toEqual([]);
+        expect(notes).toEqual([ONLY_OUTLINES]);
         expect(assets.map(a => a.locations)).toEqual(DES_BLOCKS.map(b => [b.id]));
         expect(assets).toHaveLength(20);
     });
@@ -176,8 +178,63 @@ describe('DES-18: maps built from the player’s disc', () => {
         const inputs = disc().filter(f => f.name !== 'm02_01_00_00/m02_01_00_00.nvmbnd');
         const { assets, notes } = desExtractor().listAssets(inputs, 'folder');
         expect(assets).toHaveLength(19);
-        expect(notes).toEqual(['Boletarian Palace, part 2: its files are missing, so no map']);
+        expect(notes).toEqual(['Boletarian Palace, part 2: its files are missing, so no map', ONLY_OUTLINES]);
         expect(() => desExtractor().buildAsset('map.boletarian-palace-2', inputs)).toThrow(/no m02_01_00_00/);
+    });
+    it('DES-50: lists a picture a block whose models and textures are there, after every map, and says which lack them', () => {
+        const model = fakeFlver([{ name: 'root' }], [board('stone')]);
+        const some = [...disc(), inputFile('m01_00_00_00/m1.flver', model), inputFile('m01/m01_0000.tpf', fakeTpf([{ name: 'stone', width: 4, height: 4, data: flat(0xffff) }])), inputFile('m02_00_00_00/m1.flver', model)];
+        const { assets, notes } = desExtractor().listAssets(some, 'folder');
+        expect(assets.map(a => a.id)).toEqual([...DES_BLOCKS.map(b => `map.${b.id}`), 'painted.the-nexus']);
+        expect(assets.at(-1)?.locations).toEqual(['the-nexus']);
+        expect(notes).toHaveLength(19);
+        expect(notes).toContain('Boletarian Palace, part 1: its models (.flver) or textures (.tpf) are missing, so its map is only an outline');
+        const picture = desExtractor().buildAsset('painted.the-nexus', some);
+        expect(picture.every(isValidAssetOutput)).toBe(true);
+        const layers = locationOf(desExtractor().buildAsset('map.the-nexus', some)).flatMap(o => o.location.map?.layers ?? []);
+        expect(picture.map(o => o.id)).toEqual(layers.map(l => l.id));
+    });
+    /* a level's one flat square, in one grey */
+    const pieceOf = (folder: string, [x0, z0, x1, z1]: readonly [number, number, number, number]): InputFile[] => {
+        const corners = [[x0, z0], [x1, z0], [x0, z1], [x1, z1]].map(([x = 0, z = 0]) => ({ at: [x, 0, z] as const, normal: [0, 1, 0] as const }));
+        return [
+            inputFile(`${folder}/m1.flver`, fakeFlver([{ name: 'root' }], [{ ...board('stone'), vertices: corners }])),
+            inputFile(`${folder.slice(0, 3)}/${folder.slice(0, 3)}_0000.tpf`, fakeTpf([{ name: 'stone', width: 4, height: 4, data: flat(0xffff) }])),
+        ];
+    };
+    /* how light the picture is at a place in the world, by the outline's own layer */
+    const lightAt = (block: DesBlock, inputs: readonly InputFile[]) => {
+        const [layer] = locationOf(desExtractor().buildAsset(`map.${block.id}`, inputs)).flatMap(o => o.location.map?.layers ?? []);
+        const [picture] = desExtractor().buildAsset(`painted.${block.id}`, inputs);
+        if (!layer || picture?.kind !== 'image') throw new Error('no picture of the map');
+        return (x: number, z: number): number => {
+            const { u, v } = worldToMapPoint(layer, { x, y: 0, z, headingDeg: 0 });
+            const sharp = picture.width / VIEW_W;
+            return picture.pixels[(Math.floor(v * sharp) * picture.width + Math.floor(u * sharp)) * 4] ?? NaN;
+        };
+    };
+    const blockAt = (area: number): DesBlock => {
+        const block = DES_BLOCKS.find(b => b.area === area);
+        if (!block) throw new Error('no block');
+        return block;
+    };
+    it('DES-50: a picture lies on its outline, whose frame the pins widen', () => {
+        const block = blockAt(0x02010000);
+        const name = blockFile(block.area);
+        const parts = [{ model: 'n0' }, { model: 'm1', type: 0 }, { model: 'body', type: 1, position: [90, 0, 5] as const, id: 10_250 }];
+        const at = lightAt(block, [...fakeBlock(name, [FLOOR], parts, [{ part: 2 }]), ...pieceOf(name, [0, 0, 20, 20])]);
+        expect([at(1, 1), at(19, 19)].every(v => v > 100)).toBe(true);
+        expect([at(-3, 10), at(23, 10), at(60, 10)]).toEqual([0, 0, 0]);
+    });
+    it('DES-37, DES-52: a picture has a wall that isn’t there as any wall is, where the outline draws it', () => {
+        const [[area, [id = 0] = []] = [0, []]] = FALSE_WALLS;
+        const name = blockFile(area);
+        const lane = slab(0, 0, 20, 3, 0);
+        const solids = [lane, upright(0, -0.4, 20, -0.4, 0, 3), upright(0, 3.4, 20, 3.4, 0, 3)];
+        const parts = [{ model: 'n0' }, { model: 'm1', type: 0 }, { model: 'wall', type: 1, id, position: [10, 0, 1.5] as const }];
+        const at = lightAt(blockAt(area), [...fakeBlock(name, [lane], parts, undefined, solids), ...pieceOf(name, [0, -1, 20, 4])]);
+        expect([at(8, 1.5), at(12, 1.5)].every(v => v > 100)).toBe(true);
+        expect(at(10, 1.5)).toBeLessThan(at(8, 1.5) / 2);
     });
     it('says what folder it needs when none of the files are there', () =>
         expect(desExtractor().listAssets([], 'folder')).toEqual({ assets: [], notes: [expect.stringMatching(/PS3_GAME\/USRDIR\/map/)] }));
@@ -216,7 +273,7 @@ describe.runIf(DES_MAP)('DES-18, DES-19: the maps of the disc', () => {
         for (const b of DES_BLOCKS) expect(desExtractor().buildAsset(`map.${b.id}`, fromDisc(b)).every(isValidAssetOutput), b.id).toBe(true);
     }, 300_000);
     it('DES-36: has nothing to say of any file, and tells walls and drops apart in every part', () => {
-        expect(desExtractor().listAssets(DES_BLOCKS.flatMap(fromDisc), 'folder').notes).toEqual([]);
+        expect(desExtractor().listAssets(DES_BLOCKS.flatMap(fromDisc), 'folder').notes).toEqual([ONLY_OUTLINES]);
         const drops: string[] = [];
         for (const b of DES_BLOCKS) {
             const [msb, , hkx] = fromDisc(b);

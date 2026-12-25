@@ -65,7 +65,14 @@ export interface FakeSurface {
         /** places in `palette` */
         readonly bones?: readonly number[];
         readonly weights?: readonly number[];
+        /** its place on the `second` picture or the `light`, and how much of the second it shows, 0 to 1 */
+        readonly more?: readonly [number, number];
+        readonly mix?: number;
     }>;
+    /** a level piece's: a picture mixed into its own, the light baked for it, its shader's name */
+    readonly second?: string;
+    readonly light?: string;
+    readonly shader?: string;
     /** strips, one after another, 0xffff between two */
     readonly strip: readonly number[];
     readonly palette?: readonly number[];
@@ -73,6 +80,7 @@ export interface FakeSurface {
     readonly onlyBone?: number;
 }
 
+const CORNER_BYTES = 40;
 const half = (n: number): number[] => [(n >> 8) & 255, n & 255];
 
 /** A model of these bones and surfaces, a material each. */
@@ -99,7 +107,8 @@ export function fakeFlver(bones: readonly FakeBone[], surfaces: readonly FakeSur
     });
     surfaces.forEach((s, i) => {
         /* a bump map before the colours, as a character's materials have */
-        const named = s.texture === undefined ? [] : [['N:\\x\\bumps.tga', 'g_Bumpmap'], [`N:\\x\\${s.texture}.tga`, 'g_Diffuse']];
+        const worn = [[s.texture, 'g_Diffuse'], [s.second, 'g_Diffuse_2'], [s.light, 'g_Lightmap']];
+        const named = s.texture === undefined ? [] : [['N:\\x\\bumps.tga', 'g_Bumpmap'], ...worn.flatMap(([name, use]) => (name === undefined ? [] : [[`N:\\x\\${name}.tga`, use]]))];
         const textures = w.align();
         w.put(textures, Array.from({ length: 0x10 * (named.length + 1) }, () => 0));
         w.put(textures, [named.length]);
@@ -108,14 +117,16 @@ export function fakeFlver(bones: readonly FakeBone[], surfaces: readonly FakeSur
             w.word(textures + 0x10 * (k + 1) + 4, wide(use));
         });
         /* where, normal, bones, weights, picture: [offset, use] */
-        const members = [[0, 0], [12, 3], ...(s.onlyBone === undefined ? [[16, 2], [20, 1]] : []), [28, 5]];
+        const members = [[0, 0], [12, 3], ...(s.onlyBone === undefined ? [[16, 2], [20, 1]] : []), [28, 5, s.second !== undefined || s.light !== undefined ? 0x16 : 0x15], [36, 10]];
         const layout = w.align();
         w.put(layout, Array.from({ length: 0x10 + 0x14 * members.length }, () => 0));
         w.put(layout, half(members.length));
-        members.forEach(([at = 0, use = 0], k) => {
+        members.forEach(([at = 0, use = 0, type = 0], k) => {
             w.word(layout + 0x10 + 0x14 * k + 4, at);
+            w.word(layout + 0x10 + 0x14 * k + 8, type);
             w.word(layout + 0x10 + 0x14 * k + 0xc, use);
         });
+        w.word(materialAt + 0x20 * i + 4, wide(s.shader ?? 'plain.mtd'));
         w.word(materialAt + 0x20 * i + 8, textures);
         w.word(materialAt + 0x20 * i + 0xc, layout);
     });
@@ -131,15 +142,16 @@ export function fakeFlver(bones: readonly FakeBone[], surfaces: readonly FakeSur
         w.word(at + 0x4c, w.align() - data);
         w.put(w.length, s.strip.flatMap(half));
         const from = w.align();
-        w.word(at + 0x50, s.vertices.length * 32);
+        w.word(at + 0x50, s.vertices.length * CORNER_BYTES);
         w.word(at + 0x54, from - data);
         s.vertices.forEach((v, k) => {
-            const corner = from + 32 * k;
+            const corner = from + CORNER_BYTES * k;
             v.at.forEach((n, j) => w.word(corner + 4 * j, n, true));
             w.put(corner + 12, [...(v.normal ?? [0, 0, -1]).map(n => n * 127 + 127), 0]);
             w.put(corner + 16, [0, 1, 2, 3].map(j => v.bones?.[j] ?? 0));
             w.put(corner + 20, [0, 1, 2, 3].flatMap(j => half(Math.round((v.weights?.[j] ?? (j === 0 ? 1 : 0)) * 0x7fff))));
-            w.put(corner + 28, (v.uv ?? [0, 0]).flatMap(n => half(Math.round(n * 1024))));
+            w.put(corner + 28, [...(v.uv ?? [0, 0]), ...(v.more ?? [0, 0])].flatMap(n => half(Math.round(n * 1024))));
+            w.put(corner + 36, [0, 0, 0, Math.round((v.mix ?? 0) * 255)]);
         });
     });
     return w.done();

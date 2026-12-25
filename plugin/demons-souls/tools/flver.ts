@@ -34,20 +34,20 @@ export interface Model {
     readonly surfaces: readonly Surface[];
 }
 
-const HEAD = { data: 0xc, dummies: 0x14, materials: 0x18, bones: 0x1c, meshes: 0x20, end: 0x80 } as const;
-const DUMMY_BYTES = 0x40;
-const MATERIAL = { textures: 8, layout: 0xc, bytes: 0x20 } as const;
-const TEXTURES = { count: 0, first: 0x10, path: 0, use: 4, bytes: 0x10 } as const;
-const BONE = { translation: 0, name: 0xc, rotation: 0x10, parent: 0x1c, scale: 0x20, bytes: 0x80 } as const;
-const MESH = { material: 1, indices: 4, vertices: 8, bone: 0xc, palette: 0xe, indexAt: 0x4c, vertexBytes: 0x50, vertexAt: 0x54, bytes: 0x64 } as const;
-const PALETTE = 28;
-const LAYOUT = { count: 0, first: 0x10, bytes: 0x14, at: 4, type: 8, use: 0xc } as const;
+export const HEAD = { data: 0xc, dummies: 0x14, materials: 0x18, bones: 0x1c, meshes: 0x20, end: 0x80 } as const;
+export const DUMMY_BYTES = 0x40;
+export const MATERIAL = { shader: 4, textures: 8, layout: 0xc, bytes: 0x20 } as const;
+export const TEXTURES = { count: 0, first: 0x10, path: 0, use: 4, bytes: 0x10 } as const;
+export const BONE = { translation: 0, name: 0xc, rotation: 0x10, parent: 0x1c, scale: 0x20, bytes: 0x80 } as const;
+export const MESH = { material: 1, indices: 4, vertices: 8, bone: 0xc, palette: 0xe, indexAt: 0x4c, vertexBytes: 0x50, vertexAt: 0x54, bytes: 0x64 } as const;
+export const PALETTE = 28;
+export const LAYOUT = { count: 0, first: 0x10, bytes: 0x14, at: 4, type: 8, use: 0xc } as const;
 const USE = { position: 0, weights: 1, bones: 2, normal: 3, uv: 5 } as const;
-const STRIP_END = 0xffff;
+export const STRIP_END = 0xffff;
 const NO_BONE = 0xffff;
 const CORNERS = 4;
 /* a texture coordinate is a whole number of these to the picture's side */
-const UV_UNIT = 1024;
+export const UV_UNIT = 1024;
 const WEIGHT_UNIT = 0x7fff;
 const DIFFUSE = 'g_diffuse';
 
@@ -67,7 +67,7 @@ function readLayout(r: Reader, at: number): Map<number, Member> {
     return members;
 }
 
-const baseName = (path: string): string => path.slice(path.lastIndexOf('\\') + 1).replace(/\.[a-z0-9]+$/, '');
+export const baseName = (path: string): string => path.slice(path.lastIndexOf('\\') + 1).replace(/\.[a-z0-9]+$/, '');
 
 interface Material {
     readonly texture: string | undefined;
@@ -84,7 +84,7 @@ function readMaterial(r: Reader, at: number): Material {
     return { texture: texture === '' ? undefined : texture, layout: readLayout(r, r.u32(at + MATERIAL.layout)) };
 }
 
-function readBone(r: Reader, at: number): Bone {
+export function readBone(r: Reader, at: number): Bone {
     const parent = r.u16(at + BONE.parent);
     return {
         name: r.wideName(r.u32(at + BONE.name)),
