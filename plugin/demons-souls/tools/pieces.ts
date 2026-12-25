@@ -6,7 +6,7 @@ import { bonePlaces, chained, NOWHERE, partPlace, type Place } from './pose.js';
  * A piece of a level (`m02_00_00_00/m2036b0.flver`): the file a character's model is (flver.ts), with what a character's
  * hasn't: a second picture mixed in by a corner's colour, and the light the game baked for it. Its surfaces are only
  * described here, where in the file each part of a corner lies, and read as they are drawn (tools/painted.ts): a block has a
- * million corners, and most are never on the page. A piece lies where its bones and its block put it: most bones move
+ * million corners, and most are never on the page. Layout facts as flver.ts's, checked against the player's disc; no code. A piece lies where its bones and its block put it: most bones move
  * nothing, but some pieces are kept far from where they stand.
  */
 const USE = { position: 0, bones: 2, normal: 3, uv: 5, colour: 10 } as const;
@@ -65,7 +65,7 @@ function memberOf(r: Reader, layout: number, use: number, index = 0): { at: numb
     return undefined;
 }
 
-function surfaceAt(r: Reader, at: number, material: number, bones: readonly Place[]): PieceSurface | undefined {
+function surfaceAt(r: Reader, at: number, material: number, bones: readonly Place[], placed: Place): PieceSurface | undefined {
     const data = r.u32(HEAD.data);
     const [count, indices, layout] = [r.u32(at + MESH.vertices), r.u32(at + MESH.indices), r.u32(material + MATERIAL.layout)];
     const [position, normal, uv, more] = [memberOf(r, layout, USE.position), memberOf(r, layout, USE.normal), memberOf(r, layout, USE.uv), memberOf(r, layout, USE.uv, 1)];
@@ -76,7 +76,10 @@ function surfaceAt(r: Reader, at: number, material: number, bones: readonly Plac
     if (count === 0 || indices === 0 || !position || !normal || !uv || first === undefined || UNSEEN.test(shader)) return undefined;
     const pairs = uv.type === TWO_PAIRS;
     const lightAt = more ? more.at : pairs && second === undefined ? uv.at + PAIR : undefined;
-    const places = Array.from({ length: PALETTE }, (_, i) => bones[r.u16(at + MESH.palette + 2 * i)] ?? NOWHERE);
+    const bone = memberOf(r, layout, USE.bones)?.at;
+    /* corners that name no bone all hang from the surface's one; a bone the piece hasn't moves nothing */
+    const its = bone === undefined ? [r.u16(at + MESH.bone)] : Array.from({ length: PALETTE }, (_, i) => r.u16(at + MESH.palette + 2 * i));
+    const places = its.map(b => bones[b] ?? placed);
     return {
         count,
         stride: r.u32(at + MESH.vertexBytes) / count,
@@ -85,7 +88,7 @@ function surfaceAt(r: Reader, at: number, material: number, bones: readonly Plac
         indices,
         position: position.at,
         normal: normal.at,
-        bone: memberOf(r, layout, USE.bones)?.at,
+        bone,
         mix: memberOf(r, layout, USE.colour)?.at,
         first: { name: first, uv: uv.at },
         second: second !== undefined && pairs ? { name: second, uv: uv.at + PAIR } : undefined,
@@ -95,7 +98,7 @@ function surfaceAt(r: Reader, at: number, material: number, bones: readonly Plac
     };
 }
 
-/** A piece's surfaces where the block puts it, those seen through last. */
+/** A piece's surfaces where the block puts it. */
 export function readPiece(bytes: Uint8Array, part: Pick<MsbPart, 'position' | 'rotation' | 'scale'>): PieceSurface[] {
     const r = new Reader(bytes, 'level piece');
     if (r.name(0) !== 'flver') throw new Error('level piece: not a FLVER model');
@@ -106,8 +109,7 @@ export function readPiece(bytes: Uint8Array, part: Pick<MsbPart, 'position' | 'r
     const bones = bonePlaces(Array.from({ length: r.u32(HEAD.bones) }, (_, i) => readBone(r, bonesAt + i * BONE.bytes))).map(m => chained(placed, m));
     return Array.from({ length: r.u32(HEAD.meshes) }, (_, i) => {
         const at = meshesAt + i * MESH.bytes;
-        return surfaceAt(r, at, materialsAt + r.u8(at + MESH.material) * MATERIAL.bytes, bones);
+        return surfaceAt(r, at, materialsAt + r.u8(at + MESH.material) * MATERIAL.bytes, bones, placed);
     })
-        .filter(s => s !== undefined)
-        .sort((a, b) => Number(a.seeThrough) - Number(b.seeThrough));
+        .filter(s => s !== undefined);
 }

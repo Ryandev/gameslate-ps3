@@ -9,7 +9,7 @@ import { rows, type Box } from './raster.js';
 import type { Picture } from './textures.js';
 
 /*
- * A block's levels as the game draws them, seen from straight above (DES-49 to DES-52): the level's own pieces and
+ * A block's levels as the game draws them, seen from straight above (DES-50 to DES-53): the level's own pieces and
  * textures, from the player's disc. It lies in the outline's own frame, and no line is painted: the app has the outline's.
  * What stands over a player's head is cut away, by the ground at each pixel, so a roof goes and a bridge stays; past the
  * ground a metre is drawn, dark, which is the foot of a wall.
@@ -94,31 +94,34 @@ function spread(cells: Int32Array, from: number, near: Float32Array, taken: Uint
     return end;
 }
 
-/** Ground no one is to see: the pixels a wall stands on, each with the wall's height. */
-type Walled = ReadonlyMap<number, number>;
+/** Ground no one is to see: the pixels a wall stands on, and the wall's height. */
+interface Walled {
+    readonly foot: number;
+    readonly pixels: ReadonlySet<number>;
+}
 /* how thick a wall is, in metres: the ground ends this far short of one on the two sides together */
 const WALL = 1;
 /* the wall stands on ground this near its own height */
 const FOOT = 2;
 
-function walledBy({ box, sx, tx, ty }: Page, walls: readonly Side[]): Walled {
-    const out = new Map<number, number>();
-    for (const [[ax, y, az], [bx, , bz]] of walls) {
+function walledBy({ box, sx, tx, ty }: Page, walls: readonly Side[]): Walled[] {
+    return walls.map(([[ax, foot, az], [bx, , bz]]) => {
+        const pixels = new Set<number>();
         const by = WALL / 2 / Math.hypot(bx - ax, bz - az);
         const [dx, dz] = [(bz - az) * by, (ax - bx) * by];
         const [x0, x1, x2, x3] = [sx * (ax + dx) + tx, sx * (bx + dx) + tx, sx * (ax - dx) + tx, sx * (bx - dx) + tx];
         const [y0, y1, y2, y3] = [ty - sx * (az + dz), ty - sx * (bz + dz), ty - sx * (az - dz), ty - sx * (bz - dz)];
         const fill = (row: number, from: number, to: number): void => {
-            for (let x = from; x <= to; x++) out.set(row + x, y);
+            for (let x = from; x <= to; x++) pixels.add(row + x);
         };
         rows(box, x0, y0, x1, y1, x2, y2, fill);
         rows(box, x1, y1, x2, y2, x3, y3, fill);
-    }
-    return out;
+        return { foot, pixels };
+    });
 }
 
 /** A level's own ground on the page. `taken` holds which pixels a level so far has ground at, and gains this one's. */
-function layerOf({ box, sx, tx, ty, across }: Page, band: readonly Triangle[], taken: Uint8Array, walled: Walled): Layer {
+function layerOf({ box, sx, tx, ty, across }: Page, band: readonly Triangle[], taken: Uint8Array, walled: readonly Walled[]): Layer {
     const { w, h } = box;
     const near = new Float32Array(w * h).fill(NaN);
     const cells = new Int32Array(w * h);
@@ -129,7 +132,7 @@ function layerOf({ box, sx, tx, ty, across }: Page, band: readonly Triangle[], t
             for (let i = row + from; i <= row + to; i++, w1 += d1, w2 += d2) {
                 const y = ay + by * w1 + cy * w2;
                 const was = near[i] ?? 0;
-                if (y <= was || (walled.size > 0 && Math.abs((walled.get(i) ?? Infinity) - y) < FOOT)) continue;
+                if (y <= was || (walled.length > 0 && walled.some(({ foot, pixels }) => Math.abs(foot - y) < FOOT && pixels.has(i)))) continue;
                 if (was !== was) {
                     cells[n++] = i;
                     taken[i] = 1;
@@ -551,13 +554,19 @@ export function paintLevels({ frame, floor, bands }: Ground, parts: readonly Msb
     const walled = walledBy(page, walls);
     const layers = bands.map(band => layerOf(page, band, taken, walled));
     const textures = new LevelTextures(archives);
+    /* what is seen through goes over everything else, another piece's ground too */
+    const over: Array<readonly [DataView, PieceSurface]> = [];
     for (const part of parts) {
         const file = part.type === PART_PIECE ? pieces.get(part.model) : undefined;
         if (!file) continue;
         const bytes = file.read(0, file.size);
         const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-        for (const surface of readPiece(bytes, part)) paintSurface(view, surface, textures, page, layers);
+        for (const surface of readPiece(bytes, part)) {
+            if (surface.seeThrough) over.push([view, surface]);
+            else paintSurface(view, surface, textures, page, layers);
+        }
     }
+    for (const [view, surface] of over) paintSurface(view, surface, textures, page, layers);
     return layers;
 }
 

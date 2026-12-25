@@ -142,6 +142,8 @@ function buildPainted(block: DesBlock, inputs: readonly InputFile[]): AssetOutpu
     const { msb, parts, floor, pins, ladders, hkx } = laidOut(block, inputs);
     const shut = falseWalls(block, parts);
     const walls = shut.length > 0 ? (collisionBy({ msb, hkx }, shut)?.closed ?? []) : [];
+    /* a picture with the way behind one open would tell of it; the outline is still there */
+    if (walls.length < shut.length) throw new Error(`${block.name}: a wall of it can't be placed without its collision file, so no picture`);
     const named = new Map(piecesOf(block, inputs).map(f => [f.name.toLowerCase().replace(/^.*\/|\.flver$/g, ''), f]));
     return levelPictures(block.id, groundOf(floor, pins, ladders), parts, { pieces: named, textures: texturesOf(block, inputs), walls });
 }
@@ -243,11 +245,17 @@ function listMaps(inputs: readonly InputFile[]): AssetList {
 /* one asset a block, after every outline: an outline is what a player waits for */
 function listPainted(inputs: readonly InputFile[]): AssetList {
     const found = DES_BLOCKS.filter(b => filesOf(b, inputs));
-    const has = (b: DesBlock): boolean => piecesOf(b, inputs).length > 0 && texturesOf(b, inputs).length > 0;
+    const drawn = (b: DesBlock): boolean => piecesOf(b, inputs).length > 0 && texturesOf(b, inputs).length > 0;
+    /* a part whose walls can't all be placed has no picture (`buildPainted`) */
+    const walled = (b: DesBlock): boolean => {
+        const hkx = filesOf(b, inputs)?.hkx;
+        return !FALSE_WALLS.has(b.area) || (hkx !== undefined && isCollision(hkx));
+    };
+    const has = (b: DesBlock): boolean => drawn(b) && walled(b);
     return {
         assets: found.filter(has).map(b => ({ id: `${PAINTED}${b.id}`, label: `Map picture: ${b.name}`, locations: [b.id] })),
         notes: found.some(has)
-            ? found.filter(b => !has(b)).map(b => `${b.name}: its models (.flver) or textures (.tpf) are missing, so its map is only an outline`)
+            ? found.filter(b => !has(b)).map(b => `${b.name}: its ${drawn(b) ? 'collision file (.hkxfilebnd) is' : 'models (.flver) or textures (.tpf) are'} missing, so its map is only an outline`)
             : found.length > 0
               ? ["no level models (.flver) and textures (.tpf) here, so the maps are only outlines"]
               : [],

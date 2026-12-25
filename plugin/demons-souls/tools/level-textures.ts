@@ -4,7 +4,7 @@ import { decode, type Picture } from './textures.js';
 
 /*
  * A world's textures (`m02/m02_0000.tpf` and the rest), each read at the size it's drawn at: an archive keeps a texture
- * halved again and again after the whole one, so a picture that shows it small reads a few hundred bytes of it, not megabytes.
+ * halved again and again after the whole one (worked out from the disc's own files; the archive's layout is textures.ts's, no code), so a picture that shows it small reads a few hundred bytes of it, not megabytes.
  */
 const TPF = { count: 8, entries: 0x10, stride: 0x20, data: 0, size: 4, format: 8, width: 0xc, height: 0xe, name: 0x18 } as const;
 /* DXT1, DXT1 with clear pixels, DXT5 (textures.ts); a block of the last is twice the others' */

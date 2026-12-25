@@ -44,14 +44,18 @@ interface Shown {
     readonly floors: readonly Square[];
     readonly seen: readonly FakeSurface[];
     readonly bone?: Vec3;
+    readonly boneless?: boolean;
+    /** another piece's, after this one's in the block */
+    readonly others?: readonly FakeSurface[];
     readonly part?: Partial<MsbPart>;
     readonly textures?: InputFile;
     readonly walls?: readonly Side[];
 }
-function pictures({ floors, seen, bone = [0, 0, 0], part, textures = TEXTURES, walls = [] }: Shown) {
+function pictures({ floors, seen, bone = [0, 0, 0], boneless = false, others = [], part, textures = TEXTURES, walls = [] }: Shown) {
     const its = groundOf(floors.flatMap(ground), [], [FAR_OFF]);
-    const model = inputFile('m02_00_00_00/m1000.flver', fakeFlver([{ name: 'root', translation: bone }], seen));
-    const outputs = levelPictures('here', its, [{ ...PART, ...part }], { pieces: new Map([['m1000', model]]), textures: [textures], walls });
+    const model = inputFile('m02_00_00_00/m1000.flver', fakeFlver(boneless ? [] : [{ name: 'root', translation: bone }], seen));
+    const other = inputFile('m02_00_00_00/m2000.flver', fakeFlver([{ name: 'root' }], others));
+    const outputs = levelPictures('here', its, [{ ...PART, ...part }, { ...PART, model: 'm2000' }], { pieces: new Map([['m1000', model], ['m2000', other]]), textures: [textures], walls });
     return outputs.map((o: AssetOutput) => {
         if (o.kind !== 'image') throw new Error('not a picture');
         const { pixels, width, height, id } = o;
@@ -87,6 +91,17 @@ describe('DES-50: a level drawn as the game draws it, in the outline’s own fra
         expect(at(10, 20)).toEqual(NOTHING);
         expect(light(at(30, 20))).toBeGreaterThan(200);
     });
+    it('puts a piece where the block does when it has no bones, and by its one bone when its corners name none', () => {
+        const half = square([0, 20, 0, 40, 0]);
+        const hung = { ...half, onlyBone: 0, palette: [7] };
+        const moved = { floors: [FLOOR], part: { position: [20, 0, 0] as const } };
+        for (const { at } of [only({ ...moved, seen: [half], boneless: true }), only({ ...moved, seen: [hung] })]) {
+            expect(at(10, 20)).toEqual(NOTHING);
+            expect(light(at(30, 20))).toBeGreaterThan(200);
+        }
+        const { at } = only({ floors: [FLOOR], seen: [hung], bone: [20, 0, 0] });
+        expect(light(at(30, 20))).toBeGreaterThan(200);
+    });
     it('turns a piece as the block does, in degrees', () => {
         const { at } = only({ floors: [FLOOR], seen: [square([-20, 0, 0, 40, 0])], part: { position: [0, 0, 40], rotation: [0, 180, 0] } });
         expect(light(at(10, 20))).toBeGreaterThan(200);
@@ -105,7 +120,7 @@ describe('DES-50: a level drawn as the game draws it, in the outline’s own fra
         expect(mixed(1)[0]).toBeGreaterThan(100);
     });
     it('lays a mark that is seen through over the ground it lies on', () => {
-        const { at } = only({ floors: [FLOOR], seen: [square([0, 20, 0, 40, 0], { texture: 'stain', shader: 'n_blood_alp.mtd' }), square(FLOOR)] });
+        const { at } = only({ floors: [FLOOR], seen: [square([0, 20, 0, 40, 0], { texture: 'stain', shader: 'n_blood_alp.mtd' })], others: [square(FLOOR)] });
         const [bare, stained] = [at(30, 20), at(10, 20)];
         expect(stained[1]).toBeGreaterThan(20);
         expect(stained[1]).toBeLessThan((bare[1] ?? 0) * 0.7);
@@ -160,6 +175,9 @@ describe('DES-52: a picture shows no place its outline doesn’t', () => {
         expect(light(low.at(20, 20))).toBeLessThan(light(low.at(18, 20)) / 2);
         expect(light(low.at(20, 20))).toBeGreaterThan(0);
         expect(high.at(20, 20)).toEqual(high.at(18, 20));
+        /* and with another right over it, both */
+        const both = pictures({ floors: [FLOOR, [0, 40, 0, 40, 20]], seen: [square(FLOOR), square([0, 40, 0, 40, 20])], walls: [wall, [[20, 20, 0], [20, 20, 40], [1, 0]]] });
+        for (const { at } of both) expect(light(at(20, 20))).toBeLessThan(light(at(18, 20)) / 2);
     });
     it('has no level above in a lower one’s picture', () => {
         const [low, high] = pictures({ floors: [FLOOR, [0, 40, 0, 20, 20], [40, 60, 0, 40, 20]], seen: [square(FLOOR), square([0, 60, 0, 40, 20], { texture: 'red' })] });

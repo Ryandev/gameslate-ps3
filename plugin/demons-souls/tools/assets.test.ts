@@ -235,6 +235,13 @@ describe('DES-18: maps built from the player’s disc', () => {
         const at = lightAt(blockAt(area), [...fakeBlock(name, [lane], parts, undefined, solids), ...pieceOf(name, [0, -1, 20, 4])]);
         expect([at(8, 1.5), at(12, 1.5)].every(v => v > 100)).toBe(true);
         expect(at(10, 1.5)).toBeLessThan(at(8, 1.5) / 2);
+        /* and where the collision that says how wide it is can't be had, no picture: the way behind it would show */
+        const without = [...disc().filter(f => f.name.startsWith('mapstudio/m01') || f.name.startsWith('m01')), ...pieceOf('m01_00_00_00', [0, 0, 20, 20]), ...fakeBlock(name, [lane], parts, undefined, solids).filter(f => !f.name.endsWith('.hkxfilebnd')), ...pieceOf(name, [0, -1, 20, 4])];
+        const block = blockAt(area);
+        const { assets, notes } = desExtractor().listAssets(without, 'folder');
+        expect(assets.map(a => a.id)).toEqual(['map.the-nexus', `map.${block.id}`, 'painted.the-nexus']);
+        expect(notes).toContain(`${block.name}: its collision file (.hkxfilebnd) is missing, so its map is only an outline`);
+        expect(() => desExtractor().buildAsset(`painted.${block.id}`, without)).toThrow(/no picture/);
     });
     it('says what folder it needs when none of the files are there', () =>
         expect(desExtractor().listAssets([], 'folder')).toEqual({ assets: [], notes: [expect.stringMatching(/PS3_GAME\/USRDIR\/map/)] }));
