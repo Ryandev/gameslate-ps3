@@ -317,10 +317,9 @@ What ships with a known gap, in a line or two each. [Limitations](#limitations) 
 - **Most people (untested):** runs saw the Maiden in Black, Stockpile Thomas, Blacksmith Boldwin, the Crestfallen Warrior and the Filthy Man where the game's list has them; the others' names are the disc's own tables' word, and no run has freed someone and seen them move.
 - **At the seam of two parts,** the next part's people and enemies don't show until the player is in it, nor does someone met count a
   wall between: near is near.
-- **Enemies' dots:** dragons and a few others of no side aren't shown, nor is what an enemy is, but for a boss's name. A hurt one has a bar
-  under it. A boss has the bar along the top from the first
-  blow it takes, not from the start of its fight as the game's own: a boss near may still be behind its fog. The Fool's Idol and its copies have none, as a
-  bar would tell the real one. The bar has a boss's name only once the list of enemies is built (cog), and never the two demons Ref leaves out.
+- **Enemies' dots:** dragons and a few others of no side aren't shown, nor is what an enemy is, but for a boss's name. Each has a bar
+  under its name, full until it's hurt, a boss too, so one still behind its fog may show one. The Fool's Idol and its copies have none, as a
+  bar would tell the real one. A boss has its name only once the list of enemies is built (cog), and never the two demons Ref leaves out.
 - **Enemies in Ref (untested in play):** the health is a first game's with the world tendency neutral; a whiter or blacker world changes it a little, and a second game a lot. Souls are the
   character table's. Black phantoms, which have more of both, aren't in the numbers. No run has watched a name open; which enemies the player has met is forgotten when the game or GameSlate restarts, but
   for the parts whose demon is beaten. One hurt within forty metres counts as met whoever hurt it, a dragon's fire too.
