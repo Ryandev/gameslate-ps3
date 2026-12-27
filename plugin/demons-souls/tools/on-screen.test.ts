@@ -17,9 +17,16 @@ describe('DES-65: the picture of the game’s screen', () => {
         expect(red(640, 300)).toBe(5);
     });
     it('says which sheet an archive lacks', () => expect(() => screenDrawn(fakeMenu('menu00'))).toThrow(/menu00/));
-    it('points at a piece with each number, and at none with a note', () => {
-        const over = ([x, y]: readonly [number, number]) => SCREEN_PIECES.some(({ to: [l, t, r, b] }) => x >= l - 1 && x <= r + 1 && y >= t - 1 && y <= b + 1);
-        for (const { label, px } of DES_ON_SCREEN) if (px && label !== 'Souls') expect(over(px), label).toBe(true);
+    it('stands each number beside a piece, never on one, and clear of the other numbers on a phone', () => {
+        /* a number's width on a phone's picture, in the game's pixels */
+        const NUMBER = 105;
+        const away = ([x, y]: readonly [number, number]) => Math.min(...SCREEN_PIECES.map(({ to: [l, t, r, b] }) => Math.hypot(Math.max(l - x, 0, x - r), Math.max(t - y, 0, y - b))));
+        const numbered = DES_ON_SCREEN.flatMap(({ label, px }) => (px ? [{ label, px }] : []));
+        for (const { label, px } of numbered) {
+            expect(away(px), label).toBeGreaterThan(15);
+            expect(away(px), label).toBeLessThan(NUMBER);
+            for (const other of numbered) if (other !== numbered.find(n => n.label === label)) expect(Math.hypot(px[0] - other.px[0], px[1] - other.px[1]), `${label}, ${other.label}`).toBeGreaterThan(NUMBER);
+        }
         expect(DES_CALLOUTS.filter(c => !c.at).map(c => c.label)).toEqual(['What ails you']);
         for (const { label } of DES_CALLOUTS) expect(label.length, label).toBeLessThanOrEqual(40);
     });
