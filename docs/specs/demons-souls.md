@@ -50,7 +50,8 @@ screen shipped as not tracked.
   agree three ways (`gameslate-plugin overlap` and a sentence-by-sentence read against the
   sources and the game's own text before each commit; not a test), every person and demon with a Where line and a one-line summary, and no text
   drawn before its gate naming a demon or person it gates.
-- **DES-11** The Story So Far tells the opening (the fog, the Nexus) from the start, and each later
+- **DES-11** The Story So Far tells the opening (the fog) from the start; the Nexus, and that the Tutorial ends in a death that
+  leads there, only once the save has been to it, as no step of Missions says before; and each later
   part (the palace, Stonefang Tunnel, Tower of Latria, Shrine of Storms, Valley of Defilement) once
   the first demon of its world is beaten (DES-14). Where no demon beaten is read (the title, or
   the read left out), each later part waits for its Reveal: a "?" at "What's left, not what it
@@ -188,3 +189,6 @@ screen shipped as not tracked.
   (the lead's brief, 2026-12-27: "The manual ('Ref'): Castlevania's layout and sub-tabs").
 - **DES-65** Ref's On screen page shows the game's own display, built from the disc's menu pictures with each piece where the disc's layout file puts it, and says what each bar, eye and slot tells. It names no demon, and nothing
   of the picture is committed.
+- **DES-66** The Nexus's map pins the archstone to each world where the disc places it, named for the world the disc's script sends the player to from it: the palace's from the start, each other once they are open or its world was been to, a "?"
+  before. While the next step is in a world, or is to go there, that world's stone is marked, and no other; each world's first step is to go to it, and its "Show on map" is the stone. The hall's level shows all five, the one up the stairs too (a judge's finding, 2026-12-27: "The Nexus map
+  marks no way to Next and no archstone"). How a demon's fight turns is told on that demon's page, not by the step that leads to it.

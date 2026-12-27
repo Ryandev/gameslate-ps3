@@ -1,4 +1,5 @@
 import { encodeHeights, type Condition, type FloorplanDrawingOutput, type FloorplanLayer, type MapLandmark, type MapLayer } from '@gameslate/sdk';
+import type { NexusStone } from '../nexus.js';
 import { PIN_CATEGORIES } from '../pin-categories.js';
 import { nameOf, stepGoal, type PersonPlace } from '../step-places.js';
 import type { WayKind } from '../ways.js';
@@ -339,6 +340,29 @@ export const archstonePin = ({ id, hiddenWhen }: { readonly id: string; readonly
     category: PIN_CATEGORIES.archstones,
     ...(hiddenWhen ? { hiddenWhen } : {}),
 });
+
+/** A stone of the Nexus: named for the world it leads to, which its card opens. Next marks it while the step is to go there, and
+ * while the step is anywhere in that world (`standsFor`), since this is the way (DES-66). It stands in the Nexus, not in that
+ * world, so its own rule says when it is named. */
+export const nexusStonePin = ({ pinId, name, parts: [first, ...later], revealWhen }: NexusStone, at: Vec3): MapLandmark => ({
+    ...pinAt(at),
+    id: pinId,
+    label: `Archstone to ${name}`,
+    category: PIN_CATEGORIES.archstones,
+    area: 'the-nexus',
+    opensPlace: first,
+    standsFor: later,
+    ...stepGoal(pinId),
+    ...(revealWhen ? { revealWhen } : {}),
+});
+
+/* a stone this much higher than the lowest, in metres, is on the level over the hall's */
+const A_LEVEL_UP = 5;
+/** A stone up the stairs is on the hall's level too, over the same spot: whoever stands in the hall sees all five, and which is next. */
+export const seenFromHall = (stones: readonly MapLandmark[]): MapLandmark[] => {
+    const [hall] = bounds(stones.map(p => p.world[1]));
+    return stones.filter(({ world: [, y] }) => y - hall > A_LEVEL_UP).map(p => ({ ...p, id: `${p.id}-below`, label: `${p.label}, up the stairs`, world: [p.world[0], hall, p.world[2]] }));
+};
 
 const WAY_CATEGORY: Readonly<Record<WayKind, Pick<MapLandmark, 'category'>>> = {
     doors: { category: PIN_CATEGORIES.doors },

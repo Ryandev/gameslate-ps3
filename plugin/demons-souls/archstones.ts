@@ -6,8 +6,8 @@ import type { MsbPart } from './tools/files.js';
 /*
  * The archstones on the worlds' maps: the one the player arrives at, there from the start, and the one that stands where
  * a part's demon fell. The game's own scripts draw that one only once the demon's flag is set, so its pin waits on
- * the same flag: before, a pin would say where the demon is. (The Nexus's and the Tutorial's come and go by other
- * rules and have no pin.)
+ * the same flag: before, a pin would say where the demon is. (The Nexus's, which lead to the worlds, are in nexus.ts; the
+ * Tutorial's comes and goes by other rules and has no pin.)
  */
 
 /** The objects the disc places: the model of each. */

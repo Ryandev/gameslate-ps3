@@ -9,7 +9,8 @@ import { PART_BOSSES } from './bosses.js';
 import { FIGHT_BEGUN } from './fights.js';
 import { loadPart } from './fixtures/lua-init.js';
 import { DES_BLOCKS, worldOf } from './places.js';
-import { WORLD_VISITED } from './reach.js';
+import { WORLD_VISITED } from './known.js';
+import { NEXUS, NEXUS_STONES } from './nexus.js';
 import { NOT_IN_NEXUS, STORY_MARKS, type StoryMark } from './story-marks.js';
 import { blockFile } from './tools/assets.js';
 import { FALSE_WALLS, PART_WAYS, type Opened, type Way } from './ways.js';
@@ -85,6 +86,22 @@ describe.runIf(SCRIPTS)("DES-46: the worlds been to against the disc's scripts",
             const own = WORLD_VISITED.get(worldOf(area));
             expect([...WORLD_VISITED.values()].filter(f => loaded.has(f)), blockFile(area)).toEqual(own === undefined ? [] : [own]);
         }
+    });
+});
+
+describe.runIf(SCRIPTS)("DES-66: the Nexus's archstones against the disc's script", () => {
+    it('leads from each stone to the world its pin is named for, and from no other object to one', () => {
+        const lua = script(blockFile(NEXUS)).replace(/--\[\[[^]*?\]\]/g, '').replace(/--.*/g, '');
+        const found = [...lua.matchAll(/OnDistanceAction\(\s*\d+\s*,\s*10000\s*,\s*(\d+)\s*,\s*"OnEvent_(\d+)"\s*,\s*WarpGimmickDist_A/g)].flatMap(([, object, event]) => {
+            const own = lua.split(/^function /m).filter(f => new RegExp(`^OnEvent_${event}(_\\d+)?\\s*\\(`).test(f)).join('');
+            const worlds = [...new Set([...own.matchAll(/WarpNextStage\(\s*(\d+)/g)].map(m => Number(m[1])))].filter(w => WORLD_VISITED.has(w));
+            /* the stone that stands there at the end alone leads out of no world, back to the Nexus */
+            if (worlds.length === 0) return [];
+            /* it stands the player at the stone as it sends them */
+            expect([...own.matchAll(/WarpDmy\(\s*10000\s*,\s*(\d+)/g)].map(m => m[1])).toEqual([object]);
+            return [[Number(object), worlds]];
+        });
+        expect(found).toEqual(NEXUS_STONES.map(s => [s.object, [s.world]]));
     });
 });
 

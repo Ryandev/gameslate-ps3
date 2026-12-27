@@ -1,7 +1,8 @@
-import type { Catalogue, Condition } from '@gameslate/sdk';
+import { guardNotNull, type Catalogue, type Condition } from '@gameslate/sdk';
 import type { DesBoss } from './manual-text.js';
-import { beatenFlag } from './manual.js';
-import { visitedAny } from './reach.js';
+import { visited } from './known.js';
+import { beatenFlag, OUT_OF_THE_TUTORIAL } from './manual.js';
+import { NEXUS, NEXUS_STONES, PAST_THE_ARCHSTONES } from './nexus.js';
 import { personPictureId } from './ref-pictures.js';
 import { locationOf, PLACES, wayPinId } from './step-places.js';
 import { story, type StoryMark } from './story-marks.js';
@@ -42,6 +43,12 @@ const step = (id: string, title: string, at: At, done: Condition, text: string, 
 });
 /** A demon, by the fog gate its fight is behind. */
 const demon = (boss: DesBoss, title: string, at: At, text: string): Step => step(boss.replaceAll('-', '_'), title, at, beaten(boss), text);
+/** Through the Nexus to a world's first part: done once the player has been to that world, or did what is past its archstone. */
+const goTo = (id: string, world: number, past: Condition, text: string): Step => {
+    const stone = NEXUS_STONES.find(s => s.world === world);
+    guardNotNull(stone, `no archstone to world ${world}`);
+    return step(`to_${id}`, `Go to ${stone.name}`, { locationId: locationOf(NEXUS), pinId: stone.pinId }, any(visited(world), past), text);
+};
 /** The first thing to do in a part that any other open archstone could come before: it says so, wherever Next lands. */
 const orElsewhere = (first: Step): Step => ({ ...first, text: `${first.text} Any other open archstone will do as well.` });
 /** Something opened on the way to a demon: behind the player for good once that one is beaten. */
@@ -57,13 +64,10 @@ const chapter = (id: string, title: string, steps: Step[], revealWhen?: Conditio
 
 /** Every world's last demon beaten: the way below the Nexus is there. */
 export const FIVE_WORLDS = all(beaten('dragon-god'), beaten('old-monk'), beaten('storm-king'), beaten('maiden-astraea'), story('palaceEnd'));
-/* any demon past the first proves the four other archstones open */
-export const PAST_THE_ARCHSTONES = any(story('archstones'), beaten('armor-spider'), beaten('fools-idol'), beaten('adjudicator'), beaten('leechmonger'));
 /** A chapter the player may go on with at any time once the archstones are open: listed from then on, with the step they are at in
  * it, whichever world Next leads to. */
 const freely = (id: string, title: string, steps: Step[]): Chapter =>
     chapter(id, title, steps.map((s, i) => ({ ...s, revealWhen: steps[i - 1]?.done ?? PAST_THE_ARCHSTONES })), PAST_THE_ARCHSTONES);
-const OUT_OF_THE_TUTORIAL = any(story('nexus'), visitedAny, beaten('phalanx'));
 
 const [PALACE_1, PALACE_2, PALACE_3, PALACE_4] = [0x02000000, 0x02010000, 0x02020000, 0x02030000];
 const [SHRINE_1, SHRINE_2, SHRINE_3] = [0x03010000, 0x03020000, 0x03030000];
@@ -80,10 +84,11 @@ export const walkthrough: Walkthrough = {
                 'Get through the Tutorial',
                 object(TUTORIAL_2, 1272),
                 OUT_OF_THE_TUTORIAL,
-                'From the first room, there is one way on: the messages on the floor teach the buttons as you go. The last fog hides something far too big for you. Win or lose, you end up in the Nexus.',
+                'From the first room, there is one way on: the messages on the floor teach the buttons as you go. The last fog hides something far too big for you. Win or lose, the game goes on from there.',
             ),
         ]),
         chapter('palace_1', 'Boletarian Palace, part 1', [
+            goTo('palace', 2, any(story('mainGate'), beaten('phalanx')), 'From the floor of the Nexus, touch the archstone to Boletarian Palace. It is the only one open for now.'),
             opened(
                 'mainGate',
                 'phalanx',
@@ -107,13 +112,19 @@ export const walkthrough: Walkthrough = {
             ),
         ]),
         freely('stonefang', 'Stonefang Tunnel, parts 1 to 3', [
-            opened(
+            goTo(
+                'stonefang',
+                6,
+                any(story('tunnelGate'), beaten('armor-spider')),
+                'From the Nexus, any of the five archstones will do now, in any order. We suggest Stonefang Tunnel: many of its miners go on digging until you hit them, though those with picks attack.',
+            ),
+            orElsewhere(opened(
                 'tunnelGate',
                 'armor-spider',
                 'Raise the gate in Stonefang Tunnel, part 1',
                 object(STONEFANG_1, 1000),
-                'From the Nexus, any of the five archstones will do now, in any order. We suggest Stonefang Tunnel: many of its miners go on digging until you hit them, though those with picks attack. Bring a weapon that thrusts, as their scales turn other blows. The shut gate is above the miners’ floor and its lever is down among them, so drop down for it and walk back round.',
-            ),
+                'From its archstone, the way on is behind a shut gate. Bring a weapon that thrusts, as their scales turn other blows. The gate is above the miners’ floor and its lever is down among them, so drop down for it and walk back round.',
+            )),
             opened(
                 'magma',
                 'armor-spider',
@@ -145,6 +156,7 @@ export const walkthrough: Walkthrough = {
             ),
         ]),
         freely('shrine', 'Shrine of Storms, parts 1 to 3', [
+            orElsewhere(goTo('shrine', 3, beaten('adjudicator'), 'From the Nexus, touch the archstone to the Shrine of Storms.')),
             orElsewhere(
                 demon(
                     'adjudicator',
@@ -171,6 +183,7 @@ export const walkthrough: Walkthrough = {
             ),
         ]),
         freely('latria', 'Tower of Latria, parts 1 to 3', [
+            orElsewhere(goTo('latria', 4, any(story('arrowMachine'), beaten('fools-idol')), 'From the Nexus, touch the archstone to the Tower of Latria. It stands higher than the others.')),
             orElsewhere(
                 opened(
                     'arrowMachine',
@@ -191,7 +204,7 @@ export const walkthrough: Walkthrough = {
                     'maneater',
                     'Beat the demon of the Tower of Latria, part 2',
                     object(LATRIA_2, 1998),
-                    'From the second archstone, cross to the first of the small towers. A great heart blocks the middle tower’s stairs, and two chains hold it up, each kept by prisoners chanting at the top of a small tower. An empty cage at the first is a lift down to the swamp, and the way to the second starts from there. Leave the man in the locked cage where he is: not everyone locked up here is a friend. Past the fog at the top of the middle tower, keep the fire basin halfway along the bridge between you and the demon. A second one comes.',
+                    'From the second archstone, cross to the first of the small towers. A great heart blocks the middle tower’s stairs, and two chains hold it up, each kept by prisoners chanting at the top of a small tower. An empty cage at the first is a lift down to the swamp, and the way to the second starts from there. Leave the man in the locked cage where he is: not everyone locked up here is a friend. Past the fog at the top of the middle tower, keep the fire basin halfway along the bridge between you and the demon.',
                 ),
             ),
             orElsewhere(
@@ -204,6 +217,7 @@ export const walkthrough: Walkthrough = {
             ),
         ]),
         freely('valley', 'Valley of Defilement, parts 1 to 3', [
+            orElsewhere(goTo('valley', 5, beaten('leechmonger'), 'From the Nexus, touch the archstone to the Valley of Defilement.')),
             orElsewhere(
                 demon(
                     'leechmonger',

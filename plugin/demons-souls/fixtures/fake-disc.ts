@@ -1,5 +1,6 @@
 import type { InputFile } from '@gameslate/sdk';
 import type { Vec3 } from '../tools/files.js';
+import { NEXUS, NEXUS_STONES } from '../nexus.js';
 import { PERSON_PLACES } from '../step-places.js';
 import { PART_WAYS } from '../ways.js';
 
@@ -254,6 +255,7 @@ export function fakeWays(block: string): { parts: FakePart[]; regions: FakeRegio
     return {
         parts: [
             ...spots.flatMap(s => ('object' in s ? [{ model: 'way', type: 1, id: s.object, position: WAY_AT }] : [])),
+            ...(area === NEXUS ? NEXUS_STONES : []).map(s => ({ model: 'stone', type: 1, id: s.object, position: WAY_AT })),
             ...PERSON_PLACES.filter(p => p.area === area).map(p => ({ model: 'c0000', type: 2, id: p.entity, position: WAY_AT })),
         ],
         regions: ids.map(id => ({ id, position: WAY_AT })),

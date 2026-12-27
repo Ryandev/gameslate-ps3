@@ -3,6 +3,7 @@ import { cameToNexus, story, type ErrandPerson } from './story-marks.js';
 import { DES_PEOPLE_NAMES, type PersonId } from './people.js';
 import { known } from './known.js';
 import { PERSON_TOLD } from './manual.js';
+import { NEXUS, NEXUS_STONES } from './nexus.js';
 import { DES_BLOCKS } from './places.js';
 
 /*
@@ -23,8 +24,6 @@ export interface PersonPlace {
     /** when nobody is there to go to */
     readonly hiddenWhen?: Condition;
 }
-
-const NEXUS = 0x01000000;
 
 const any = (...of: Condition[]): Condition => ({ any: of });
 const pinIdOf = (person: PersonId, area: number) => `person-${person}-${area.toString(16)}`;
@@ -92,9 +91,10 @@ const STEP_WAYS: ReadonlyArray<readonly [area: number, object: number]> = [
 ];
 export const wayPinId = (area: number, key: number | string): string => `way-${area.toString(16)}-${key}`;
 
-/* a person's own is drawn only while Next is it; a way is on the map all the same */
+/* a person's own is drawn only while Next is it; a way or a stone of the Nexus is on the map all the same */
 const GOALS: ReadonlyMap<string, NonNullable<MapLandmark['goal']>> = new Map([
     ...STEP_WAYS.map(([area, object]) => [wayPinId(area, object), { locationId: locationOf(area), pinId: wayPinId(area, object), always: true }] as const),
+    ...NEXUS_STONES.map(({ pinId }) => [pinId, { locationId: locationOf(NEXUS), pinId, always: true }] as const),
     ...PERSON_PLACES.filter(p => p.goal).map(p => [p.pinId, { locationId: locationOf(p.area), pinId: p.pinId }] as const),
 ]);
 /** What a pin says of the step that leads to it, if one does. */

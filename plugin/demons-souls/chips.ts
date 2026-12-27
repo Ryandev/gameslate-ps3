@@ -4,7 +4,8 @@ import { beatenFlag, DES_BOSSES, foughtFlag } from './manual.js';
 import type { DesBoss } from './manual-text.js';
 import { areaToPlace } from './places.js';
 import { story } from './story-marks.js';
-import { FIVE_WORLDS, PAST_THE_ARCHSTONES } from './walkthrough.js';
+import { PAST_THE_ARCHSTONES } from './nexus.js';
+import { FIVE_WORLDS } from './walkthrough.js';
 
 /*
  * What the chat offers to ask, by the save. Each names only what the app has shown by then, and asks that the answer do the

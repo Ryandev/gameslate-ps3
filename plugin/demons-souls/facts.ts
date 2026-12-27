@@ -2,7 +2,8 @@ import { createEvaluationContext, evaluate, findNextStep, type Catalogue, type G
 import { DES_BOSSES, beatenFlag } from './manual.js';
 import { DES_BOSS_TEXT } from './demon-text.js';
 import { STORY_MARKS, story } from './story-marks.js';
-import { FIVE_WORLDS, PAST_THE_ARCHSTONES } from './walkthrough.js';
+import { PAST_THE_ARCHSTONES } from './nexus.js';
+import { FIVE_WORLDS } from './walkthrough.js';
 
 /*
  * What the chat is told of how far the save has got, beside where the player is and what they carry (pack.ts). The app drops a

@@ -4,6 +4,7 @@ import { DEMON_FLAG } from './addresses.js';
 import { DES_KINDS } from './enemies.js';
 import { DES_ALL_GROUPS, DES_TRACKED, type DesEvidenceGroup } from './evidence.js';
 import { fakeDesGuest, fakeDesMemory } from './fixtures/fake-des.js';
+import { stateOf } from './fixtures/saves.js';
 import { DES_RINGS } from './items.js';
 import type { DesBoss, DesStoryStage } from './manual-text.js';
 import { DES_PEOPLE } from './people-text.js';
@@ -115,7 +116,7 @@ describe('DES-11: the story so far opens world by world', () => {
     ];
 
     it('DES-11: tells the opening, then the palace and the four other worlds', () => {
-        expect(DES_STORY_ORDER).toEqual(['fog', 'palace', 'stonefang', 'latria', 'shrine', 'valley']);
+        expect(DES_STORY_ORDER).toEqual(['fog', 'nexus', 'palace', 'stonefang', 'latria', 'shrine', 'valley']);
         expect(story().map(e => e.id)).toEqual(DES_STORY_ORDER.map(storyEntryId));
     });
 
@@ -128,7 +129,7 @@ describe('DES-11: the story so far opens world by world', () => {
         const [first, ...rest] = story();
         if (!first) throw new Error('no story');
         expect(views(first, shipped())).toEqual(['shown', 'shown', 'shown']);
-        expect(rest).toHaveLength(5);
+        expect(rest).toHaveLength(6);
         for (const e of rest) expect(reveal(e, shipped()), e.id).toBe('unmet');
     });
 
@@ -145,8 +146,21 @@ describe('DES-11: the story so far opens world by world', () => {
         }
     });
 
+    /* a judge read at the first minute that the Tutorial ends in death, with the Maiden beside you */
+    it('DES-11: tells of the Nexus, and how the player comes to it, only once they have been there', () => {
+        const [first, nexus] = story();
+        if (!first || !nexus) throw new Error('no story');
+        const saidBy = (e: ReferenceEntry) => [e.title, e.summary, ...(e.notes ?? [])].join(' ');
+        expect(saidBy(first)).not.toMatch(/Nexus|death|\bdie|Maiden|archstone/i);
+        expect(saidBy(nexus)).toMatch(/finishes with your death/);
+        expect(nexus.title).not.toMatch(/Nexus|death/i);
+        expect(reveal(nexus, stateOf({ told: [] }))).toBe('unmet');
+        for (const told of [[1, 30], [1, 8084], [1, 8088], [2, 4096]] as const) expect(reveal(nexus, stateOf({ told: [told] })), told.join(' ')).toBe('met');
+    });
+
     it.each(GATES)('DES-11, DES-14: %s’s part opens alone once %s is beaten, and stays back with every other demon beaten', (stage, boss) => {
-        expect(opened(save([boss]))).toEqual([storyEntryId('fog'), storyEntryId(stage)]);
+        /* any demon beaten is past the Nexus too, by the first's own flag or by the world been to: only the first's is in this save */
+        expect(opened(save([boss])).filter(id => id !== storyEntryId('nexus'))).toEqual([storyEntryId('fog'), storyEntryId(stage)]);
         expect(opened(save(DES_BOSSES.filter(b => b !== boss)))).not.toContain(storyEntryId(stage));
     });
 });
@@ -168,6 +182,7 @@ describe('DES-12: characters and demons are named once the story reaches them', 
     const inStory = DES_PEOPLE.filter(p => !BY_ERRAND.includes(p.id));
     const STAGE_DEMON: Readonly<Record<DesStoryStage, DesBoss | null>> = {
         fog: null,
+        nexus: null,
         palace: 'phalanx',
         stonefang: 'armor-spider',
         latria: 'fools-idol',

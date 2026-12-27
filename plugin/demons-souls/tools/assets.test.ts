@@ -2,11 +2,12 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { decodeHeights, goalPinProblems, isValidAssetOutput, knownGoalPins, worldToMapPoint, type AssetOutput, type InputFile } from '@gameslate/sdk';
 import { describe, expect, it } from 'vitest';
-import { fakeBlock, fakeBnd, fakeMsb, fakeNvm, fakeWays, inputFile, MSB_SECTIONS, slab, upright, WAY_AT, type FakeMesh } from '../fixtures/fake-disc.js';
+import { fakeBlock, fakeBnd, fakeMsb, fakeNvm, fakeWays, inputFile, MSB_SECTIONS, slab, upright, WAY_AT, type FakeMesh, type FakePart } from '../fixtures/fake-disc.js';
 import { board, fakeFlver, fakeTpf, flat } from '../fixtures/fake-chr.js';
 import { DES_BLOCKS, type DesBlock } from '../places.js';
 import { blockFile, desExtractor, drawnFloor } from './assets.js';
 import { PART_DEMON } from '../archstones.js';
+import { NEXUS, NEXUS_STONES } from '../nexus.js';
 import { nameOf, PERSON_PLACES } from '../step-places.js';
 import { isTreasureFlag } from '../treasures.js';
 import { missions } from '../quests.js';
@@ -46,8 +47,8 @@ describe('DES-25: the archstones on each map', () => {
         stones(desExtractor().buildAsset(`map.${block.id}`, fakeBlock(blockFile(block.area), [FLOOR], [
             { model: 'n0' }, { model: 'o0301', type: 1, position: [2, 0, 2] }, { model: 'o0300', type: 1, position: [5, 0, 5], id: 1_975 + ((block.area >>> 16) & 0xff) }, { model: 'o0300', type: 1, position: [7, 0, 7], id: 1_140 }, { model: 'o0300', type: 9, position: [6, 0, 6] }, { model: 'o0400', type: 1, position: [5, 0, 5] },
         ])));
-    const unnamed = ['the-nexus', 'tutorial-1', 'tutorial-2', 'tutorial-3', 'boletarian-palace-4'];
-    it.each(DES_BLOCKS.filter(b => !unnamed.includes(b.id)))('$id: where the player arrives, and where its demon fell once it has', block => {
+    const unnamed = ['tutorial-1', 'tutorial-2', 'tutorial-3', 'boletarian-palace-4'];
+    it.each(DES_BLOCKS.filter(b => b.area !== NEXUS && !unnamed.includes(b.id)))('$id: where the player arrives, and where its demon fell once it has', block => {
         const boss = PART_DEMON.get(block.area);
         expect(built(block)).toMatchObject([
             { id: `archstone-arrival-${block.area.toString(16)}`, label: 'Archstone', world: [2, 0, 2] },
@@ -61,6 +62,36 @@ describe('DES-25: the archstones on each map', () => {
 const WAY_CATEGORIES = ['doors', 'fog-gates', 'levers', 'climbs'];
 const waysOf = (outputs: readonly AssetOutput[]) =>
     locationOf(outputs).flatMap(o => (o.location.map?.layers ?? []).flatMap(l => l.landmarks.filter(p => WAY_CATEGORIES.includes(p.category ?? ''))));
+
+describe('DES-66: the archstones of the Nexus', () => {
+    const nexus = blockFile(NEXUS);
+    const { parts, regions } = fakeWays(nexus);
+    /* each somewhere of its own, and the sixth, which leads to no world */
+    const placed = [...parts, { model: 'o1050', type: 1, id: 1005 }].map((p, i): FakePart => (p.type === 1 ? { ...p, position: [2 + i, 0, 3] } : p));
+    const build = (p: readonly FakePart[]) => desExtractor().buildAsset('map.the-nexus', [inputFile(`mapstudio/${nexus}.msb`, fakeMsb([{ model: 'n0' }, ...p], MSB_SECTIONS, [], regions)), inputFile(`${nexus}/${nexus}.nvmbnd`, fakeBnd([['n0.nvm', fakeNvm(FLOOR)]]))]);
+    const stonesOf = (outputs: readonly AssetOutput[]) => locationOf(outputs).flatMap(o => (o.location.map?.layers ?? []).flatMap(l => l.landmarks.filter(p => p.category === 'archstones')));
+
+    it('pins each where its own object stands, leaves out the one of no world, and opens the world’s first part from it', () => {
+        const pins = stonesOf(build(placed));
+        const at = (object: number) => placed.find(p => p.id === object)?.position?.[0];
+        expect(pins.map(p => [p.label, p.world[0], p.opensPlace, p.standsFor?.length])).toEqual([
+            ['Archstone to Boletarian Palace', at(1000), 'boletarian-palace-1', 3],
+            ['Archstone to Shrine of Storms', at(1001), 'shrine-of-storms-1', 2],
+            ['Archstone to Tower of Latria', at(1002), 'tower-of-latria-1', 2],
+            ['Archstone to Valley of Defilement', at(1003), 'valley-of-defilement-1', 2],
+            ['Archstone to Stonefang Tunnel', at(1004), 'stonefang-tunnel-1', 2],
+        ]);
+    });
+    it('shows a stone up the stairs from the hall too, over the same spot, and ringed as the stone is', () => {
+        const pins = stonesOf(build(placed.map((p): FakePart => (p.id === 1002 && p.position ? { ...p, position: [p.position[0], 6.8, p.position[2]] } : p))));
+        const [stone, below, ...more] = pins.filter(p => p.opensPlace === 'tower-of-latria-1');
+        if (!stone || !below) throw new Error('not twice');
+        expect(more).toEqual([]);
+        expect(below).toEqual({ ...stone, id: `${stone.id}-below`, label: 'Archstone to Tower of Latria, up the stairs', world: [stone.world[0], 0, stone.world[2]] });
+        expect(pins).toHaveLength(6);
+    });
+    it('is refused where the disc lacks one', () => expect(() => build(placed.filter(p => p.id !== 1002))).toThrow(/archstone 1002 is placed 0 times/));
+});
 
 describe('DES-32: the ways on each map', () => {
     it.each(DES_BLOCKS)('$id has each of its own, where the disc places it', block => {
@@ -417,6 +448,18 @@ describe.runIf(DES_MAP)('DES-18, DES-19: the maps of the disc', () => {
         expect(arrivals.sort()).toEqual(['Boletarian Palace, part 1', 'Shrine of Storms, part 1', 'Stonefang Tunnel, part 1', 'Valley of Defilement, part 1']);
         /* a waypoint is kept by the id alone, so two parts' stones never share one */
         expect(new Set(ids).size).toBe(ids.length);
+    }, 300_000);
+    it('DES-66: finds each of the Nexus’s archstones on the disc, by the ground drawn', () => {
+        const nexus = DES_BLOCKS.find(b => b.id === 'the-nexus');
+        if (!nexus) throw new Error('no Nexus');
+        const layers = locationOf(desExtractor().buildAsset('map.the-nexus', fromDisc(nexus))).flatMap(o => o.location.map?.layers ?? []);
+        const on = layers.map(l => l.landmarks.filter(p => p.category === 'archstones'));
+        /* the hall's own level has all five worlds */
+        expect(new Set(on[0]?.map(p => p.opensPlace))).toEqual(new Set(NEXUS_STONES.map(s => s.parts[0])));
+        const stones = on.flat().filter(p => !p.id.endsWith('-below'));
+        expect(stones.map(p => p.id).sort()).toEqual(NEXUS_STONES.map(s => s.pinId).sort());
+        const corners = drawnFloor(nexus, floorOf(nexus)).flatMap(t => t.at);
+        for (const { id, world } of stones) expect(Math.min(...corners.map(c => Math.hypot(...c.map((v, i) => v - (world[i] ?? NaN))))), id).toBeLessThan(5);
     }, 300_000);
     it('DES-60: finds everyone Missions sends the player to on the disc, by the ground drawn', () => {
         for (const b of DES_BLOCKS) {

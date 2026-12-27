@@ -7,7 +7,7 @@ import type { ReferenceRow } from '@gameslate/sdk';
  */
 
 /** The story's parts: the opening, then the palace's first demon and each other world's first. */
-export type DesStoryStage = 'fog' | 'palace' | 'stonefang' | 'latria' | 'shrine' | 'valley';
+export type DesStoryStage = 'fog' | 'nexus' | 'palace' | 'stonefang' | 'latria' | 'shrine' | 'valley';
 
 /** The demons the manual names, each by its world and part (the archstone it guards). */
 export type DesBoss =
@@ -71,6 +71,11 @@ export const DES_BACKSTORY: readonly DesText[] = [
 export const DES_STORY: Readonly<Record<DesStoryStage, DesStoryText>> = {
     fog: {
         title: 'Into the fog',
+        summary: 'Boletaria lies behind a wall of fog, and you have come through it.',
+        notes: ['Others came in before you, and you will meet a few of them.'],
+    },
+    nexus: {
+        title: 'The hall between worlds',
         summary: 'The Nexus, a hall between worlds, is where every life restarts.',
         notes: [
             'Its archstones lead to five worlds, but at first only the Boletarian Palace will take you.',

@@ -1,7 +1,7 @@
 import { guardNotNull, type Condition, type Manual, type ReferenceEntry, type ReferenceSection } from '@gameslate/sdk';
 import { DES_BOSS_TEXT } from './demon-text.js';
 import { DES_RINGS } from './items.js';
-import { known } from './known.js';
+import { known, story, visitedAny } from './known.js';
 import { DES_BACKSTORY, DES_CONTROLS, DES_HOW_TO_PLAY, DES_STORY, type DesBoss, type DesHowTo, type DesStoryStage } from './manual-text.js';
 import { DES_CALLOUTS, DES_SCREEN_PICTURE_ID } from './on-screen-text.js';
 import { DES_PEOPLE, type DesPerson } from './people-text.js';
@@ -54,12 +54,16 @@ export const demonNamed = (boss: DesBoss): Condition => ({ any: [{ flag: foughtF
 
 /** The story's parts, in the order the sources tell them (each stands alone: the four worlds past
  * the palace's first demon open in any order). */
-export const DES_STORY_ORDER: readonly DesStoryStage[] = ['fog', 'palace', 'stonefang', 'latria', 'shrine', 'valley'];
+export const DES_STORY_ORDER: readonly DesStoryStage[] = ['fog', 'nexus', 'palace', 'stonefang', 'latria', 'shrine', 'valley'];
 
-/** When each part of the story is safe to tell: the opening from the start, each other part once
- * the first demon of its world is beaten. */
+/** The save has been to the Nexus, by its own flag or by whatever comes after it: the Tutorial, and how it ends, is behind the player. */
+export const OUT_OF_THE_TUTORIAL: Condition = { any: [story('nexus'), visitedAny, beaten('phalanx')] };
+
+/** When each part of the story is safe to tell: the opening from the start, the Nexus once the player has come to it, each other part
+ * once the first demon of its world is beaten. */
 export const DES_STORY_REACH: Readonly<Record<DesStoryStage, Condition | undefined>> = {
     fog: undefined,
+    nexus: OUT_OF_THE_TUTORIAL,
     palace: beaten('phalanx'),
     stonefang: beaten('armor-spider'),
     latria: beaten('fools-idol'),

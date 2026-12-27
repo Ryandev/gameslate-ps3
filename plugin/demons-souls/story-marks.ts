@@ -1,6 +1,6 @@
 import type { Condition } from '@gameslate/sdk';
 import { flagSetIn, type FlagsRead } from './fights.js';
-import { knownFlag } from './known.js';
+import { knownFlag, story, storyFlag } from './known.js';
 import type { PersonId } from './people.js';
 
 /*
@@ -77,10 +77,9 @@ export type StoryMark = keyof typeof STORY_MARKS;
 export const NOT_IN_NEXUS = { freke: 224, yuria: 263, urbain: 273 } as const satisfies Partial<Record<PersonId, number>>;
 type Newcomer = keyof typeof NOT_IN_NEXUS;
 
-const storyFlag = (id: StoryMark): string => `story-${id}`;
 const cameFlag = (who: Newcomer): string => `in-nexus-${who}`;
 
-export const story = (id: StoryMark): Condition => ({ flag: storyFlag(id) });
+export { story };
 export const cameToNexus = (who: Newcomer): Condition => ({ flag: cameFlag(who) });
 
 const BEGUN = {

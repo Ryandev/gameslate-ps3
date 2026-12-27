@@ -15,7 +15,22 @@
       "name": "Menus"
     },
     "the-nexus": {
-      "name": "The Nexus"
+      "name": "The Nexus",
+      "reachedWhen": {
+        "any": [
+          { "flag": "story-nexus" },
+          {
+            "any": [
+              { "flag": "visited-2" },
+              { "flag": "visited-3" },
+              { "flag": "visited-4" },
+              { "flag": "visited-5" },
+              { "flag": "visited-6" }
+            ]
+          },
+          { "flag": "beaten-phalanx" }
+        ]
+      }
     },
     "tutorial-1": {
       "name": "Tutorial, part 1"

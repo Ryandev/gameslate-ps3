@@ -147,7 +147,7 @@ names only the world, so a part has a number, in the game's order: "Boletarian P
   above a level is only a thin outline, seen where no ground is drawn under it. Where ground lies over ground on one level, the one nearest the player's height shows. The build
   hands over the walkable floor's own triangles, and their open sides (`heightsOf` in `tools/maps.ts`); the grey stops changing 30 metres away. A device that can't shade
   shows the drawing above instead. Maps built before this must be rebuilt from the cog.
-- **Other floors' lines** are the ordinary line's ink at a low `stroke-opacity`, so they stay faint in the app's Hybrid view too. The `minSdk`, 0.48.0, is the first core that reads it: an older
+- **Other floors' lines** are the ordinary line's ink at a low `stroke-opacity`, so they stay faint in the app's Hybrid view too. That needs sdk 0.48.0: an older
   one would draw them as bright as the floor shown.
 - **Painted:** each level also has a picture in the game's own textures and light, seen from straight above in the same frame, for the app's Render view. What stands two metres over the ground right there is cut away, so a roof
   goes and a bridge stays. The levels below show darker, with a shadow at the foot of a fall; the ground is lighter than in the game, most where the game is darkest. Past the ground's edge there is a dark
@@ -172,7 +172,11 @@ names only the world, so a part has a number, in the game's order: "Boletarian P
   one holds isn't said. One the player has taken is marked "Collected", read live, in the world the player is in.
 - **Archstones:** a pin on the one the player arrives at, in the first parts of Boletarian Palace, the Shrine of Storms, the
   Valley of Defilement and Stonefang Tunnel (the disc places none in the Tower of Latria's), and one where a demon fell, on the map only once that demon is beaten.
-  The Nexus's, the Tutorial's and the one in Boletarian Palace's last part have none.
+  The Tutorial's and the one in Boletarian Palace's last part have none.
+- **The Nexus's archstones (DES-66):** a pin on each of the five that lead to a world, where the disc places it, "Archstone to Stonefang Tunnel" and so on. The disc's script says which leads where: it stands the player at the stone's
+  object as it sends them to that world. The palace's is named from the start, the other four once they are open, or that world was been to; before, each is a "?". While the next step is in a world, or is to go there, its stone is ringed, and its
+  card opens the map of the world's first part. Needs sdk 0.49.0. The Tower of Latria's stands one level
+  up, so the hall's level shows it too, "up the stairs". The sixth, which leads nowhere in the game, has no pin.
 - **Ways through:** pins for doors, gates and drawbridges ("Doors" in the Map's options), fog gates ("Fog Gates"), levers and handles ("Levers"), and lifts and
   ladders ("Lifts & Ladders"), each of the four with its own switch. One the player has opened, passed or pulled is marked "Opened" or "Activated", read live, in the world the player is in; one a demon's
   death opens, from any world. Phalanx's fog has no pin until the main gate is up, as the game puts none there before.
@@ -209,7 +213,7 @@ and Menus at the title, its menus and the profile list. The AI is told the place
 It is told how far the save has got too (`facts.ts`): the archstones open, the demons beaten, the people helped, lost or still to help, the step each open world is at, and the next step with the way to it, nothing in it that the app
 holds back. It offers a question by where the save is (`chips.ts`): which world first, how to beat the demon just faced, which stat to raise, what to finish before the end.
 
-Missions has the way through the game (`walkthrough.ts`): the Tutorial, Boletarian Palace's part 1, a chapter for each of the four other archstones, the palace's parts 2 to 4, and the end. Each step says where its way
+Missions has the way through the game (`walkthrough.ts`): the Tutorial, Boletarian Palace's part 1, a chapter for each of the four other archstones, the palace's parts 2 to 4, and the end. Each world begins with the step to go there, on its archstone in the Nexus. Each step says where its way
 starts and what to do, has its place on the Map, and ticks by what the game itself keeps: a demon beaten, a gate raised, a machine stopped. Past the palace's first demon the player picks the order: the list's is only the one we
 suggest, Stonefang Tunnel first because many of its miners leave the player alone, and each step before which another archstone would do says so. No demon is named, nor anyone the player may not have met; the end's
 chapter is held back until all five worlds are done.
@@ -219,7 +223,7 @@ wait. A row opens once the player has come near its person, or the game's own ma
 opens no row: it would name somebody not met. How far each has got is read live, in whichever world the player is (`story-marks.ts`).
 
 Ref is a manual, as the game's printed one would be, a page to a tab as in the other games (`manual.ts`, its text in `manual-text.ts`, `people-text.ts`, `ring-text.ts` and `demon-text.ts`):
-Story, which is the backstory (the Old One and the fog) and the story so far (the opening from the start; the palace and
+Story, which is the backstory (the Old One and the fog) and the story so far (the opening from the start; the Nexus, and how you come to it, once you have; the palace and
 each other world once its first demon is beaten), Characters (the Nexus's first residents from
 the start; Blacksmith Ed, Sage Freke and Saint Urbain once their world's part opens, the last two also once met; the six people with a
 Side Quest alone once they are met or it is begun), Controls (those of the PS3 pad three sources agree on), On screen (what each bar, eye and slot of the game's display tells, over a picture put together from the disc's own pieces), How to play (stamina, load, the eight stats, poison and plague, souls and bloodstains, body and soul form, the Nexus,

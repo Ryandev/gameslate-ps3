@@ -1,6 +1,7 @@
 import type { Bytes, Condition } from '@gameslate/sdk';
 import { PART_DEMON } from './archstones.js';
 import { eventFlagSet } from './fights.js';
+import { visited, visitedAny, visitedFlag, WORLD_VISITED } from './known.js';
 import { beatenFlag } from './manual.js';
 import { areaToPlace, worldOf } from './places.js';
 
@@ -10,23 +11,9 @@ import { areaToPlace, worldOf } from './places.js';
  * demon of the part before it. Numbers only, checked by scripts.test.ts with DES_SCRIPTS set.
  */
 
-/** A world, by its area words' top byte → the flag that says the player has been there. The game keeps these for every world at once. */
-export const WORLD_VISITED: ReadonlyMap<number, number> = new Map([
-    [2, 8084],
-    [3, 8085],
-    [4, 8086],
-    [5, 8087],
-    [6, 8088],
-]);
-
-const visitedFlag = (world: number): string => `visited-${world}`;
-
 /** Each world: been to, or not. */
 export const visitedFlags = (flags: Bytes): Record<string, boolean> =>
     Object.fromEntries([...WORLD_VISITED].map(([world, flag]) => [visitedFlag(world), eventFlagSet(flags, flag)]));
-
-/** Been to any world: past the Tutorial, whatever became of the Nexus's own flags. */
-export const visitedAny: Condition = { any: [...WORLD_VISITED.keys()].map(world => ({ flag: visitedFlag(world) })) };
 
 const ONE_PART = 0x10000;
 
@@ -39,5 +26,5 @@ export function reachedWhen(area: number): Condition | undefined {
     const before = PART_DEMON.get(area - ONE_PART);
     if (before !== undefined) return { flag: beatenFlag(before) };
     if (worldOf(area) === worldOf(START) && area !== START) return { any: [{ at: areaToPlace(area).id }, visitedAny] };
-    return WORLD_VISITED.has(worldOf(area)) ? { flag: visitedFlag(worldOf(area)) } : undefined;
+    return WORLD_VISITED.has(worldOf(area)) ? visited(worldOf(area)) : undefined;
 }
