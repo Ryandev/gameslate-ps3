@@ -1,6 +1,6 @@
 import type { AssetOutput, InputFile } from '@gameslate/sdk';
 import type { Side } from './collision.js';
-import type { MsbPart, Triangle } from './files.js';
+import { PART_PIECE, type MsbPart, type Triangle } from './files.js';
 import { STRIP_END, UV_UNIT } from './flver.js';
 import { LevelTextures } from './level-textures.js';
 import { levelId, VIEW_H, VIEW_W, type Frame, type Ground } from './maps.js';
@@ -545,7 +545,6 @@ export interface LevelFiles {
     readonly walls: readonly Side[];
 }
 
-const PART_PIECE = 0;
 
 /** A block's levels, painted: each is the picture of the outline with its id (maps.ts `blockMap`). */
 export function paintLevels({ frame, floor, bands }: Ground, parts: readonly MsbPart[], { pieces, textures: archives, walls }: LevelFiles): Layer[] {

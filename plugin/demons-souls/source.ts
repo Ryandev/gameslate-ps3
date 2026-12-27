@@ -47,7 +47,7 @@ import { DES_AMMO, DES_ARMOUR, DES_CONSUMABLES, DES_MATERIALS, DES_WEAPONS, type
 import { DES_KEYS, DES_RINGS, type DesItem } from './items.js';
 import { nextLevelCost } from './level-cost.js';
 import { visitedFlags } from './reach.js';
-import { knownFlags, storyFlags } from './story-marks.js';
+import { knownFlags, standing, storyFlags } from './story-marks.js';
 import { treasureFlags } from './treasures.js';
 import { wayFlags } from './ways.js';
 import { DES_BOSSES, beatenFlag, foughtFlag } from './manual.js';
@@ -680,7 +680,8 @@ export const desSource: GamePlugin = {
                 const block = raw.block ?? (last?.area === raw.area ? last.block : null);
                 last = block === null ? null : { area: raw.area, block };
                 for (const id of metNow(raw)) met.add(id);
-                told = storyNow(raw) ?? told;
+                const now = storyNow(raw);
+                if (now) told = standing(told, now);
                 return desState({ ...raw, block }, Date.now(), DES_TRACKED, met, told);
             },
             close: () => undefined,

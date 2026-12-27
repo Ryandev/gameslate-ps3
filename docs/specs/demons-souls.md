@@ -157,7 +157,7 @@ screen shipped as not tracked.
   Before Phalanx is beaten the Maiden in Black sells no level, so with enough held the bar is gone until then rather than say one is ready.
 - **DES-50** Each part's map can be seen as the game draws it: every level painted from straight above from the level's own models, textures and light on the player's disc, in the outline's own frame,
   so every pin and the arrow stay where they are (the maintainer, 2026-12-25, of the trial pictures: finish them for every part). The outline and its shading stay, and the app's map view picks between them. Each picture is
-  an asset of its own, after every outline, and a disc without the models still gets its outlines, the cog saying so. Nothing of a picture is in the repo or the plugin.
+  an asset of its own, after every outline, and a disc without the models still gets its outlines, the cog saying so; one that lacks some of them is told which. Nothing of a picture is in the repo or the plugin.
 - **DES-51** What stands more than two metres over the ground right there is cut away (a roof, an arch, the floor above), so what the player walks on is seen.
 - **DES-52** A picture shows no place its outline doesn't: only the outline's ground and a metre past its edge, dark, the foot of a wall; no level above; a wall that isn't there is a gap like any
   wall's (DES-37); and ground the disc has no model of is a dark tint, never a hole (the lead's brief, 2026-12-25: "a picture shows no place the outline doesn't").
@@ -174,7 +174,7 @@ screen shipped as not tracked.
 - **DES-58** Each step's first sentence says where its way starts, and it has a place on the Map, marked while it is next. No title or text names a demon, or anyone but the Nexus's Monumental and Maiden in Black, whose pictures their steps show;
   the end's chapter keeps its title and its step back until all five worlds are done, below the "Everything" spoiler setting.
 - **DES-59** Side Quests has the people to help, only where the game keeps their state: what each needs, gives and is waiting for, done or failed as that state says. A row, and its person's name, opens once the player has come near
-  them or their errand is begun; Freke's and Urbain's also once their world's first demon is beaten, in Ref alike.
+  them or their errand is begun; Freke's and Urbain's also once their world's first demon is beaten, in Ref alike. A key held never opens a row by itself, and somebody helped stays so once dead, as far as the scripts keep it or the app saw it while the save was played.
 - **DES-60** Someone to help has a pin where the disc places them, named no sooner than their row, and none once they are free, gone or dead; one who waits in several places has one at a time.
 - **DES-61** What is pinned where the walkable floor stops short of it has its ground drawn, in the outline and the picture alike, wherever the disc has solid ground there: the way on foot from the spot to that floor, a few metres wide, or the
   spot's own when there is no way. It moves no level, leads through no wall that isn't there (DES-37), and makes up nothing where the disc has none (the lead's brief, 2026-12-27: "treasure seen floating over nothing reads as a mistake").

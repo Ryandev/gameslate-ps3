@@ -15,6 +15,7 @@ import { FALSE_WALLS, PART_WAYS } from '../ways.js';
 import { readCollision } from './collision.js';
 import { PART_NAVMESH, readFloor, readMsb, readTreasures, type Triangle, type Vec3 } from './files.js';
 import { bounds, cutFloors, groundAt } from './floors.js';
+import { archivesOf } from './level-textures.js';
 import { openSides, VIEW_H, VIEW_W } from './maps.js';
 
 const FLOOR = slab(0, 0, 20, 20, 0);
@@ -231,12 +232,25 @@ describe('DES-18: maps built from the player’s disc', () => {
         const { assets, notes } = desExtractor().listAssets(some, 'folder');
         expect(assets.map(a => a.id)).toEqual([...DES_BLOCKS.map(b => `map.${b.id}`), 'painted.the-nexus']);
         expect(assets.at(-1)?.locations).toEqual(['the-nexus']);
-        expect(notes).toHaveLength(19);
+        expect(notes).toHaveLength(20);
+        /* and what of a picture's own is missing: the world's other archives, whose ground would be blank with no word of it */
+        expect(notes).toContain('The Nexus: m01_0001.tpf and 12 more of its models and textures are missing, so parts of its painted map are blank');
         expect(notes).toContain('Boletarian Palace, part 1: its models (.flver) or textures (.tpf) are missing, so its map is only an outline');
         const picture = desExtractor().buildAsset('painted.the-nexus', some);
         expect(picture.every(isValidAssetOutput)).toBe(true);
         const layers = locationOf(desExtractor().buildAsset('map.the-nexus', some)).flatMap(o => o.location.map?.layers ?? []);
         expect(picture.map(o => o.id)).toEqual(layers.map(l => l.id));
+    });
+    it('DES-50: says nothing of a picture that has all it is made of, and names a model placed but not there', () => {
+        const archives = archivesOf(1).map(name => inputFile(`m01/${name}`, fakeTpf([{ name: 'stone', width: 4, height: 4, data: flat(0xffff) }])));
+        const model = inputFile('m01_00_00_00/m1.flver', fakeFlver([{ name: 'root' }], [board('stone')]));
+        const notesOf = (...models: string[]) =>
+            desExtractor().listAssets([...fakeBlock('m01_00_00_00', [FLOOR], [{ model: 'n0' }, ...models.map(m => ({ model: m, type: 0 }))]), model, ...archives], 'folder').notes.filter(n => /painted/.test(n));
+        expect(notesOf('m1')).toEqual([]);
+        expect(notesOf('m1', 'm2')).toEqual(['The Nexus: m2.flver is missing, so parts of its painted map are blank']);
+        /* a map file that can't be read stops no other's being listed */
+        const broken = [...fakeBlock('m01_00_00_00', [FLOOR]).map(f => (f.name.endsWith('.msb') ? inputFile(f.name, new Uint8Array(8)) : f)), model, ...archives];
+        expect(desExtractor().listAssets(broken, 'folder').assets.map(a => a.id)).toContain('painted.the-nexus');
     });
     /* a level's one flat square, in one grey */
     const pieceOf = (folder: string, [x0, z0, x1, z1]: readonly [number, number, number, number]): InputFile[] => {
@@ -320,6 +334,18 @@ describe.runIf(DES_MAP)('DES-18, DES-19: the maps of the disc', () => {
         if (!msb || !nvm) throw new Error('no files');
         return readFloor(msb.read(0, msb.size), nvm.read(0, nvm.size));
     };
+    it('DES-50: has every texture archive the cog looks for, no other, and a model for every piece placed', () => {
+        for (const b of DES_BLOCKS) {
+            const [world, part] = [blockFile(b.area).slice(0, 3), blockFile(b.area)];
+            const there = (folder: string, ending: string) => fs.readdirSync(path.join(DES_MAP ?? '', folder)).filter(f => f.endsWith(ending));
+            expect(archivesOf(b.area >>> 24), b.id).toEqual(there(world, '.tpf').sort());
+            const [msb] = fromDisc(b);
+            if (!msb) throw new Error('no files');
+            const models = new Set(there(part, '.flver').map(f => f.toLowerCase()));
+            const placed = readMsb(msb.read(0, msb.size)).filter(p => p.type === 0).map(p => `${p.model}.flver`.toLowerCase());
+            expect([...new Set(placed)].filter(m => !models.has(m)), b.id).toEqual([]);
+        }
+    });
     it('builds all twenty, each output one the core takes', () => {
         for (const b of DES_BLOCKS) expect(desExtractor().buildAsset(`map.${b.id}`, fromDisc(b)).every(isValidAssetOutput), b.id).toBe(true);
     }, 300_000);

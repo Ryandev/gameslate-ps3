@@ -1,12 +1,12 @@
 import type { Catalogue, Condition } from '@gameslate/sdk';
 import { known } from './known.js';
 import { PERSON_TOLD } from './manual.js';
-import { locationOf, nameOf, PLACES, type PersonPlace } from './step-places.js';
+import { locationOf, nameOf, OSTRAVAS_KEY, PLACES, type PersonPlace } from './step-places.js';
 import { cameToNexus, story } from './story-marks.js';
 
 /*
  * Side Quests: the people to be freed or helped, and the old king's sword. A row opens once its person may be named, and
- * ticks by the state the game keeps of them, or a key that stays in the inventory for the whole game. Someone whose errand leaves
+ * ticks by the state the game keeps of them, or a key they need or give, which no way of losing is known of (not tried in a second game). Someone whose errand leaves
  * nothing that a read can tell has no row (README, Limitations). What to do was agreed on by two written guides each; the words
  * are ours.
  */
@@ -18,7 +18,8 @@ type Pins = NonNullable<Mission['pins']>;
 export const PEOPLE_SECTION = 'People to help';
 
 const any = (...of: Condition[]): Condition => ({ any: of });
-const has = (item: string): Condition => ({ has: item });
+/* a step done opens its row, name and all: a key says so only of somebody who may be named (the sdk's getMissionReach) */
+const fetched = (item: string, named: Condition): Condition => ({ all: [named, { has: item }] });
 const to = ({ area, pinId }: PersonPlace, when?: Condition): Pins[number] => ({ pinId, locationId: locationOf(area), ...(when ? { when } : {}) });
 const not = (of: Condition): Condition => ({ not: of });
 
@@ -34,14 +35,14 @@ const QUESTS: readonly Quest[] = [
         where: 'Boletarian Palace: once in each of its four parts',
         reward: 'A gift each time, and the Mausoleum Key at the end',
         detail: 'Help him in one part, and he goes on to the next. If he is killed, take the key from where he fell before you leave: it doesn’t come back.',
-        done: has('mausoleum-key'),
+        done: OSTRAVAS_KEY,
         failed: story('ostravaDead'),
         revealWhen: known('ostrava'),
         steps: [
-            { id: 'one', label: 'Part 1: kill the soldiers in the yard under him, past the first fog', done: any(story('ostrava1'), has('mausoleum-key')) },
-            { id: 'two', label: 'Part 2: clear the end of the lower passage, where he is cornered', done: any(story('ostrava2'), has('mausoleum-key')) },
-            { id: 'three', label: 'Part 3: raise the big gate, and kill the two red-eyed knights he is fighting', done: any(story('ostrava3'), has('mausoleum-key')) },
-            { id: 'four', label: 'Part 4: talk to him at the foot of the stairs, once the blue dragon is gone', done: has('mausoleum-key') },
+            { id: 'one', label: 'Part 1: kill the soldiers in the yard under him, past the first fog', done: any(story('ostrava1'), OSTRAVAS_KEY) },
+            { id: 'two', label: 'Part 2: clear the end of the lower passage, where he is cornered', done: any(story('ostrava2'), OSTRAVAS_KEY) },
+            { id: 'three', label: 'Part 3: raise the big gate, and kill the two red-eyed knights he is fighting', done: any(story('ostrava3'), OSTRAVAS_KEY) },
+            { id: 'four', label: 'Part 4: talk to him at the foot of the stairs, once the blue dragon is gone', done: OSTRAVAS_KEY },
         ],
         pins: [
             to(PLACES.ostrava1, not(story('ostrava1'))),
@@ -60,7 +61,7 @@ const QUESTS: readonly Quest[] = [
         failed: story('biorrDead'),
         revealWhen: known('biorr'),
         steps: [
-            { id: 'keys', label: 'Part 3: shoot the Fat Official across the gap, then fetch the ring of keys he drops', done: any(has('iron-ring-of-keys'), story('biorrFree')) },
+            { id: 'keys', label: 'Part 3: shoot the Fat Official across the gap, then fetch the ring of keys he drops', done: any(fetched('iron-ring-of-keys', known('biorr')), story('biorrFree')) },
             { id: 'cell', label: 'Part 2: open the prison, then his cell', done: story('biorrFree') },
         ],
         pins: [to(PLACES.biorr)],
@@ -75,7 +76,7 @@ const QUESTS: readonly Quest[] = [
         done: YURIA_FREE,
         revealWhen: known('yuria'),
         steps: [
-            { id: 'key', label: 'Get the Bloody Iron Key', done: any(has('bloody-iron-key'), YURIA_FREE) },
+            { id: 'key', label: 'Get the Bloody Iron Key', done: any(fetched('bloody-iron-key', known('yuria')), YURIA_FREE) },
             { id: 'tower', label: 'Open the door by the fountain. Wear the cap, and the official lets the stairs down; kill him, take it off, and talk to her', done: YURIA_FREE },
         ],
         pins: [to(PLACES.yuria)],
@@ -90,7 +91,7 @@ const QUESTS: readonly Quest[] = [
         failed: story('frekeDead'),
         revealWhen: PERSON_TOLD.freke,
         steps: [
-            { id: 'key', label: 'Get the Special Key', done: any(has('prison-of-hope-special-key'), FREKE_FREE) },
+            { id: 'key', label: 'Get the Special Key', done: any(fetched('prison-of-hope-special-key', PERSON_TOLD.freke), FREKE_FREE) },
             { id: 'cell', label: 'Open his cell and talk to him', done: FREKE_FREE },
         ],
         pins: [to(PLACES.freke)],

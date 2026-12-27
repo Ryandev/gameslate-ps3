@@ -38,8 +38,9 @@ const waits = (person: ErrandPerson, area: number, entity: number, gone: Conditi
     hiddenWhen: gone,
 });
 
-const HAS_MAUSOLEUM_KEY: Condition = { has: 'mausoleum-key' };
-const OSTRAVA_OVER = any(story('ostravaDead'), HAS_MAUSOLEUM_KEY);
+/** Ostrava's key held. Held by somebody he hasn't met, in a second game say, it names nobody and ends nothing. */
+export const OSTRAVAS_KEY: Condition = { all: [known('ostrava'), { has: 'mausoleum-key' }] };
+const OSTRAVA_OVER = any(story('ostravaDead'), OSTRAVAS_KEY);
 /* one place at a time: each part's once the part before it is behind him */
 const ostravaAt = (area: number, entity: number, before: Condition | undefined, helped: Condition): PersonPlace =>
     waits('ostrava', area, entity, before ? any(helped, OSTRAVA_OVER, { not: before }) : any(helped, OSTRAVA_OVER));
@@ -50,7 +51,7 @@ export const PLACES = {
     ostrava1: ostravaAt(0x02000000, 624, undefined, story('ostrava1')),
     ostrava2: ostravaAt(0x02010000, 620, story('ostrava1'), story('ostrava2')),
     ostrava3: ostravaAt(0x02020000, 621, story('ostrava2'), story('ostrava3')),
-    ostrava4: ostravaAt(0x02030000, 626, story('ostrava3'), HAS_MAUSOLEUM_KEY),
+    ostrava4: ostravaAt(0x02030000, 626, story('ostrava3'), OSTRAVAS_KEY),
     biorr: waits('biorr', 0x02010000, 622, any(story('biorrFree'), story('biorrDead'))),
     yuria: waits('yuria', 0x02020000, 625, any(cameToNexus('yuria'), story('yuriaKilled'))),
     doran: waits('doran', 0x02000000, 697, any(story('doranYields'), story('doranDead'))),

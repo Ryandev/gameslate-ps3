@@ -10,7 +10,7 @@ import { FIGHT_BEGUN } from './fights.js';
 import { loadPart } from './fixtures/lua-init.js';
 import { DES_BLOCKS, worldOf } from './places.js';
 import { WORLD_VISITED } from './reach.js';
-import { NOT_IN_NEXUS, STORY_MARKS } from './story-marks.js';
+import { NOT_IN_NEXUS, STORY_MARKS, type StoryMark } from './story-marks.js';
 import { blockFile } from './tools/assets.js';
 import { FALSE_WALLS, PART_WAYS, type Opened, type Way } from './ways.js';
 
@@ -88,17 +88,91 @@ describe.runIf(SCRIPTS)("DES-46: the worlds been to against the disc's scripts",
     });
 });
 
-/* a person's state is one flag of a run, set through a function told its number: the script names each by its number, in a
- * constant or in the heading of the function that brings it */
-const declares = (lua: string, flag: number): boolean => new RegExp(`^[A-Z_0-9]+_STATE_[A-Z_0-9]+\\s*=\\s*${flag}\\s*;|^\\s*--.*\\u72b6\\u614b\\D*${flag}\\s*$`, 'm').test(lua);
 const sets = (lua: string, flag: number): boolean => new RegExp(`^[^-\\n]*SetEventFlag\\(\\s*${flag}\\s*,\\s*(1|true)\\s*\\)`, 'm').test(lua);
-const TELLING = Object.entries(STORY_MARKS).flatMap(([mark, { world, any }]) => any.map(flag => ({ mark, world, flag })));
+const ownScripts = (world: number): string[] => DES_BLOCKS.filter(b => worldOf(b.area) === world).map(b => script(blockFile(b.area)));
+/* a person's state is one flag of a run, set by its name: the script says which number a name is, or heads the branch that asks for the name with it */
+const stateName = (lua: string, flag: number): string | undefined =>
+    (new RegExp(`^([A-Z_0-9]+_STATE_[A-Z_0-9]+)\\s*=\\s*${flag}\\s*;`, 'm').exec(lua) ?? new RegExp(`^\\s*--\\D*\\S*--${flag}\\s*(?:else)?if\\s+proxy:IsCompleteEvent\\(\\s*(\\w+)`, 'm').exec(lua))?.[1];
+/* the body of the handler a flag is set by: an event's function, and the one it hands on to */
+const handler = (lua: string, event: number): string => lua.split(/^function /m).filter(f => new RegExp(`^OnEvent_${event}(_1)?\\s*\\(`).test(f)).join('');
+
+/* what each flag of a person's mark is by the scripts' own names, written out here: a state's flag by the state, an event's by the state it brings */
+const MEANS: Readonly<Partial<Record<StoryMark, ReadonlyArray<readonly [flag: number, state: string]>>>> = {
+    ostrava1: [
+        [10501, 'RENDOL_STATE_SEARCH_1'], [11790, 'RENDOL_STATE_ERASE'], [1700, 'RENDOL_STATE_DEAD'], [1702, 'RENDOL_STATE_HOSTILE_4_LIFT_FRONT'],
+        [16001, 'RENDOL_STATE_THANKS_1'], [16002, 'RENDOL_STATE_SEARCH_1'], [16005, 'RENDOL_STATE_HELP_HIDING_ME'], [16006, 'RENDOL_STATE_THANKS_2'],
+        [16007, 'RENDOL_STATE_SEARCH_2'], [16008, 'RENDOL_STATE_HOSTILE_2'], [16009, 'RENDOL_STATE_LOCATION_INVISIBLE'], [16010, 'RENDOL_STATE_WANT_TO_OPEN_THE_GATE'],
+        [16011, 'RENDOL_STATE_SCARED'], [16012, 'RENDOL_STATE_THANKS_3'], [16013, 'RENDOL_STATE_SEARCH_3'], [16014, 'RENDOL_STATE_HOSTILE_3_FRONT_GATE'],
+        [16015, 'RENDOL_STATE_HOSTILE_3_BACK_GATE'], [16016, 'RENDOL_STATE_LIFT_FRONT'], [16017, 'RENDOL_STATE_HOSTILE_4_LIFT_FRONT'], [16018, 'RENDOL_STATE_HOSTILE_STONE_PILLAR'],
+    ],
+    ostrava2: [
+        [11790, 'RENDOL_STATE_ERASE'], [1700, 'RENDOL_STATE_DEAD'], [1702, 'RENDOL_STATE_HOSTILE_4_LIFT_FRONT'], [16006, 'RENDOL_STATE_THANKS_2'], [16007, 'RENDOL_STATE_SEARCH_2'],
+        [16009, 'RENDOL_STATE_LOCATION_INVISIBLE'], [16010, 'RENDOL_STATE_WANT_TO_OPEN_THE_GATE'], [16011, 'RENDOL_STATE_SCARED'], [16012, 'RENDOL_STATE_THANKS_3'],
+        [16013, 'RENDOL_STATE_SEARCH_3'], [16014, 'RENDOL_STATE_HOSTILE_3_FRONT_GATE'], [16015, 'RENDOL_STATE_HOSTILE_3_BACK_GATE'], [16016, 'RENDOL_STATE_LIFT_FRONT'],
+        [16017, 'RENDOL_STATE_HOSTILE_4_LIFT_FRONT'],
+    ],
+    ostrava3: [
+        [11790, 'RENDOL_STATE_ERASE'], [1700, 'RENDOL_STATE_DEAD'], [1702, 'RENDOL_STATE_HOSTILE_4_LIFT_FRONT'], [16012, 'RENDOL_STATE_THANKS_3'], [16013, 'RENDOL_STATE_SEARCH_3'],
+        [16016, 'RENDOL_STATE_LIFT_FRONT'], [16017, 'RENDOL_STATE_HOSTILE_4_LIFT_FRONT'],
+    ],
+    ostravaDead: [[16004, 'RENDOL_STATE_DEAD']],
+    biorrFree: [
+        [1711, 'BIYO_STATE_HOSTILE_IN_GATE_FRONT'], [1712, 'BIYO_STATE_DEAD'], [16061, 'BIYO_STATE_THANKS'], [16062, 'BIYO_STATE_SLEEPING_IN_PRISON'], [16065, 'BIYO_STATE_TARGET_ENEMY'],
+        [16066, 'BIYO_STATE_END_OF_STRIKES_BACK'], [16067, 'BIYO_STATE_HOSTILE_IN_RAMPART'], [16068, 'BIYO_STATE_SEARCH_3'], [16069, 'BIYO_STATE_KING_OF_SWORD_KILL'],
+        [16070, 'BIYO_STATE_HOSTILE_IN_KING_ROOM'], [16071, 'BIYO_STATE_KING_ROOM_DOWN'], [16072, 'BIYO_STATE_BATTLE_FLY_DRAGON'], [16073, 'BIYO_STATE_RETURN_TO_STONE_PILLAR'],
+        [16074, 'BIYO_STATE_WAIT_M1'], [16075, 'BIYO_STATE_HOSTILE_IN_STONE_PILLAR'], [16076, 'BIYO_STATE_HOSTILE_IN_GATE_FRONT'], [16077, 'BIYO_STATE_EXIT'], [241, 'BIYO_STATE_DEAD'],
+    ],
+    biorrDead: [[16064, 'BIYO_STATE_DEAD']],
+    /* 639 is his cell's door, which his thanks wait for */
+    bligeFree: [[639, 'SYUUJIN_STATE_THANKS'], [16051, 'SYUUJIN_STATE_THANKS'], [16052, 'SYUUJIN_STATE_INTERVAL'], [16055, 'SYUUJIN_STATE_STAY']],
+    bligeDead: [[16054, 'SYUUJIN_STATE_DEAD']],
+    frekeAgreed: [[170, 'ROGARN_STATE_GO_M1']],
+    frekeDead: [[172, 'ROGARN_STATE_DEAD']],
+    urbainSafe: [[1250, 'URUBAIN_STATE_THANKS']],
+    urbainThanks: [[1157, 'URUBAIN_STATE_THANKS'], [271, 'URUBAIN_STATE_DEAD']],
+    urbainDead: [[1159, 'URUBAIN_STATE_DEAD']],
+    yuriaKilled: [[261, 'MAJO_STATE_DEAD']],
+    doranYields: [[330, 'DORAN_STATE_ALLOWED'], [16281, 'DORAN_STATE_ALLOWED']],
+    doranDead: [[16283, 'DORAN_STATE_DEAD']],
+    rydellFree: [[154, 'VIRAIDEL_STATE_SEARCH'], [16373, 'VIRAIDEL_STATE_SEARCH']],
+    rydellDead: [[156, 'VIRAIDEL_STATE_DEAD']],
+};
+const MARKS = Object.keys(STORY_MARKS).filter((id): id is StoryMark => id in STORY_MARKS);
+const STATE_FROM = 16_000;
+const THANKS_WAIT_FOR = new Map([[639, 627]]);
+const FLAGS_OF = MARKS.flatMap(id => STORY_MARKS[id].any.flatMap(({ world, flags }) => flags.map(flag => ({ mark: id, world, flag }))));
+const TELLING = FLAGS_OF.flatMap(t => (MEANS[t.mark] ?? []).filter(([flag]) => flag === t.flag).map(([, state]) => ({ ...t, state })));
+const WAYS_OPENED = FLAGS_OF.filter(t => !MEANS[t.mark]);
+
+it("DES-55: what each flag of a person's mark means is written out for the check against the scripts", () => {
+    for (const [mark, means = []] of Object.entries(MEANS)) expect(FLAGS_OF.filter(t => t.mark === mark).map(t => t.flag).sort(), mark).toEqual(means.map(([flag]) => flag).sort());
+    expect([...new Set(WAYS_OPENED.map(t => t.mark))]).toEqual(['nexus', 'archstones', 'palaceEnd', 'below', 'mainGate', 'bigGate', 'tunnelGate', 'magma', 'arrowMachine', 'mausoleum']);
+});
 
 describe.runIf(SCRIPTS)("DES-55: how far the story has got, against the disc's scripts", () => {
-    it.each(TELLING)('$mark: a script of world $world sets flag $flag, or names a person’s state by it', ({ world, flag }) => {
-        const own = DES_BLOCKS.filter(b => worldOf(b.area) === world).map(b => script(blockFile(b.area)));
-        expect(own.some(lua => sets(lua, flag) || (flag >= WORLD_FLAG_COUNT && declares(lua, flag)))).toBe(true);
+    it.each(WAYS_OPENED)('$mark: a script of world $world sets flag $flag', ({ world, flag }) => expect(ownScripts(world).some(lua => sets(lua, flag))).toBe(true));
+    it.each(TELLING)('$mark: flag $flag of world $world is $state, or is set as that comes', ({ world, flag, state }) => {
+        const lua = ownScripts(world).join('\n');
+        if (flag >= STATE_FROM) expect(stateName(lua, flag)).toBe(state);
+        else {
+            expect(sets(lua, flag)).toBe(true);
+            expect(handler(lua, THANKS_WAIT_FOR.get(flag) ?? flag)).toMatch(new RegExp(`SetNpcStateFlag\\([^)]*\\b${state}\\b`));
+        }
     });
+    it('has Ostrava hide in part 2 only after his thanks in part 1, which only his rescue brings', () => {
+        const functions = ownScripts(2).join('\n').split(/^function /m);
+        const bringing = (state: string): string[] =>
+            functions.filter(f => new RegExp(`^[^-\\n]*SetNpcStateFlag\\([^)]*rendol_flag_list\\s*,\\s*${state}\\b`, 'm').test(f)).map(f => f.split('(')[0]?.trim() ?? '');
+        expect(bringing('RENDOL_STATE_HELP_HIDING_ME')).toEqual(['OnEvent_301']);
+        const waiting = functions.filter(f => /^[^-\n]*proxy:On\w+\([^)]*"OnEvent_301"/m.test(f));
+        expect(waiting.map(f => f.split('(')[0])).toEqual(['OnEvent_4096', 'SetRendolState_03', 'SetRendolState_03Init']);
+        /* the state after his thanks is the third; the first demon's death asks for it by name */
+        expect(waiting[0]?.split('"OnEvent_301"')[0]).toMatch(/if\s+proxy:IsCompleteEvent\(\s*RENDOL_STATE_SEARCH_1\s*\) == true/);
+        expect(bringing('RENDOL_STATE_SEARCH_1')).toEqual(['OnEvent_10501_1']);
+        expect(bringing('RENDOL_STATE_THANKS_1')).toEqual(['OnEvent_260']);
+    });
+    it('has the one who gave the ring put down as dead once the player leaves him, so that state is no death', () =>
+        expect(handler(ownScripts(4).join('\n'), 163)).toMatch(/VIRAIDEL_STATE_DEAD/));
     it.each(Object.entries(NOT_IN_NEXUS))('%s: the Nexus writes flag %i both ways', (_, flag) => {
         const lua = script(blockFile(0x01000000));
         expect(sets(lua, flag)).toBe(true);

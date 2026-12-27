@@ -213,8 +213,8 @@ one, Stonefang Tunnel first because most of its miners leave the player alone, a
 chapter is held back until all five worlds are done.
 
 Side Quests (`quests.ts`) has the eight people whose state the game keeps: Ostrava, Biorr, Yuria, Sage Freke, Saint Urbain, Graverobber Blige, Lord Rydell and Old King Doran, each with what they need, what they give, their steps and where they
-wait. A row opens once the player has come near its person, or the game's own marks show their errand begun (Freke and Urbain also once their world's first demon is beaten, as in Ref), and reads failed once its person is dead.
-How far each has got is read live, in whichever world the player is (`story-marks.ts`).
+wait. A row opens once the player has come near its person, or the game's own marks show their errand begun (Freke and Urbain also once their world's first demon is beaten, as in Ref), and reads failed once its person is dead, but not once they had been helped or freed. A key alone
+opens no row: it would name somebody not met. How far each has got is read live, in whichever world the player is (`story-marks.ts`).
 
 Ref is a manual, as the game's printed one would be (`manual.ts`, its text in `manual-text.ts`):
 Backstory (the Old One and the fog), The Story So Far (the opening from the start; the palace and
@@ -327,7 +327,12 @@ What ships with a known gap, in a line or two each. [Limitations](#limitations) 
 - **Items left in storage** (with Stockpile Thomas in the Nexus) aren't shown: the grids
   read what the player carries, not what's stored.
 - **Missions (untested in play):** which step is next, the ticks and the side quests go by flags the disc's own scripts set or name (checked by `scripts.test.ts` with `DES_SCRIPTS` set). In one shared save, just past Phalanx, those read
-  as they should: the Nexus reached, the main gate raised, the archstones open, nobody freed. No run has seen a later one set, helped anyone, or been in a second game, whose flags start again as the scripts have it.
+  as they should: the Nexus reached, the main gate raised, the archstones open, Ostrava helped in part 1, nobody freed. No run has seen a later one set or helped anyone.
+  - **Someone helped, then dead:** the game keeps one state a person, and death takes the place of the one before. What the scripts keep apart from it still counts (Ostrava's thanks in part 1, anybody's death where only the helped get to). For the rest, his
+    parts 2 and 3 and Biorr's freeing, the app remembers what it saw while the save was played: started after the death, it shows Ostrava's steps for them open, and Biorr's row failed.
+  - **Yuria killed in her tower:** the app can't tell, and her row and pin stay.
+  - **A second game (never tried):** if the game clears the mark of having reached the Nexus and doesn't set it again, Next says to get through the Tutorial until any world is entered. If the Mausoleum Key is carried over, Ostrava's row reads
+    done as soon as he is met, and he has no pins.
 - **A side quest's last tick can come late:** Yuria's, and Freke's or Urbain's where the talk left no mark, waits until the player is back in the Nexus, where the game sets out who is there. Someone met but not yet helped is forgotten, their row and pin too, when the game or
   GameSlate restarts, until the player comes near again.
 - **Demons beaten (untested):** the Ref manual opens each part and person, and a demon whose fight left no flag, on the flag the
@@ -348,6 +353,7 @@ What ships with a known gap, in a line or two each. [Limitations](#limitations) 
   How to Play leaves out the directional buttons, Start and Select (no three sources named them
   alike) and online play (the PS3's servers are gone). Demons, and the list of enemies, leave out two
   whose names would give too much away.
+- **Not shown:** on a painted map, the ground whose models or textures the folder lacks: the cog names the first model or texture file missing and how many more. Whether a file is whole isn't checked before the build.
 - **Not shown:** pictures of the Crestfallen Warrior and Stockpile Thomas in Ref, and the faces of the others on the Map: the first two wear a
   player's face, which the game shapes from numbers in files the build can't reach together, and no loading screen has them. Ostrava,
   Yuria, Patches, Scirvir, Selen Vinland and Old King Doran keep a plain dot, as their screens hide their faces. The lining of the Dragon God's mouth is
@@ -744,7 +750,7 @@ What ships with a known gap, in a line or two each. [Limitations](#limitations) 
 - Unit tests: `source.test.ts` (the decoder on hand-made memory), `pack.test.ts`, and `tools/*.test.ts` (the maps and pictures, on a hand-made disc: `fixtures/fake-disc.ts`, `fixtures/fake-chr.ts`).
 
 - **Missions' flags (2026-12-27, no run made for it):** the flag logs of desb01, desb02, desb04, dslv04 and mlive01, all of the Apollo save just past Phalanx, hold the Nexus's 30 and 8030, the palace's main gate's 0, and one flag alone of each person's run of states:
-  Ostrava's 16005 (past the palace's part 1, in hiding in part 2), Biorr's 16060 (in his cell), Old King Doran's 16280 (on guard). The Nexus's flags of who isn't there are set for Freke, Yuria, Urbain, Biorr and Ostrava, as they should be in a save that has freed nobody.
+  Ostrava's 16005 (in hiding in part 2, which the scripts bring only after his thanks in part 1: whoever played that save had helped him), Biorr's 16060 (in his cell), Old King Doran's 16280 (on guard). The Nexus's flags of who isn't there are set for Freke, Yuria, Urbain, Biorr and Ostrava, as they should be in a save that has freed nobody.
   dslv04 read the same from the palace, in the Nexus's own bank. That save's next step is Stonefang Tunnel's.
 
 ### Untracked

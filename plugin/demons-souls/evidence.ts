@@ -7,6 +7,13 @@
  * would lift it. The phase and the place aren't a group: a state has to name them, so the pack
  * ships once its runs confirm them. Turn a group on by adding it to `DES_TRACKED` in the change
  * that records its evidence.
+ *
+ * `story` is the exception, shipped without that evidence (2026-12-27). Seen set, in five logs of one save, just past the
+ * palace's first demon: the Nexus reached, the archstones open, the main gate raised, and Ostrava's state after part 1. Not one was
+ * seen to change. Every other mark rests on the disc's own scripts: which flag they set, and what by their own names it means
+ * (scripts.test.ts, with DES_SCRIPTS set). The flags are read as those of `demons` and `ways` are, whose place was proved on
+ * screen, so what is unproved is a flag's meaning, not where it lies. The README's rows and Caveats say untested in play, and stay
+ * so until a run sees a gate raised or somebody freed; so does Missions' line in `support.json`.
  */
 
 export const DES_EVIDENCE_GROUPS = [

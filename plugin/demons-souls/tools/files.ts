@@ -142,6 +142,7 @@ export interface MsbPart {
     readonly scale: Vec3;
 }
 
+export const PART_PIECE = 0;
 export const PART_NAVMESH = 8;
 /** A part that is an object. The game parks what isn't there to be taken, or not yet, on a dummy, another type. */
 export const PART_OBJECT = 1;

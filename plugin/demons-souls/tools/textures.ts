@@ -1,3 +1,4 @@
+import { guard } from '@gameslate/sdk';
 import { Reader } from './files.js';
 
 /*
@@ -70,12 +71,17 @@ const packed = (r: number, g: number, b: number): number => (Math.floor(r) | (Ma
 const between = (c0: number, c1: number, mix: number): number =>
     packed(red(c0) * (1 - mix) + red(c1) * mix, green(c0) * (1 - mix) + green(c1) * mix, blue(c0) * (1 - mix) + blue(c1) * mix);
 
+/** The widest texture of any archive on the disc. */
+export const WIDEST = 4096;
+
 /**
  * A texture's colours, or a part of it alone: whole blocks are skipped, so a corner of a large one is quick. A block's
  * four colours are worked out once and its pixels only look them up: the sandbox is an interpreter, and slow at sums.
  */
 export function decode(t: Texture, left = 0, top = 0, width = t.width - left, height = t.height - top): Picture {
     const { data } = t;
+    /* before anything is set aside for it: a damaged file can say 65,535 by 65,535 */
+    guard(Math.max(t.width, t.height) <= WIDEST, () => `texture ${t.name}: ${t.width} by ${t.height}, more than any on the disc`);
     const pixels = new Uint8Array(width * height * 4);
     const whole = new Uint32Array(pixels.buffer);
     const [colours, clears] = [new Uint32Array(4), new Uint8Array(8)];

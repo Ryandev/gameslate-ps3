@@ -4,17 +4,18 @@ import { archstoneOf } from '../archstones.js';
 import { ENEMIES_ASSET } from '../enemies.js';
 import { DES_BOSSES } from '../manual.js';
 import { DES_PEOPLE_NAMES, type PersonId } from '../people.js';
-import { DES_BLOCKS, type DesBlock } from '../places.js';
+import { DES_BLOCKS, worldOf, type DesBlock } from '../places.js';
 import { demonModels, demonPictureId, enemyPictureId, DEMON_PICTURES, FACE_PICTURES, PERSON_PICTURES, personPictureId, type ScreenPicture } from '../ref-pictures.js';
 import { isTreasureFlag, takenWhen } from '../treasures.js';
 import { PERSON_PLACES, wayPinId } from '../step-places.js';
 import { FALSE_WALLS, PART_WAYS, absentWhen, openedWhen, type Spot } from '../ways.js';
 import { isCollision, readCollision, type Collision, type Side } from './collision.js';
 import { enemyNotes } from './enemies.js';
-import { PART_CHARACTER, PART_OBJECT, readFloor, readMsb, readRegions, readTreasures, type MsbPart, type Triangle, type Vec3 } from './files.js';
+import { PART_CHARACTER, PART_OBJECT, PART_PIECE, readFloor, readMsb, readRegions, readTreasures, type MsbPart, type Triangle, type Vec3 } from './files.js';
 import { aboveTheDrop } from './floors.js';
 import { demonStill, FACE_SIDE, imageOutput, modelFile, screenFile, wholeOf } from './pictures.js';
 import { screenPicture } from './screens.js';
+import { archivesOf } from './level-textures.js';
 import { levelPictures } from './painted.js';
 import { groundUnder } from './spot-ground.js';
 import { STILL_HEIGHT, STILL_WIDTH } from './still.js';
@@ -263,6 +264,23 @@ function listMaps(inputs: readonly InputFile[]): AssetList {
 }
 
 /* one asset a block, after every outline: an outline is what a player waits for */
+const placedIn = (msb: InputFile): string[] => {
+    try {
+        return readMsb(msb.read(0, msb.size)).flatMap(p => (p.type === PART_PIECE ? [p.model] : []));
+    } catch {
+        /* recovers: a file that can't be read is the map's own failure to tell, when it is built */
+        return [];
+    }
+};
+/* what a part's picture lacks: it is made without, and those pieces or what they wear are plain tint on it */
+function lackingOf(b: DesBlock, inputs: readonly InputFile[]): string[] {
+    const files = filesOf(b, inputs);
+    if (!files) return [];
+    const [models, archives] = [piecesOf(b, inputs), texturesOf(b, inputs)].map(fs => new Set(fs.map(f => f.name.toLowerCase().replace(/^.*\//, ''))));
+    const placed = new Set(placedIn(files.msb).map(model => `${model}.flver`.toLowerCase()));
+    return [...[...placed].filter(m => !models?.has(m)), ...archivesOf(worldOf(b.area)).filter(a => !archives?.has(a))];
+}
+
 function listPainted(inputs: readonly InputFile[]): AssetList {
     const found = DES_BLOCKS.filter(b => filesOf(b, inputs));
     const drawn = (b: DesBlock): boolean => piecesOf(b, inputs).length > 0 && texturesOf(b, inputs).length > 0;
@@ -272,10 +290,14 @@ function listPainted(inputs: readonly InputFile[]): AssetList {
         return !FALSE_WALLS.has(b.area) || (hkx !== undefined && isCollision(hkx));
     };
     const has = (b: DesBlock): boolean => drawn(b) && walled(b);
+    const lacking = found.filter(has).flatMap(b => {
+        const [first, ...more] = lackingOf(b, inputs);
+        return first === undefined ? [] : [`${b.name}: ${first}${more.length > 0 ? ` and ${more.length} more of its models and textures are` : ' is'} missing, so parts of its painted map are blank`];
+    });
     return {
         assets: found.filter(has).map(b => ({ id: `${PAINTED}${b.id}`, label: `Map picture: ${b.name}`, locations: [b.id] })),
         notes: found.some(has)
-            ? found.filter(b => !has(b)).map(b => `${b.name}: its ${drawn(b) ? 'collision file (.hkxfilebnd) is' : 'models (.flver) or textures (.tpf) are'} missing, so its map is only an outline`)
+            ? lacking.concat(found.filter(b => !has(b)).map(b => `${b.name}: its ${drawn(b) ? 'collision file (.hkxfilebnd) is' : 'models (.flver) or textures (.tpf) are'} missing, so its map is only an outline`))
             : found.length > 0
               ? ["no level models (.flver) and textures (.tpf) here, so the maps are only outlines"]
               : [],

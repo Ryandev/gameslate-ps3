@@ -230,6 +230,11 @@ describe('a world’s textures', () => {
         const file = inputFile('m02/m02_0000.tpf', fakeTpf([one('other', 0), { name: 'halved', width: 8, height: 8, data }]));
         return new LevelTextures([{ ...file, read: (at, length) => (reads.push(length), file.read(at, length)) }]);
     };
+    it('refuses a file that is no archive, and a size no texture on the disc has, before anything is set aside for it', () => {
+        expect(() => new LevelTextures([inputFile('m02/m02_0000.tpf', new Uint8Array(64))])).toThrow('m02/m02_0000.tpf: not a texture archive');
+        const huge = new LevelTextures([inputFile('m02/m02_0000.tpf', fakeTpf([{ name: 'huge', width: 65_532, height: 65_532, data: flat(0xffff) }]))]);
+        expect(() => huge.picture('huge', 0)).toThrow('texture huge: 65532 by 65532, more than any on the disc');
+    });
     it('reads only the size asked for', () => {
         const textures = archive(sizes);
         reads.length = 0;

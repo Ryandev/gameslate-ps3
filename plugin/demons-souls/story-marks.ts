@@ -11,12 +11,19 @@ import type { PersonId } from './people.js';
 
 const [NEXUS, PALACE, SHRINE, LATRIA, STONEFANG] = [1, 2, 3, 4, 6];
 
-interface Mark {
+interface Told {
     readonly world: number;
-    /** any of these set says so */
-    readonly any: readonly number[];
+    readonly flags: readonly number[];
 }
-const mark = (world: number, any: readonly number[]): Mark => ({ world, any });
+interface Mark {
+    /** any flag of these set says so */
+    readonly any: readonly Told[];
+    /** or all of the first set with the second clear */
+    readonly or?: { readonly world: number; readonly set: readonly number[]; readonly clear: number };
+    /** a person's state says it only until the next, their death: once read, it stands for as long as the save is played */
+    readonly stands?: true;
+}
+const mark = (world: number, flags: readonly number[]): Mark => ({ any: [{ world, flags }] });
 /* a person's state is one flag of a run of them, the others clear: the rest of the run is every state after it */
 const run = (from: number, to: number): number[] => Array.from({ length: to - from + 1 }, (_, i) => from + i);
 
@@ -36,29 +43,33 @@ export const STORY_MARKS = {
     magma: mark(STONEFANG, [20]),
     arrowMachine: mark(LATRIA, [352]),
     mausoleum: mark(PALACE, [211]),
-    /* Ostrava in each part of the palace: helped, once he is in any later state. One he takes in the Nexus says only
-     * that the first part is behind him */
-    ostrava1: mark(PALACE, [16001, 16002, ...run(16005, 16018)]),
-    ostrava2: mark(PALACE, [16006, 16007, ...run(16009, 16017)]),
-    ostrava3: mark(PALACE, [16012, 16013, 16016, 16017]),
+    /* Ostrava in each part of the palace: helped, once he is in any later state. 16005 (hiding in part 2) is no exception: the
+     * scripts bring it only after his thanks. One he takes in the Nexus says only that the first part is behind him. His thanks for the
+     * first part (10501), what becomes of him in the last (1700, 1702) and the key given (11790) are flags of their own, which his death leaves */
+    ostrava1: { ...mark(PALACE, [10501, 11790, 1700, 1702, 16001, 16002, ...run(16005, 16018)]), stands: true },
+    ostrava2: { ...mark(PALACE, [11790, 1700, 1702, 16006, 16007, ...run(16009, 16017)]), stands: true },
+    ostrava3: { ...mark(PALACE, [11790, 1700, 1702, 16012, 16013, 16016, 16017]), stands: true },
     ostravaDead: mark(PALACE, [16004]),
-    /* out of his cell, or past it */
-    biorrFree: mark(PALACE, [16061, 16062, ...run(16065, 16077)]),
+    /* out of his cell, or past it; hostile or dead in part 4 or in the Nexus, where only a free man goes */
+    biorrFree: { any: [{ world: PALACE, flags: [1711, 1712, 16061, 16062, ...run(16065, 16077)] }, { world: NEXUS, flags: [241] }], stands: true },
     biorrDead: mark(PALACE, [16064]),
     bligeFree: mark(SHRINE, [639, 16051, 16052, 16055]),
     bligeDead: mark(SHRINE, [16054]),
     frekeAgreed: mark(LATRIA, [170]),
     frekeDead: mark(LATRIA, [172]),
-    /* the phantom by him beaten, then his thanks */
+    /* the phantom by him beaten, then his thanks: he gives them unasked with the door open too, unless he was struck. Dead in the
+     * Nexus, he had got there */
     urbainSafe: mark(SHRINE, [1250]),
-    urbainThanks: mark(SHRINE, [1157]),
+    urbainThanks: { any: [{ world: SHRINE, flags: [1157] }, { world: NEXUS, flags: [271] }], or: { world: SHRINE, set: [1250, 1064], clear: 1158 }, stands: true },
     urbainDead: mark(SHRINE, [1159]),
     /* struck down in the Nexus, so freed before that */
     yuriaKilled: mark(NEXUS, [261]),
-    doranYields: mark(PALACE, [16281]),
+    /* the duel stopped, whatever the player does after */
+    doranYields: mark(PALACE, [330, 16281]),
     doranDead: mark(PALACE, [16283]),
-    rydellFree: mark(LATRIA, [16373]),
-    rydellDead: mark(LATRIA, [16372]),
+    /* the ring given. Once the player has left him, the game puts him down as dead too (16372): only 156 is a death */
+    rydellFree: mark(LATRIA, [154, 16373]),
+    rydellDead: mark(LATRIA, [156]),
 } as const satisfies Record<string, Mark>;
 export type StoryMark = keyof typeof STORY_MARKS;
 
@@ -90,12 +101,20 @@ const ERRANDS = Object.keys(BEGUN).filter((id): id is ErrandPerson => id in BEGU
 
 /** Every mark and everyone's coming to the Nexus, as the flags of one settled read say. */
 export function storyFlags(read: FlagsRead): Record<string, boolean> {
-    const holds = ({ world, any }: Mark): boolean => any.some(flag => flagSetIn(world, read, flag));
+    const holds = ({ any, or }: Mark): boolean =>
+        any.some(({ world, flags }) => flags.some(flag => flagSetIn(world, read, flag))) ||
+        (or !== undefined && or.set.every(flag => flagSetIn(or.world, read, flag)) && !flagSetIn(or.world, read, or.clear));
     const reached = holds(STORY_MARKS.nexus);
     return Object.fromEntries([
         ...MARK_IDS.map(id => [storyFlag(id), holds(STORY_MARKS[id])] as const),
         ...NEWCOMERS.map(who => [cameFlag(who), reached && !flagSetIn(NEXUS, read, NOT_IN_NEXUS[who])] as const),
     ]);
+}
+
+/** A read's marks, with those that stand once read (Mark) kept from the reads before it of the same save. */
+export function standing(before: Readonly<Record<string, boolean>> | null, now: Record<string, boolean>): Record<string, boolean> {
+    const kept = MARK_IDS.filter(id => 'stands' in STORY_MARKS[id] && before?.[storyFlag(id)] === true);
+    return { ...now, ...Object.fromEntries(kept.map(id => [storyFlag(id), true])) };
 }
 
 /** Who may be named, of the people with an errand: `told` is storyFlags', null while it isn't read. */
