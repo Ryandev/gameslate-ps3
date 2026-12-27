@@ -190,3 +190,18 @@ export function fakeScreen(name: string, at: (x: number, y: number) => number): 
         }
     return fakeTpf([{ name, width: SHEET, height: SHEET, data }]);
 }
+
+/** The sheets of the menu's pictures that the game's screen is drawn from (tools/on-screen.ts), as large as the disc's. */
+export const MENU_SHEETS = [['menu00', 512, 512], ['menu08', 1024, 512], ['menu11', 1024, 512], ['icon00', 1024, 1024], ['icon10', 1024, 1024], ['icon20', 1024, 512]] as const;
+/** The red of each, of 31. */
+export const menuRed = (sheet: string): number => 4 + MENU_SHEETS.findIndex(([name]) => name === sheet) * 4;
+/** The menu's archive, each sheet one red. */
+export const fakeMenu = (without?: string): Uint8Array =>
+    fakeTpf(
+        MENU_SHEETS.filter(([name]) => name !== without).map(([name, width, height]) => ({
+            name,
+            width,
+            height,
+            data: Array.from({ length: (width * height) / 16 }, () => flat(colour(menuRed(name), 0, 0))).flat(),
+        })),
+    );

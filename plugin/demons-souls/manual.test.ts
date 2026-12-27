@@ -245,7 +245,7 @@ describe('DES-64: Ref is the manual, page by page', () => {
     const pages = () => cat.manual?.sections ?? [];
 
     it('DES-64: has the pages in the other games’ order, each drawing its own section, and leaves no text on none', () => {
-        expect(pages().map(s => s.title)).toEqual(['Story', 'Characters', 'Controls', 'How to play', 'Rings', 'Enemies', 'Demons']);
+        expect(pages().map(s => s.title)).toEqual(['Story', 'Characters', 'Controls', 'On screen', 'How to play', 'Rings', 'Enemies', 'Demons']);
         expect(manualReachProblems(cat)).toEqual([]);
         expect(manualProblems(cat)).toEqual([]);
     });

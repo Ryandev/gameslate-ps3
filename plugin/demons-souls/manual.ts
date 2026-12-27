@@ -3,6 +3,7 @@ import { DES_BOSS_TEXT } from './demon-text.js';
 import { DES_RINGS } from './items.js';
 import { known } from './known.js';
 import { DES_BACKSTORY, DES_CONTROLS, DES_HOW_TO_PLAY, DES_STORY, type DesBoss, type DesHowTo, type DesStoryStage } from './manual-text.js';
+import { DES_CALLOUTS, DES_SCREEN_PICTURE_ID } from './on-screen-text.js';
 import { DES_PEOPLE, type DesPerson } from './people-text.js';
 import { demonPictureId, PERSON_PICTURES, personPictureId } from './ref-pictures.js';
 import { DES_RING_TEXT } from './ring-text.js';
@@ -190,13 +191,13 @@ export const DES_MANUAL: ReferenceSection[] = manualSections();
 /** The enemies' list (enemies.ts, pack.ts) by its Reference id. */
 export const ENEMIES_SECTION_ID = 'enemies';
 
-/** Ref as the game's manual, page by page, in the order of the other games' (gameslate#540). There is no page of what is on the screen: its
- * picture is drawn from the game's own files, which haven't been read for it. */
+/** Ref as the game's manual, page by page, in the order of the other games' (gameslate#540). */
 export const DES_MANUAL_PAGES: Manual = {
     sections: [
         { id: 'story', title: 'Story', kind: 'story', ref: 'backstory', soFar: DES_STORY_SECTION_ID },
         { id: 'characters', title: 'Characters', kind: 'people', ref: 'people' },
         { id: 'controls', title: 'Controls', kind: 'controls', ref: 'controls' },
+        { id: 'on_screen', title: 'On screen', kind: 'onScreen', picture: DES_SCREEN_PICTURE_ID, callouts: DES_CALLOUTS },
         /* folded cards: this kind must name a pad, and draws none when no row here has a button */
         { id: 'how_to_play', title: 'How to play', kind: 'controls', pad: 'ps', ref: 'how_to_play' },
         { id: 'rings', title: 'Rings', kind: 'items', ref: 'rings_found' },

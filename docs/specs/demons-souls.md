@@ -183,6 +183,8 @@ screen shipped as not tracked.
   player is, what is beaten, what is open").
 - **DES-63** The chat offers questions by the save: which world first once the archstones open, how to beat the demon of this part once its fight has begun and until it is won, which stat to raise once levels are sold, what to finish once every
   world is done. None names a demon or a person, and each asks for an answer that names none not met.
-- **DES-64** Ref is laid out as the other games' manuals are (core #540), a page each: Story, Characters, Controls, How to play, Rings, Enemies, Demons. A ring is listed once it is carried, with what it does; somebody to help once they are met or their
-  errand is begun; a demon's page says how to beat it, as the list of enemies does, and the soul it leaves. No page's name gives a count of what is still to find, nobody's fate is told, and what is on the game's own screen has no page yet
+- **DES-64** Ref is laid out as the other games' manuals are (core #540), a page each: Story, Characters, Controls, On screen, How to play, Rings, Enemies, Demons. A ring is listed once it is carried, with what it does; somebody to help once they are met or their
+  errand is begun; a demon's page says how to beat it, as the list of enemies does, and the soul it leaves. No page's name gives a count of what is still to find, and nobody's fate is told
   (the lead's brief, 2026-12-27: "The manual ('Ref'): Castlevania's layout and sub-tabs").
+- **DES-65** Ref's On screen page shows the game's own display, built from the disc's menu pictures with each piece where the disc's layout file puts it, and says what each bar, eye and slot tells. It names no demon, and nothing
+  of the picture is committed.

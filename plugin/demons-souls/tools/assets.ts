@@ -6,6 +6,7 @@ import { DES_BOSSES } from '../manual.js';
 import { DES_PEOPLE_NAMES, type PersonId } from '../people.js';
 import { DES_BLOCKS, worldOf, type DesBlock } from '../places.js';
 import { demonModels, demonPictureId, enemyPictureId, DEMON_PICTURES, FACE_PICTURES, PERSON_PICTURES, personPictureId, type ScreenPicture } from '../ref-pictures.js';
+import { DES_SCREEN_PICTURE_ID } from '../on-screen-text.js';
 import { isTreasureFlag, takenWhen } from '../treasures.js';
 import { PERSON_PLACES, wayPinId } from '../step-places.js';
 import { FALSE_WALLS, PART_WAYS, absentWhen, openedWhen, type Spot } from '../ways.js';
@@ -15,6 +16,7 @@ import { PART_CHARACTER, PART_OBJECT, PART_PIECE, readFloor, readMsb, readRegion
 import { aboveTheDrop } from './floors.js';
 import { demonStill, FACE_SIDE, imageOutput, modelFile, screenFile, wholeOf } from './pictures.js';
 import { screenPicture } from './screens.js';
+import { SCREEN_FILE, screenDrawn } from './on-screen.js';
 import { archivesOf } from './level-textures.js';
 import { levelPictures } from './painted.js';
 import { groundUnder } from './spot-ground.js';
@@ -210,6 +212,12 @@ export const PICTURE_ASSETS: readonly PictureAsset[] = [
         label: 'Map: faces for the people met',
         files: screensOf(FACES.map(f => f.picture)),
         build: read => FACES.map(({ slug, picture }) => imageOutput(slug, 'actor', screenPicture(picture, read(screenFile(picture.screen)), FACE_SIDE, FACE_SIDE))),
+    },
+    {
+        id: 'pictures.screen',
+        label: 'Ref picture: the game’s screen',
+        files: [SCREEN_FILE],
+        build: read => [imageOutput(DES_SCREEN_PICTURE_ID, 'icon', screenDrawn(read(SCREEN_FILE)))],
     },
 ];
 

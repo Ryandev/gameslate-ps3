@@ -6,9 +6,9 @@
 |---|---|---|---|---|---|---|---|
 | [Demon's Souls](README.md) | `BLES00932.01.00` (shared saves) | 2D surfaces · multi-floor | pan/zoom, 2D rotate | player (heading+room), enemies (dots), NPCs (tokens) | exits, items, objectives, POIs, auto-hide, notes | items (partial)+gear+game icons; missions (main+side) | ref (8), chips |
 
-**3 stars: 60%**
+**3 stars: 61%**
 
-Map 14 of 28, Items 4 of 9, Missions 3 of 8, Manual 6 of 14, Chat 2 of 3
+Map 14 of 28, Items 4 of 9, Missions 3 of 8, Manual 7 of 14, Chat 2 of 3
 
 Not in this game: 3D tilt (The maps are flat pictures from above, with a level for each floor); Floor names as in the game (The game gives its floors no names); Whole map (The game's worlds are apart, with no map that joins them); Rivals and other players (The game's online play, with other players in your world, has closed)
 
@@ -222,7 +222,7 @@ Ref is a manual, as the game's printed one would be, a page to a tab as in the o
 Story, which is the backstory (the Old One and the fog) and the story so far (the opening from the start; the palace and
 each other world once its first demon is beaten), Characters (the Nexus's first residents from
 the start; Blacksmith Ed, Sage Freke and Saint Urbain once their world's part opens, the last two also once met; the six people with a
-Side Quest alone once they are met or it is begun), Controls (those of the PS3 pad three sources agree on), How to play (stamina, load, the eight stats, poison and plague, souls and bloodstains, body and soul form, the Nexus,
+Side Quest alone once they are met or it is begun), Controls (those of the PS3 pad three sources agree on), On screen (what each bar, eye and slot of the game's display tells, over a picture put together from the disc's own pieces), How to play (stamina, load, the eight stats, poison and plague, souls and bloodstains, body and soul form, the Nexus,
 World and Character Tendency), Rings (what each ring you carry does), Enemies and Demons (each once its fight has begun, with how to beat it and the soul it leaves). Each demon beaten is read live from
 the flag its death sets (untested past Phalanx: Caveats); the text is written for the PS3
 original, not the 2020 remake. People are told without their fates, and no part tells the ending.
@@ -262,7 +262,7 @@ fifteen once its fight has begun, as in Demons, and from then on the Map calls i
 | Enemies near, where they stand and face, the health each has left, a boss by its name once its fight has begun | the Map, a dot each ("Enemies" in its options); the AI, how to call them only | read live |
 | The enemies: health, souls, where each is met, how to beat a demon | Ref, Enemies, with chips for the bosses and for each part reached, once built from the disc (cog) | from the disc's own tables; met, and a demon's fight begun, read live (untested but for Phalanx's: Caveats) |
 | Maps of the twenty parts, with levels | Map, once built from the disc (cog) | checked against the screen in nine of them; the rest untested there (Caveats) |
-| The manual: Story, Characters, Controls, How to play, Rings, Demons | Ref | written; past the opening, each part, and the people met in it open on a demon beaten (untested past Phalanx), a demon on its fight begun (untested but for Phalanx's: Caveats), a ring on being carried, read live |
+| The manual: Story, Characters, Controls, On screen, How to play, Rings, Demons | Ref | written; past the opening, each part, and the people met in it open on a demon beaten (untested past Phalanx), a demon on its fight begun (untested but for Phalanx's: Caveats), a ring on being carried, read live |
 
 ## Caveats
 
@@ -353,7 +353,7 @@ What ships with a known gap, in a line or two each. [Limitations](#limitations) 
   tab); spells; what's in storage; the character's own tendency.
   Side Quests leaves out everyone whose errand leaves nothing the pack can read, or has none: Patches, Mephistopheles' killings, Yurt, Satsuki, Scirvir, Selen and Garl Vinland, Executioner Miralda, and the merchants, who can die but only
   sell. Rydell's row can't tell whether the world's tendency lets the player at his key.
-  Ref has no page of what the game's own screen shows: its picture would be drawn from the disc's menu files, which haven't been read for it. Its Rings page tells of rings alone, and only those carried, not those in storage.
+  The On screen page's picture has no letters or numbers (they are in other files) and no game behind it. The Rings page tells of rings alone, and only those carried, not those in storage.
   Controls leaves out the directional buttons, Start and Select (no three sources named them
   alike); How to play leaves out online play (the PS3's servers are gone). Demons, and the list of enemies, leave out two
   whose names would give too much away.
@@ -363,7 +363,7 @@ What ships with a known gap, in a line or two each. [Limitations](#limitations) 
   Yuria, Patches, Scirvir, Selen Vinland and Old King Doran keep a plain dot, as their screens hide their faces. The lining of the Dragon God's mouth is
   missing from its picture (its texture is in another archive).
 - **Not shown:** pictures of the enemies that aren't demons; how to beat the Vanguard (too few sources tell); the Old Monk's health, which is that of whoever is called to fight.
-- **Not shown:** Ref's pictures and its enemies until they're built, by their own three builds in the cog: "chr folder" for the demons, "menu folder" for the people, "param folder" for the enemies' numbers. Build the maps
+- **Not shown:** Ref's pictures and its enemies until they're built, by their own three builds in the cog: "chr folder" for the demons, "menu folder" for the people and the game's screen, "param folder" for the enemies' numbers. Build the maps
   first: the game's start builds them only while nothing of this game's is built, and it makes no pictures. Every folder's button
   reads "Rebuild maps" once anything is built: the map folder's drops the rest, so build the three again after it; the other three drop nothing.
 - **Can be wrong:** a demon beaten past Phalanx: its flag is the one the game's scripts set at its

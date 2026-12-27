@@ -3,15 +3,17 @@ import path from 'node:path';
 import { actorLabelToSlug, isValidAssetOutput, type AssetOutput, type InputFile } from '@gameslate/sdk';
 import { describe, expect, it } from 'vitest';
 import { PART_DEMON } from '../archstones.js';
-import { board, colour, fakeChr, fakeFlver, fakeScreen, fakeTpf, flat, type FakeBone, type FakeSurface } from '../fixtures/fake-chr.js';
+import { board, colour, fakeChr, fakeFlver, fakeMenu, fakeScreen, fakeTpf, flat, type FakeBone, type FakeSurface } from '../fixtures/fake-chr.js';
 import { fakeBlock, fakeBnd, inputFile, slab } from '../fixtures/fake-disc.js';
 import { DES_BOSSES, DES_MANUAL } from '../manual.js';
+import { DES_SCREEN, DES_SCREEN_PICTURE_ID } from '../on-screen-text.js';
 import { DES_PEOPLE_NAMES } from '../people.js';
 import { DEMON_PICTURES, demonModels, enemyPictureId, FACE_PICTURES, PERSON_PICTURES } from '../ref-pictures.js';
 import manifest from '../../manifest.json' with { type: 'json' };
 import { blockFile, desExtractor, ENEMY_FILES, PICTURE_ASSETS } from './assets.js';
 import { listBnd, readMsb } from './files.js';
 import { readModel } from './flver.js';
+import { SCREEN_FILE } from './on-screen.js';
 import { demonStill, FACE_SIDE, figuresOf, modelFile, screenFile } from './pictures.js';
 import { joints, moveSurface, posed } from './pose.js';
 import { screenPart, shrunk } from './screens.js';
@@ -217,7 +219,7 @@ const chrFiles = () =>
         const bones = ['root', ...new Set(bonesOf(m))].map(name => ({ name }));
         return inputFile(modelFile(m), fakeChr(fakeFlver(bones, [board('skin')]), [{ name: 'skin', width: 4, height: 4, data: flat(dyed(i)) }]));
     });
-const menuFiles = () => screens.map((s, i) => inputFile(screenFile(s), fakeScreen(s, x => colour(...own(i), x < 700 ? 9 : 27))));
+const menuFiles = () => [...screens.map((s, i) => inputFile(screenFile(s), fakeScreen(s, x => colour(...own(i), x < 700 ? 9 : 27)))), inputFile(SCREEN_FILE, fakeMenu())];
 /* the ratios of red and green to blue, as a colour of `own` has them */
 const ratios = ([r = 0, g = 0, b = 1]: readonly number[]) => [r / b, g / b];
 const isOwn = (i: number, p: readonly number[], blue: number): boolean => {
@@ -268,8 +270,8 @@ describe('DES-30, DES-31: what the build makes', () => {
         () => {
             const inputs = menuFiles();
             const { assets, notes } = desExtractor().listAssets(inputs, 'folder');
-            expect([assets.map(a => a.id), notes]).toEqual([['pictures.characters', 'pictures.faces'], []]);
-            const [people = [], faces = []] = assets.map(a => desExtractor().buildAsset(a.id, inputs).map(image));
+            expect([assets.map(a => a.id), notes]).toEqual([['pictures.characters', 'pictures.faces', 'pictures.screen'], []]);
+            const [people = [], faces = [], screen = []] = assets.map(a => desExtractor().buildAsset(a.id, inputs).map(image));
             expect(people.map(o => o.id).sort()).toEqual(section('people').flatMap(e => e.icon ?? []).sort());
             /* under the name the Map gives a dot, as the app looks its picture up */
             expect(faces.map(o => o.id).sort()).toEqual(Object.entries(DES_PEOPLE_NAMES).flatMap(([id, name]) => (id in FACE_PICTURES ? [actorLabelToSlug(name)] : [])).sort());
@@ -279,6 +281,7 @@ describe('DES-30, DES-31: what the build makes', () => {
             };
             Object.values(PERSON_PICTURES).forEach((p, i) => check(image(people[i]), p));
             Object.values(FACE_PICTURES).forEach((p, i) => check(image(faces[i]), p));
+            expect(screen.map(o => [o.id, o.purpose, o.width, o.height])).toEqual([[DES_SCREEN_PICTURE_ID, 'icon', DES_SCREEN.width, DES_SCREEN.height]]);
             for (const o of people) expect([o.purpose, o.width, o.height], o.id).toEqual(['icon', STILL_WIDTH, STILL_HEIGHT]);
             for (const o of faces) expect([o.purpose, o.width, o.height], o.id).toEqual(['actor', FACE_SIDE, FACE_SIDE]);
         },
@@ -294,7 +297,7 @@ describe('DES-30, DES-31: what the build makes', () => {
     });
     it('lists the maps before the pictures: a map is what a player waits for', () => {
         const ids = desExtractor().listAssets([...menuFiles(), ...fakeBlock('m01_00_00_00', [slab(0, 0, 1, 1, 0)])], 'files').assets.map(a => a.id);
-        expect(ids).toEqual(['map.the-nexus', 'pictures.characters', 'pictures.faces']);
+        expect(ids).toEqual(['map.the-nexus', 'pictures.characters', 'pictures.faces', 'pictures.screen']);
     });
     it('finds every file in the folders the manifest names, and asks for no other', () => {
         const [maps, ...folders] = manifest.games[0]?.inputs ?? [];
@@ -354,9 +357,10 @@ describe.skipIf(!DES_CHR || !DES_MENU)('DES-30, DES-31: the disc’s pictures (D
     it(
         'all build, each output one the core takes and mostly drawn on',
         () => {
-            const inputs = [...onDisc(DES_CHR ?? '', models.map(modelFile)), ...onDisc(DES_MENU ?? '', screens.map(screenFile))];
+            const inputs = [...onDisc(DES_CHR ?? '', models.map(modelFile)), ...onDisc(DES_MENU ?? '', [...screens.map(screenFile), SCREEN_FILE])];
             const outputs = PICTURE_ASSETS.flatMap(a => desExtractor().buildAsset(a.id, inputs)).map(image);
-            expect(outputs).toHaveLength(drawnEntries().length + Object.keys(FACE_PICTURES).length);
+            /* each demon's twice, for its Ref page and the list of enemies, and the game's screen */
+            expect(outputs).toHaveLength(drawnEntries().length + DES_BOSSES.length + Object.keys(FACE_PICTURES).length + 1);
             for (const o of outputs) expect(o.pixels.filter((v, i) => i % 4 === 3 && v === 255).length / (o.width * o.height), o.id).toBeGreaterThan(0.2);
         },
         DRAW_ALL_MS,

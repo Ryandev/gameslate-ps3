@@ -116,7 +116,7 @@
           ]
         },
         {
-          "label": "Demon's Souls' menu folder (the same disc): pictures of the people, for Ref and the Map",
+          "label": "Demon's Souls' menu folder (the same disc): pictures of the people and the game's screen, for Ref",
           "folders": [
             "~/.local/share/chimera/content/ps3/Demon's Souls/PS3_GAME/USRDIR/menu",
             "~/Emulation/roms/ps3/Demon's Souls/PS3_GAME/USRDIR/menu",
@@ -142,7 +142,8 @@
             "13.tpf",
             "14.tpf",
             "15.tpf",
-            "16.tpf"
+            "16.tpf",
+            "menu.tpf"
           ]
         },
         {

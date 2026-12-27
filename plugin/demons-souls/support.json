@@ -231,7 +231,8 @@
       "seen": "Seen in the app on game states made for it."
     },
     "ref.onScreen": {
-      "state": "no"
+      "state": "yes",
+      "seen": "Built from the disc's own pictures and layout, and seen in the app."
     },
     "ref.howToPlay": {
       "state": "yes",
