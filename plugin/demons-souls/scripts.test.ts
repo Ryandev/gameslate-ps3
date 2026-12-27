@@ -10,6 +10,7 @@ import { FIGHT_BEGUN } from './fights.js';
 import { loadPart } from './fixtures/lua-init.js';
 import { DES_BLOCKS, worldOf } from './places.js';
 import { WORLD_VISITED } from './reach.js';
+import { NOT_IN_NEXUS, STORY_MARKS } from './story-marks.js';
 import { blockFile } from './tools/assets.js';
 import { FALSE_WALLS, PART_WAYS, type Opened, type Way } from './ways.js';
 
@@ -84,6 +85,24 @@ describe.runIf(SCRIPTS)("DES-46: the worlds been to against the disc's scripts",
             const own = WORLD_VISITED.get(worldOf(area));
             expect([...WORLD_VISITED.values()].filter(f => loaded.has(f)), blockFile(area)).toEqual(own === undefined ? [] : [own]);
         }
+    });
+});
+
+/* a person's state is one flag of a run, set through a function told its number: the script names each by its number, in a
+ * constant or in the heading of the function that brings it */
+const declares = (lua: string, flag: number): boolean => new RegExp(`^[A-Z_0-9]+_STATE_[A-Z_0-9]+\\s*=\\s*${flag}\\s*;|^\\s*--.*\\u72b6\\u614b\\D*${flag}\\s*$`, 'm').test(lua);
+const sets = (lua: string, flag: number): boolean => new RegExp(`^[^-\\n]*SetEventFlag\\(\\s*${flag}\\s*,\\s*(1|true)\\s*\\)`, 'm').test(lua);
+const TELLING = Object.entries(STORY_MARKS).flatMap(([mark, { world, any }]) => any.map(flag => ({ mark, world, flag })));
+
+describe.runIf(SCRIPTS)("DES-55: how far the story has got, against the disc's scripts", () => {
+    it.each(TELLING)('$mark: a script of world $world sets flag $flag, or names a person’s state by it', ({ world, flag }) => {
+        const own = DES_BLOCKS.filter(b => worldOf(b.area) === world).map(b => script(blockFile(b.area)));
+        expect(own.some(lua => sets(lua, flag) || (flag >= WORLD_FLAG_COUNT && declares(lua, flag)))).toBe(true);
+    });
+    it.each(Object.entries(NOT_IN_NEXUS))('%s: the Nexus writes flag %i both ways', (_, flag) => {
+        const lua = script(blockFile(0x01000000));
+        expect(sets(lua, flag)).toBe(true);
+        expect(lua).toMatch(new RegExp(`^[^-\\n]*SetEventFlag\\(\\s*${flag}\\s*,\\s*(0|false)\\s*\\)`, 'm'));
     });
 });
 

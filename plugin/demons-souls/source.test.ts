@@ -436,6 +436,8 @@ describe('counters', () => {
         ways: [],
         /* no counters: characters.test.ts holds what it leaves out */
         characters: [],
+        /* no counters: story-marks.test.ts holds what it leaves out */
+        story: [],
     };
     it.each(DES_EVIDENCE_GROUPS)('DES-03: leaves out exactly what group %s reads while it is off', group => {
         const f: FakeDes = {
@@ -454,9 +456,9 @@ describe('counters', () => {
     it('DES-03: has no counters at all with every group off', () =>
         expect(decode({}, new Set()).counters).toBeUndefined());
 
-    it('ships souls, the pools, the stats, what is carried and worn, the demons beaten, the position, the scenes, the treasures taken, the people and enemies and the worlds’ tendencies, the groups the README records evidence for', () => {
+    it('ships souls, the pools, the stats, what is carried and worn, the demons beaten, the position, the scenes, the treasures taken, the people and enemies, the worlds’ tendencies and how far the story has got, the groups the README records evidence for', () => {
         expect([...DES_TRACKED].sort()).toEqual([
-            'characters', 'demons', 'equipment', 'gear', 'hp', 'inventory', 'mp', 'position', 'scenes', 'souls', 'stamina', 'stats', 'treasures', 'ways', 'world-tendency', 'worn',
+            'characters', 'demons', 'equipment', 'gear', 'hp', 'inventory', 'mp', 'position', 'scenes', 'souls', 'stamina', 'stats', 'story', 'treasures', 'ways', 'world-tendency', 'worn',
         ]);
         const state = desState(
             readDesRaw(

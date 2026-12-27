@@ -127,7 +127,7 @@
     },
     "map.people": {
       "state": "partial",
-      "note": "Everyone you have met is marked while you are in their area. Five were seen on shared saves."
+      "note": "Those you've met, while you are in their area, and those waiting for help. Five were seen on shared saves."
     },
     "map.rivals": {
       "state": "na"
@@ -152,7 +152,8 @@
       "note": "Treasures, doors and levers clear while you are in their world. Two treasures were checked on shared saves."
     },
     "map.nextMarked": {
-      "state": "no"
+      "state": "yes",
+      "seen": "Seen in the app on game states made for it. Not yet seen in play."
     },
     "map.routes": {
       "state": "no"
@@ -190,25 +191,30 @@
       "state": "no"
     },
     "missions.main": {
-      "state": "no"
+      "state": "yes",
+      "seen": "Every world and its parts, ticked by the game's own marks. Seen in the app on game states made for it. Not yet seen in play."
     },
     "missions.walkthrough": {
-      "state": "no"
+      "state": "yes",
+      "seen": "Written from guides that agree, and seen in the app."
     },
     "missions.side": {
-      "state": "no"
+      "state": "partial",
+      "note": "The eight people to help whose state the game keeps. Not yet seen in play."
     },
     "missions.optionalBosses": {
       "state": "no"
     },
     "missions.requirements": {
-      "state": "no"
+      "state": "partial",
+      "note": "The keys each errand needs, ticked once held, and what opens the next part."
     },
     "missions.collectibles": {
       "state": "no"
     },
     "missions.showOnMap": {
-      "state": "no"
+      "state": "yes",
+      "seen": "Every step and errand has its place on a map built from the disc. Not yet seen in play."
     },
     "missions.timeline": {
       "state": "no"

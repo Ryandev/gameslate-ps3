@@ -211,7 +211,7 @@ export function readCollisionParts(bytes: Uint8Array): Array<MsbPart & { readonl
     });
 }
 
-const PART_CHARACTER = 2;
+export const PART_CHARACTER = 2;
 const CHARACTER_ROW = { data: 0x5c, row: 0xc } as const;
 
 /** The character table's row of each character an MSB places. */

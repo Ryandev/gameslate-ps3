@@ -25,6 +25,9 @@ const visitedFlag = (world: number): string => `visited-${world}`;
 export const visitedFlags = (flags: Bytes): Record<string, boolean> =>
     Object.fromEntries([...WORLD_VISITED].map(([world, flag]) => [visitedFlag(world), eventFlagSet(flags, flag)]));
 
+/** Been to any world: past the Tutorial, whatever became of the Nexus's own flags. */
+export const visitedAny: Condition = { any: [...WORLD_VISITED.keys()].map(world => ({ flag: visitedFlag(world) })) };
+
 const ONE_PART = 0x10000;
 
 /* the Tutorial's first part, where a game starts */
@@ -35,6 +38,6 @@ const START = 0x08000000;
 export function reachedWhen(area: number): Condition | undefined {
     const before = PART_DEMON.get(area - ONE_PART);
     if (before !== undefined) return { flag: beatenFlag(before) };
-    if (worldOf(area) === worldOf(START) && area !== START) return { any: [{ at: areaToPlace(area).id }, ...[...WORLD_VISITED.keys()].map(w => ({ flag: visitedFlag(w) }))] };
+    if (worldOf(area) === worldOf(START) && area !== START) return { any: [{ at: areaToPlace(area).id }, visitedAny] };
     return WORLD_VISITED.has(worldOf(area)) ? { flag: visitedFlag(worldOf(area)) } : undefined;
 }

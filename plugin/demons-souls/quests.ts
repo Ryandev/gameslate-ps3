@@ -1,0 +1,151 @@
+import type { Catalogue, Condition } from '@gameslate/sdk';
+import { known } from './known.js';
+import { PERSON_TOLD } from './manual.js';
+import { locationOf, nameOf, PLACES, type PersonPlace } from './step-places.js';
+import { cameToNexus, story } from './story-marks.js';
+
+/*
+ * Side Quests: the people to be freed or helped, and the old king's sword. A row opens once its person may be named, and
+ * ticks by the state the game keeps of them, or a key that stays in the inventory for the whole game. Someone whose errand leaves
+ * nothing that a read can tell has no row (README, Limitations). What to do was agreed on by two written guides each; the words
+ * are ours.
+ */
+
+type Mission = Catalogue['missions'][number];
+type Quest = Omit<Mission, 'group' | 'section'>;
+type Pins = NonNullable<Mission['pins']>;
+
+export const PEOPLE_SECTION = 'People to help';
+
+const any = (...of: Condition[]): Condition => ({ any: of });
+const has = (item: string): Condition => ({ has: item });
+const to = ({ area, pinId }: PersonPlace, when?: Condition): Pins[number] => ({ pinId, locationId: locationOf(area), ...(when ? { when } : {}) });
+const not = (of: Condition): Condition => ({ not: of });
+
+const FREKE_FREE = any(story('frekeAgreed'), cameToNexus('freke'));
+const YURIA_FREE = any(cameToNexus('yuria'), story('yuriaKilled'));
+const URBAIN_FREE = any(story('urbainThanks'), cameToNexus('urbain'));
+const KING_DONE = any(story('doranYields'), story('doranDead'));
+
+const QUESTS: readonly Quest[] = [
+    {
+        id: 'quest_ostrava',
+        title: nameOf(PLACES.ostrava1),
+        where: 'Boletarian Palace: once in each of its four parts',
+        reward: 'A gift each time, and the Mausoleum Key at the end',
+        detail: 'Help him in one part, and he goes on to the next. If he is killed, take the key from where he fell before you leave: it doesn’t come back.',
+        done: has('mausoleum-key'),
+        failed: story('ostravaDead'),
+        revealWhen: known('ostrava'),
+        steps: [
+            { id: 'one', label: 'Part 1: kill the soldiers in the yard under him, past the first fog', done: any(story('ostrava1'), has('mausoleum-key')) },
+            { id: 'two', label: 'Part 2: clear the end of the lower passage, where he is cornered', done: any(story('ostrava2'), has('mausoleum-key')) },
+            { id: 'three', label: 'Part 3: raise the big gate, and kill the two red-eyed knights he is fighting', done: any(story('ostrava3'), has('mausoleum-key')) },
+            { id: 'four', label: 'Part 4: talk to him at the foot of the stairs, once the blue dragon is gone', done: has('mausoleum-key') },
+        ],
+        pins: [
+            to(PLACES.ostrava1, not(story('ostrava1'))),
+            to(PLACES.ostrava2, not(story('ostrava2'))),
+            to(PLACES.ostrava3, not(story('ostrava3'))),
+            to(PLACES.ostrava4),
+        ],
+    },
+    {
+        id: 'quest_biorr',
+        title: nameOf(PLACES.biorr),
+        where: 'The prison in Boletarian Palace, part 2, by its last fog',
+        needsText: 'The Iron Ring of Keys, dropped by a Fat Official in part 3',
+        reward: 'He fights beside you in parts 3 and 4',
+        done: story('biorrFree'),
+        failed: story('biorrDead'),
+        revealWhen: known('biorr'),
+        steps: [
+            { id: 'keys', label: 'Part 3: shoot the Fat Official across the gap, then fetch the ring of keys he drops', done: any(has('iron-ring-of-keys'), story('biorrFree')) },
+            { id: 'cell', label: 'Part 2: open the prison, then his cell', done: story('biorrFree') },
+        ],
+        pins: [to(PLACES.biorr)],
+    },
+    {
+        id: 'quest_yuria',
+        title: nameOf(PLACES.yuria),
+        where: 'The top of the tower in Boletarian Palace, part 3',
+        needsText: 'The Bloody Iron Key, from the Fat Official in the prison of part 2, and an Official’s Cap, from the one by the big gate of part 3',
+        reward: 'The strongest spells to learn, in the Nexus; some cost a demon’s soul',
+        detail: 'The game shows her free once you are back in the Nexus, so the last tick waits until then.',
+        done: YURIA_FREE,
+        revealWhen: known('yuria'),
+        steps: [
+            { id: 'key', label: 'Get the Bloody Iron Key', done: any(has('bloody-iron-key'), YURIA_FREE) },
+            { id: 'tower', label: 'Open the door by the fountain. Wear the cap, and the official lets the stairs down; kill him, take it off, and talk to her', done: YURIA_FREE },
+        ],
+        pins: [to(PLACES.yuria)],
+    },
+    {
+        id: 'quest_freke',
+        title: nameOf(PLACES.freke),
+        where: 'A cell on the third floor, east side, in the Tower of Latria, part 1',
+        needsText: 'The Prison of Hope, Special Key: it hangs at the top of the spiral stairs behind the arrow machine',
+        reward: 'Spells to learn in the Nexus; some cost a demon’s soul',
+        done: FREKE_FREE,
+        failed: story('frekeDead'),
+        revealWhen: PERSON_TOLD.freke,
+        steps: [
+            { id: 'key', label: 'Get the Special Key', done: any(has('prison-of-hope-special-key'), FREKE_FREE) },
+            { id: 'cell', label: 'Open his cell and talk to him', done: FREKE_FREE },
+        ],
+        pins: [to(PLACES.freke)],
+    },
+    {
+        id: 'quest_urbain',
+        title: nameOf(PLACES.urbain),
+        where: 'The pit in the Shrine of Storms, part 2, behind the first reaper’s hall',
+        needsText: 'Something to heal with: a black phantom waits down there',
+        reward: 'Miracles to learn in the Nexus; some cost a demon’s soul',
+        done: URBAIN_FREE,
+        failed: story('urbainDead'),
+        revealWhen: PERSON_TOLD.urbain,
+        steps: [
+            { id: 'phantom', label: 'Go down the hole at the end of the trail of lights, and beat the phantom', done: any(story('urbainSafe'), URBAIN_FREE) },
+            { id: 'door', label: 'Step on the plate that opens the door, and talk to him again', done: URBAIN_FREE },
+        ],
+        pins: [to(PLACES.urbain)],
+    },
+    {
+        id: 'quest_blige',
+        title: nameOf(PLACES.blige),
+        where: 'A cell under the fort in the Shrine of Storms, part 1',
+        needsText: 'The Copper Key, on the right as you come up to the fort',
+        reward: 'He sells to you, there and at the start of part 2',
+        done: story('bligeFree'),
+        failed: story('bligeDead'),
+        revealWhen: known('blige'),
+        pins: [to(PLACES.blige)],
+    },
+    {
+        id: 'quest_rydell',
+        title: nameOf(PLACES.rydell),
+        where: 'A cell on the second floor, west side, in the Tower of Latria, part 1',
+        needsText: 'The Prison of Hope, 2F W. Cell Key: it is up the first chain’s tower in part 2, and only a Pure White World Tendency puts a plank across to it',
+        reward: 'A ring',
+        done: story('rydellFree'),
+        failed: story('rydellDead'),
+        revealWhen: known('rydell'),
+        pins: [to(PLACES.rydell)],
+    },
+    {
+        id: 'quest_doran',
+        title: nameOf(PLACES.doran),
+        where: 'The mausoleum on the wall in Boletarian Palace, part 1, past a red-eyed knight',
+        needsText: 'The Mausoleum Key, from the knight who needs help in each of the palace’s four parts',
+        reward: 'The Demonbrandt, a sword; his armour too if you kill him',
+        done: KING_DONE,
+        revealWhen: known('doran'),
+        steps: [
+            { id: 'door', label: 'Open the mausoleum', done: any(story('mausoleum'), KING_DONE) },
+            { id: 'duel', label: 'Hurt him enough, and he lets you take the sword', done: KING_DONE },
+        ],
+        pins: [to(PLACES.doran)],
+    },
+];
+
+export const missions: Mission[] = QUESTS.map(q => ({ ...q, group: 'side', section: PEOPLE_SECTION }));

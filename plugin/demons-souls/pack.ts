@@ -5,6 +5,8 @@ import { DES_AMMO, DES_ARMOUR, DES_CONSUMABLES, DES_MATERIALS, DES_WEAPONS, type
 import { DES_KEYS, DES_RINGS, type DesItem } from './items.js';
 import { DES_MANUAL } from './manual.js';
 import { PIN_CATEGORIES } from './pin-categories.js';
+import { missions } from './quests.js';
+import { walkthrough } from './walkthrough.js';
 import { DES_PLACES } from './places.js';
 import {
     DES_GAME_ID,
@@ -109,7 +111,8 @@ const catalogue: Catalogue = {
         { kind: 'slotGrid', id: 'armour', title: 'Armour', columns: 4, slots: carriedSlots(ARMOUR) },
         { kind: 'slotGrid', id: 'rings', title: 'Rings', columns: 4, slots: carriedSlots(ids(DES_RINGS)) },
     ],
-    missions: [],
+    walkthrough,
+    missions,
     collectibles: [],
     /* the manual: backstory, the story so far, characters, how to play and the demons (manual.ts) */
     reference: DES_MANUAL,
@@ -132,6 +135,7 @@ const catalogue: Catalogue = {
         { id: PIN_CATEGORIES.fog, label: 'Fog Gates', shownByDefault: true, icon: 'powerup' },
         { id: PIN_CATEGORIES.levers, label: 'Levers', shownByDefault: true, icon: 'switch', doneWord: 'Activated' },
         { id: PIN_CATEGORIES.climbs, label: 'Lifts & Ladders', shownByDefault: true, icon: 'ammo' },
+        { id: PIN_CATEGORIES.people, label: 'People', shownByDefault: true, icon: 'npc' },
     ],
 };
 

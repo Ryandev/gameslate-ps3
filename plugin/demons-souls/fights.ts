@@ -53,11 +53,12 @@ export interface FlagsRead {
     readonly worldFlags: Bytes;
 }
 
-function setIn(world: number, { area, eventFlags, worldFlags }: FlagsRead, flag: number): boolean {
+/** Whether a flag is set as `world` numbers it: its own from its bank while the player is elsewhere. */
+export function flagSetIn(world: number, { area, eventFlags, worldFlags }: FlagsRead, flag: number): boolean {
     if (flag >= WORLD_FLAG_COUNT || world === worldOf(area)) return eventFlagSet(eventFlags, flag);
     return eventFlagSet(worldFlags, (world - 1) * WORLD_FLAGS_STRIDE * 8 + flag);
 }
 
 /** The demons whose fight the flags say has begun, whichever world the player is in now. */
 export const fightsBegun = (read: FlagsRead): DesBoss[] =>
-    [...PART_DEMON].filter(([part, boss]) => FIGHT_BEGUN[boss].flags.some(flag => setIn(worldOf(part), read, flag))).map(([, boss]) => boss);
+    [...PART_DEMON].filter(([part, boss]) => FIGHT_BEGUN[boss].flags.some(flag => flagSetIn(worldOf(part), read, flag))).map(([, boss]) => boss);

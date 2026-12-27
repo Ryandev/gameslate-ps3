@@ -9,6 +9,7 @@ import {
     type DesPerson,
     type DesStoryStage,
 } from './manual-text.js';
+import { known } from './known.js';
 import { demonPictureId, PERSON_PICTURES, personPictureId } from './ref-pictures.js';
 
 /*
@@ -71,6 +72,13 @@ export const DES_STORY_REACH: Readonly<Record<DesStoryStage, Condition | undefin
 
 const reachOf = (stage: DesStoryStage): Condition | undefined => DES_STORY_REACH[stage];
 
+/** These two have an errand too: told of as their world is, or once met, in Ref and in Missions alike. */
+export const PERSON_TOLD = {
+    freke: { any: [known('freke'), beaten('fools-idol')] },
+    urbain: { any: [known('urbain'), beaten('adjudicator')] },
+} as const satisfies Partial<Record<DesPerson['id'], Condition>>;
+const isTold = (id: string): id is keyof typeof PERSON_TOLD => id in PERSON_TOLD;
+
 const withReveal = (c: Condition | undefined) => (c ? { revealWhen: c } : {});
 
 export const DES_STORY_SECTION_ID = 'story_so_far';
@@ -86,7 +94,7 @@ function personEntry(p: DesPerson): ReferenceEntry {
         where: p.where,
         ...(p.notes ? { notes: [...p.notes] } : {}),
         ...(PERSON_PICTURES[p.id] ? { icon: personPictureId(p.id) } : {}),
-        ...withReveal(reachOf(p.metIn)),
+        ...withReveal(isTold(p.id) ? PERSON_TOLD[p.id] : reachOf(p.metIn)),
     };
 }
 

@@ -66,7 +66,9 @@ describe('the README', () => {
         expect(item(/^\*\*Every stat at 99/)).toMatch(/not tracked/);
         expect(item(/^\*\*Enemies in Ref/)).toMatch(/untested in play[\s\S]*Black phantoms/);
         expect(item(/^\*\*A demon's fight begun/)).toMatch(/untested but for Phalanx's/);
-        expect(items).toHaveLength(24);
+        expect(item(/^\*\*Missions/)).toMatch(/\(untested in play\)[\s\S]*just past Phalanx/);
+        expect(item(/^\*\*A side quest's last tick/)).toMatch(/back in the Nexus/);
+        expect(items).toHaveLength(26);
     });
 });
 
@@ -410,5 +412,7 @@ describe('DES-08, DES-09: the gear grids', () => {
             { id: 'fog-gates', label: 'Fog Gates', shownByDefault: true, icon: 'powerup' },
             { id: 'levers', label: 'Levers', shownByDefault: true, icon: 'switch', doneWord: 'Activated' },
             { id: 'climbs', label: 'Lifts & Ladders', shownByDefault: true, icon: 'ammo' },
+            /* DES-60 */
+            { id: 'people', label: 'People', shownByDefault: true, icon: 'npc' },
         ]));
 });

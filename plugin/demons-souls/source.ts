@@ -47,6 +47,7 @@ import { DES_AMMO, DES_ARMOUR, DES_CONSUMABLES, DES_MATERIALS, DES_WEAPONS, type
 import { DES_KEYS, DES_RINGS, type DesItem } from './items.js';
 import { nextLevelCost } from './level-cost.js';
 import { visitedFlags } from './reach.js';
+import { knownFlags, storyFlags } from './story-marks.js';
 import { treasureFlags } from './treasures.js';
 import { wayFlags } from './ways.js';
 import { DES_BOSSES, beatenFlag, foughtFlag } from './manual.js';
@@ -571,6 +572,12 @@ function playPhase(raw: Extract<DesRaw, { kind: 'play' }>, tracked: ReadonlySet<
     return raw.cutscene ? 'cutscene' : 'in_stage';
 }
 
+/* the flags of a world are swapped on a load, and with no character the next one's may not be there yet */
+const settled = (raw: Extract<DesRaw, { kind: 'play' }>): boolean => raw.stand !== null && raw.cutscene !== null;
+
+/** How far the story and the errands have got at this read; null where the flags can't be told (a load, the title). */
+export const storyNow = (raw: DesRaw): Record<string, boolean> | null => (raw.kind === 'play' && settled(raw) ? storyFlags(raw) : null);
+
 const NOBODY: ReadonlySet<string> = new Set();
 
 /** Who is met at this read: people by their id, demons and kinds of enemy by their flag. The flags are
@@ -589,12 +596,14 @@ const kindFlags = (met: ReadonlySet<string>): Record<string, boolean> => Object.
 const foughtFlags = (met: ReadonlySet<string>): Record<string, boolean> => Object.fromEntries(DES_BOSSES.map(boss => [foughtFlag(boss), met.has(foughtFlag(boss))]));
 
 /** The state for one read: the groups `tracked` leaves out aren't in it (unknown, not 0). `met` is who the
- * player has met so far, the only people it names, the demons fought and the kinds of enemy (metNow). */
+ * player has met so far, the only people it names, the demons fought and the kinds of enemy (metNow); `told` is
+ * storyNow's at the last read that had it. */
 export function desState(
     raw: DesRaw,
     asOf: number,
     tracked: ReadonlySet<DesEvidenceGroup> = DES_TRACKED,
     met: ReadonlySet<string> = NOBODY,
+    told: Readonly<Record<string, boolean>> | null = storyNow(raw),
 ): GameState {
     const provenance = { source: 'ram' as const, asOf };
     if (raw.kind === 'title') {
@@ -616,13 +625,14 @@ export function desState(
         ...carried.flags,
         ...(tracked.has('demons') ? { ...demonFlags(raw.eventFlags), ...foughtFlags(met), ...visitedFlags(raw.eventFlags) } : {}),
         ...(tracked.has('characters') ? kindFlags(met) : {}),
+        ...(tracked.has('story') ? { ...told, ...knownFlags(told, met) } : {}),
     };
     const c = {
         ...counters(raw.pgd, tracked, tracked.has('demons') && eventFlagSet(raw.eventFlags, DEMON_FLAG.phalanx)),
         ...(raw.tendency ? tendencyCounters(raw.tendency, tracked) : {}),
         ...counts,
     };
-    const loading = raw.stand === null || raw.cutscene === null;
+    const loading = !settled(raw);
     const sets = {
         ...(tracked.has('treasures') && !loading ? treasureFlags(raw.area, raw.eventFlags) : {}),
         ...(tracked.has('ways') && !loading ? wayFlags(raw.area, raw.eventFlags) : {}),
@@ -647,7 +657,7 @@ export function desState(
 export const desSource: GamePlugin = {
     gameId: DES_GAME_ID,
     stateSchemaVersion: 2,
-    capabilities: ['location', 'stats', 'map_2d'],
+    capabilities: ['location', 'stats', 'map_2d', 'objectives'],
     supportedBuildIds: new Map([[DES_EU_BUILD, { region: "Demon's Souls (Europe, BLES00932, 01.00)" }]]),
     executableHints: [],
     createSession: memory => {
@@ -655,6 +665,8 @@ export const desSource: GamePlugin = {
         let last: { area: number; block: number } | null = null;
         /* who the player has come near since the save was loaded: the game keeps no list of it that a run has shown */
         const met = new Set<string>();
+        /* how far the story was at the last read outside a load: Missions doesn't lose its place while one runs */
+        let told: Record<string, boolean> | null = null;
         return {
             poll: () => {
                 const raw = readDesRaw(memory);
@@ -662,12 +674,14 @@ export const desSource: GamePlugin = {
                     last = null;
                     /* the title may load another save, and so may the game started again */
                     met.clear();
+                    told = null;
                     return raw ? desState(raw, Date.now()) : null;
                 }
                 const block = raw.block ?? (last?.area === raw.area ? last.block : null);
                 last = block === null ? null : { area: raw.area, block };
                 for (const id of metNow(raw)) met.add(id);
-                return desState({ ...raw, block }, Date.now(), DES_TRACKED, met);
+                told = storyNow(raw) ?? told;
+                return desState({ ...raw, block }, Date.now(), DES_TRACKED, met, told);
             },
             close: () => undefined,
         };

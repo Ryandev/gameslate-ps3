@@ -4,11 +4,11 @@
 
 | Game | Builds | Map & Layers | Camera | Live on Map | Pins & Wayfind | Inventory & Missions | Ref & AI |
 |---|---|---|---|---|---|---|---|
-| [Demon's Souls](README.md) | `BLES00932.01.00` (shared saves) | 2D surfaces · multi-floor | pan/zoom, 2D rotate | player (heading+room), enemies (dots), NPCs (tokens) | exits, items, POIs, auto-hide, notes | items (partial)+gear+game icons; no missions | ref (6) |
+| [Demon's Souls](README.md) | `BLES00932.01.00` (shared saves) | 2D surfaces · multi-floor | pan/zoom, 2D rotate | player (heading+room), enemies (dots), NPCs (tokens) | exits, items, objectives, POIs, auto-hide, notes | items (partial)+gear+game icons; missions (main+side) | ref (6) |
 
-**2.5 stars: 47%**
+**3 stars: 56%**
 
-Map 13 of 28, Items 4 of 9, Missions 0 of 8, Manual 5 of 14, Chat 1 of 3
+Map 14 of 28, Items 4 of 9, Missions 3 of 8, Manual 5 of 14, Chat 1 of 3
 
 Not in this game: 3D tilt (The maps are flat pictures from above, with a level for each floor); Floor names as in the game (The game gives its floors no names); Whole map (The game's worlds are apart, with no map that joins them); Rivals and other players (The game's online play, with other players in your world, has closed)
 
@@ -179,6 +179,8 @@ names only the world, so a part has a number, in the game's order: "Boletarian P
 - **People:** everyone the game has in play by name (merchants, the Maiden in Black, those the player freed), a dot where each stands,
   live, with their face where a loading screen shows it (twelve of them). Someone shows once the player has come within eight metres of them, on their floor, and from then on, in the Nexus too when they
   move there; the dead and the gone aren't in play, so they go. Nobody else is named, on the Map or to the AI. Only the part the player is in shows its people and enemies. "NPCs" in the Map's options hides them.
+- **People to help:** a pin where each person of Missions' side quests waits ("People" in the Map's options), named once their row is, and off the map once they are free, gone or dead: Ostrava's is in one part of the palace at a
+  time. The Monumental and the Maiden in Black have one in the Nexus only while the walkthrough's next step is to talk to them. The door, fog gate or lever the next step leads to is marked.
 - **Enemies:** a dot for each living one within forty metres, live, with the way it faces, and "Enemy" for a name. "Enemies" in the
   Map's options hides them. Treasure pins are drawn over them.
 
@@ -203,10 +205,19 @@ shades each archstone and names no level; the five words are for the bands the g
 with the number of the part the player stands in (Map),
 and Menus at the title, its menus and the profile list. The AI is told the place, the souls, how far off the next level is, HP, what's in hand, the armour and the rings worn, and each world's tendency.
 
+Missions has the way through the game (`walkthrough.ts`): the Tutorial, Boletarian Palace's part 1, a chapter for each of the four other archstones, the palace's parts 2 to 4, and the end. Each step says where its way
+starts and what to do, has its place on the Map, and ticks by what the game itself keeps: a demon beaten, a gate raised, a machine stopped. Past the palace's first demon the player picks the order: the list's is only the easier
+one, Stonefang Tunnel first because most of its miners leave the player alone, and each step before which another archstone would do says so. No demon is named, nor anyone the player may not have met; the end's
+chapter is held back until all five worlds are done.
+
+Side Quests (`quests.ts`) has the eight people whose state the game keeps: Ostrava, Biorr, Yuria, Sage Freke, Saint Urbain, Graverobber Blige, Lord Rydell and Old King Doran, each with what they need, what they give, their steps and where they
+wait. A row opens once the player has come near its person, or the game's own marks show their errand begun (Freke and Urbain also once their world's first demon is beaten, as in Ref), and reads failed once its person is dead.
+How far each has got is read live, in whichever world the player is (`story-marks.ts`).
+
 Ref is a manual, as the game's printed one would be (`manual.ts`, its text in `manual-text.ts`):
 Backstory (the Old One and the fog), The Story So Far (the opening from the start; the palace and
 each other world once its first demon is beaten), Characters (the Nexus's first residents from
-the start; Blacksmith Ed, Sage Freke and Saint Urbain once their world's part opens), How to Play
+the start; Blacksmith Ed, Sage Freke and Saint Urbain once their world's part opens, the last two also once met), How to Play
 (the PS3 controls three sources agree on, souls and bloodstains, body and soul form, the Nexus,
 World and Character Tendency) and Demons (each once its fight has begun). Each demon beaten is read live from
 the flag its death sets (untested past Phalanx: Caveats); the text is written for the PS3
@@ -241,6 +252,8 @@ fifteen once its fight has begun, as in Demons, and from then on the Map calls i
 | Treasures, and those taken | the Map's Treasures pins | read live; untested but for two (Caveats) |
 | Doors, fog gates, levers, lifts and ladders, and those opened | the Map's Doors, Fog Gates, Levers and Lifts & Ladders pins | placed from the disc; opened read live; untested but for one gate and one fog (Caveats) |
 | People met, where they stand | the Map, a dot each ("NPCs" in its options); the AI | read live; four seen (Caveats) |
+| The way through the game, its next step and where that is | Missions; the Map, the next step's place marked | read live: a save past the first demon read right, the rest untested (Caveats) |
+| The people to help, their steps, and where they wait | Missions, Side Quests; the Map's People pins | read live; untested (Caveats) |
 | Enemies near, where they stand and face, the health each has left, a boss by its name once its fight has begun | the Map, a dot each ("Enemies" in its options); the AI, how to call them only | read live |
 | The enemies: health, souls, where each is met, how to beat a demon | Ref, Enemies, with chips for the bosses and for each part reached, once built from the disc (cog) | from the disc's own tables; met, and a demon's fight begun, read live (untested but for Phalanx's: Caveats) |
 | Maps of the twenty parts, with levels | Map, once built from the disc (cog) | checked against the screen in nine of them; the rest untested there (Caveats) |
@@ -311,6 +324,10 @@ What ships with a known gap, in a line or two each. [Limitations](#limitations) 
   Mail Breaker, Kite Shield, Broadsword, Short Spear and Soldier's Shield).
 - **Items left in storage** (with Stockpile Thomas in the Nexus) aren't shown: the grids
   read what the player carries, not what's stored.
+- **Missions (untested in play):** which step is next, the ticks and the side quests go by flags the disc's own scripts set or name (checked by `scripts.test.ts` with `DES_SCRIPTS` set). In one shared save, just past Phalanx, those read
+  as they should: the Nexus reached, the main gate raised, the archstones open, nobody freed. No run has seen a later one set, helped anyone, or been in a second game, whose flags start again as the scripts have it.
+- **A side quest's last tick can come late:** Yuria's, and Freke's or Urbain's where the talk left no mark, waits until the player is back in the Nexus, where the game sets out who is there. Someone met but not yet helped is forgotten, their row and pin too, when the game or
+  GameSlate restarts, until the player comes near again.
 - **Demons beaten (untested):** the Ref manual opens each part and person, and a demon whose fight left no flag, on the flag the
   game's own scripts set at that demon's death, but a run has shown only Phalanx's beside the
   game's own screen; every other demon's flag is the scripts' word alone (checked against them by
@@ -323,7 +340,9 @@ What ships with a known gap, in a line or two each. [Limitations](#limitations) 
   the player, a trapdoor, floor switches, collapsing bridges, a stair a jailer lets down and moving platforms, on purpose or as no place says where they stop; a ladder
   that is there in one world tendency only; whether the last demon's fog in Boletarian Palace's part 4 is gone (the app leaves that demon out); which key a door wants; the marks the game keeps on some of the floor
   (its doors, say): ground it closes off is drawn as floor; the demons' souls carried (no run found their
-  tab); spells; what's in storage; the character's own tendency and missions.
+  tab); spells; what's in storage; the character's own tendency.
+  Side Quests leaves out everyone whose errand leaves nothing the pack can read, or has none: Patches, Mephistopheles' killings, Yurt, Satsuki, Scirvir, Selen and Garl Vinland, Executioner Miralda, and the merchants, who can die but only
+  sell. Rydell's row can't tell whether the world's tendency lets the player at his key.
   How to Play leaves out the directional buttons, Start and Select (no three sources named them
   alike) and online play (the PS3's servers are gone). Demons, and the list of enemies, leave out two
   whose names would give too much away.
@@ -721,6 +740,10 @@ What ships with a known gap, in a line or two each. [Limitations](#limitations) 
   Spider, Flamelurker, Dragon God, Fool's Idol, Maneater, Storm King; one is a point off, the Tower Knight's) and for three others (the Red Eye Knight of the palace, the Reaper, the Storm Beast), whose souls match too; in dslv02 it is what the game held, less the
   tendency's part. The game holding a kind by its table row is dslv02's.
 - Unit tests: `source.test.ts` (the decoder on hand-made memory), `pack.test.ts`, and `tools/*.test.ts` (the maps and pictures, on a hand-made disc: `fixtures/fake-disc.ts`, `fixtures/fake-chr.ts`).
+
+- **Missions' flags (2026-12-27, no run made for it):** the flag logs of desb01, desb02, desb04, dslv04 and mlive01, all of the Apollo save just past Phalanx, hold the Nexus's 30 and 8030, the palace's main gate's 0, and one flag alone of each person's run of states:
+  Ostrava's 16005 (past the palace's part 1, in hiding in part 2), Biorr's 16060 (in his cell), Old King Doran's 16280 (on guard). The Nexus's flags of who isn't there are set for Freke, Yuria, Urbain, Biorr and Ostrava, as they should be in a save that has freed nobody.
+  dslv04 read the same from the palace, in the Nexus's own bank. That save's next step is Stonefang Tunnel's.
 
 ### Untracked
 

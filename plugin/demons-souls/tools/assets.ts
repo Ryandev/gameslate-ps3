@@ -7,16 +7,17 @@ import { DES_PEOPLE_NAMES, type PersonId } from '../people.js';
 import { DES_BLOCKS, type DesBlock } from '../places.js';
 import { demonModels, demonPictureId, enemyPictureId, DEMON_PICTURES, FACE_PICTURES, PERSON_PICTURES, personPictureId, type ScreenPicture } from '../ref-pictures.js';
 import { isTreasureFlag, takenWhen } from '../treasures.js';
+import { PERSON_PLACES, wayPinId } from '../step-places.js';
 import { FALSE_WALLS, PART_WAYS, absentWhen, openedWhen, type Spot } from '../ways.js';
 import { isCollision, readCollision, type Collision, type Side } from './collision.js';
 import { enemyNotes } from './enemies.js';
-import { PART_OBJECT, readFloor, readMsb, readRegions, readTreasures, type MsbPart, type Triangle, type Vec3 } from './files.js';
+import { PART_CHARACTER, PART_OBJECT, readFloor, readMsb, readRegions, readTreasures, type MsbPart, type Triangle, type Vec3 } from './files.js';
 import { aboveTheDrop } from './floors.js';
 import { demonStill, FACE_SIDE, imageOutput, modelFile, screenFile, wholeOf } from './pictures.js';
 import { screenPicture } from './screens.js';
 import { levelPictures } from './painted.js';
 import { STILL_HEIGHT, STILL_WIDTH } from './still.js';
-import { archstonePin, blockMap, groundOf, treasurePin, wayPin, type LadderEnds, MAP_HYSTERESIS_MS, VIEW_H, VIEW_W } from './maps.js';
+import { archstonePin, blockMap, groundOf, personPin, treasurePin, wayPin, type LadderEnds, MAP_HYSTERESIS_MS, VIEW_H, VIEW_W } from './maps.js';
 
 /*
  * Demon's Souls' maps and pictures, built in the core's sandbox from the player's own disc. A map is one asset a
@@ -67,7 +68,7 @@ function waysOf(area: number, parts: readonly MsbPart[], msb: Uint8Array): { pin
         pins: part.ways.map(way => {
             const { kind, label, at, opened } = way;
             const { key, place } = spot(at);
-            return wayPin({ id: `${prefix}-${key}`, kind, label, opened: opened && openedWhen(area, opened), hiddenWhen: absentWhen(area, way) }, place);
+            return wayPin({ id: wayPinId(area, key), kind, label, opened: opened && openedWhen(area, opened), hiddenWhen: absentWhen(area, way) }, place);
         }),
         ladders: part.ladders.map(({ top, bottom }) => ({ id: `${prefix}-r${bottom}`, top: region(top), bottom: region(bottom) })),
     };
@@ -96,7 +97,12 @@ function laidOut(block: DesBlock, inputs: readonly InputFile[]): Laid {
         return stone ? [archstonePin(stone, part.position)] : [];
     });
     const { pins, ladders } = waysOf(block.area, parts, msb);
-    return { msb, parts, floor: drawnFloor(block, readFloor(msb, wholeOf(files.nvm))), pins: [...treasures, ...archstones, ...pins], ladders, hkx: files.hkx };
+    const people = PERSON_PLACES.filter(p => p.area === block.area).map(place => {
+        const [part, ...more] = parts.filter(p => p.type === PART_CHARACTER && p.id === place.entity);
+        if (!part || more.length > 0) throw new Error(`${blockFile(block.area)}: character ${place.entity} is placed ${part ? more.length + 1 : 0} times`);
+        return personPin(place, part.position);
+    });
+    return { msb, parts, floor: drawnFloor(block, readFloor(msb, wholeOf(files.nvm))), pins: [...treasures, ...archstones, ...pins, ...people], ladders, hkx: files.hkx };
 }
 
 /* where the walls that aren't there stand (DES-37) */

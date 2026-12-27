@@ -1,5 +1,6 @@
 import type { InputFile } from '@gameslate/sdk';
 import type { Vec3 } from '../tools/files.js';
+import { PERSON_PLACES } from '../step-places.js';
 import { PART_WAYS } from '../ways.js';
 
 /*
@@ -251,7 +252,10 @@ export function fakeWays(block: string): { parts: FakePart[]; regions: FakeRegio
     const spots = ways.map(w => w.at);
     const ids = [...spots.flatMap(s => ('region' in s ? [s.region] : [])), ...ladders.flatMap(l => [l.top, l.bottom])];
     return {
-        parts: spots.flatMap(s => ('object' in s ? [{ model: 'way', type: 1, id: s.object, position: WAY_AT }] : [])),
+        parts: [
+            ...spots.flatMap(s => ('object' in s ? [{ model: 'way', type: 1, id: s.object, position: WAY_AT }] : [])),
+            ...PERSON_PLACES.filter(p => p.area === area).map(p => ({ model: 'c0000', type: 2, id: p.entity, position: WAY_AT })),
+        ],
         regions: ids.map(id => ({ id, position: WAY_AT })),
     };
 }

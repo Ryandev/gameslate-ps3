@@ -165,3 +165,14 @@ screen shipped as not tracked.
   is painted in (the same brief: "Light enough to read on a phone; no lines painted in").
 - **DES-54** Lines drawn over the picture (the app's Hybrid) tell the floor shown from the others: another floor's edges are the ordinary line's ink at a low stroke opacity, which Hybrid keeps, not a
   dimmer colour, which it replaces; the floor shown has its edge at full strength. The Outline looks as it did (the lead, 2026-12-25: other floors came out in Hybrid as clear white lines).
+- **DES-55** The app knows how far the story and the people's errands have got, whichever world the player is in, from the event flags the disc's own scripts set, and goes on knowing it through a load; at the title it knows nothing
+  (the lead's brief, 2026-12-27: "a tick for each step from something the save or memory holds").
+- **DES-56** Missions has the way through the game, a chapter an archstone, and says the next step: each is ticked by a demon beaten or a way opened, in whatever order the player did them. A step whose own mark is missing is ticked by
+  whatever can only come after it, so none waits for ever; none goes by a thing carried, which can be lost.
+- **DES-57** Past the palace's first demon the order is the player's: every step before which another archstone would do says so, and the first of them says which world is the easiest to begin with and why (the same brief: "nothing may say
+  'next' as if it were the only way"). From then on every world's chapter is listed, with the step the player is at in it to read, whichever Next leads to.
+- **DES-58** Each step's first sentence says where its way starts, and it has a place on the Map, marked while it is next. No title or text names a demon, or anyone but the Nexus's Monumental and Maiden in Black, whose pictures their steps show;
+  the end's chapter keeps its title and its step back until all five worlds are done, below the "Everything" spoiler setting.
+- **DES-59** Side Quests has the people to help, only where the game keeps their state: what each needs, gives and is waiting for, done or failed as that state says. A row, and its person's name, opens once the player has come near
+  them or their errand is begun; Freke's and Urbain's also once their world's first demon is beaten, in Ref alike.
+- **DES-60** Someone to help has a pin where the disc places them, named no sooner than their row, and none once they are free, gone or dead; one who waits in several places has one at a time.

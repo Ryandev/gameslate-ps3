@@ -1,5 +1,6 @@
 import { encodeHeights, type Condition, type FloorplanDrawingOutput, type FloorplanLayer, type MapLandmark, type MapLayer } from '@gameslate/sdk';
 import { PIN_CATEGORIES } from '../pin-categories.js';
+import { nameOf, stepGoal, type PersonPlace } from '../step-places.js';
 import type { WayKind } from '../ways.js';
 import { bounds, cutFloors, groundAt, heightOf, partAt } from './floors.js';
 import type { Collision, EdgeKind, End, Side } from './collision.js';
@@ -351,7 +352,19 @@ const WAY_CATEGORY: Readonly<Record<WayKind, Pick<MapLandmark, 'category'>>> = {
 export const wayPin = (
     { id, kind, label, opened, hiddenWhen }: { readonly id: string; readonly kind: WayKind; readonly label: string; readonly opened?: Condition | undefined; readonly hiddenWhen?: Condition | undefined },
     at: Vec3,
-): MapLandmark => ({ ...pinAt(at), id, label, ...WAY_CATEGORY[kind], ...(opened ? { collectedBy: opened } : {}), ...(hiddenWhen ? { hiddenWhen } : {}) });
+): MapLandmark => ({ ...pinAt(at), id, label, ...WAY_CATEGORY[kind], ...stepGoal(id), ...(opened ? { collectedBy: opened } : {}), ...(hiddenWhen ? { hiddenWhen } : {}) });
+
+/** Where somebody of Missions stands: named once their errand's row is, and off the map once nobody is there to go to. */
+export const personPin = (place: PersonPlace, at: Vec3): MapLandmark => ({
+    ...pinAt(at),
+    kind: 'npc',
+    id: place.pinId,
+    label: nameOf(place),
+    category: PIN_CATEGORIES.people,
+    ...stepGoal(place.pinId),
+    ...(place.revealWhen ? { revealWhen: place.revealWhen } : {}),
+    ...(place.hiddenWhen ? { hiddenWhen: place.hiddenWhen } : {}),
+});
 
 /** A ladder's ends, and the id its pins are kept by. */
 export interface LadderEnds {

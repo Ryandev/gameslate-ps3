@@ -1,13 +1,16 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { decodeHeights, isValidAssetOutput, worldToMapPoint, type AssetOutput, type InputFile } from '@gameslate/sdk';
+import { decodeHeights, goalPinProblems, isValidAssetOutput, knownGoalPins, worldToMapPoint, type AssetOutput, type InputFile } from '@gameslate/sdk';
 import { describe, expect, it } from 'vitest';
 import { fakeBlock, fakeBnd, fakeMsb, fakeNvm, fakeWays, inputFile, MSB_SECTIONS, slab, upright, WAY_AT, type FakeMesh } from '../fixtures/fake-disc.js';
 import { board, fakeFlver, fakeTpf, flat } from '../fixtures/fake-chr.js';
 import { DES_BLOCKS, type DesBlock } from '../places.js';
 import { blockFile, desExtractor, drawnFloor } from './assets.js';
 import { PART_DEMON } from '../archstones.js';
+import { nameOf, PERSON_PLACES } from '../step-places.js';
 import { isTreasureFlag } from '../treasures.js';
+import { missions } from '../quests.js';
+import { walkthrough } from '../walkthrough.js';
 import { FALSE_WALLS, PART_WAYS } from '../ways.js';
 import { readCollision } from './collision.js';
 import { PART_NAVMESH, readFloor, readMsb, readTreasures, type Triangle } from './files.js';
@@ -89,6 +92,47 @@ describe('DES-32: the ways on each map', () => {
     });
 });
 
+describe('DES-60: the people of Missions on each map', () => {
+    const peopleOf = (outputs: readonly AssetOutput[]) => locationOf(outputs).flatMap(o => (o.location.map?.layers ?? []).flatMap(l => l.landmarks.filter(p => p.category === 'people')));
+    it.each(DES_BLOCKS)('$id has its own, where the disc places them', block => {
+        const outputs = desExtractor().buildAsset(`map.${block.id}`, fakeBlock(blockFile(block.area), [FLOOR]));
+        expect(outputs.every(isValidAssetOutput)).toBe(true);
+        const places = PERSON_PLACES.filter(p => p.area === block.area);
+        expect(peopleOf(outputs)).toEqual(
+            places.map(p => ({
+                id: p.pinId,
+                kind: 'npc',
+                label: nameOf(p),
+                category: 'people',
+                world: WAY_AT,
+                ...(p.goal ? { goal: { locationId: block.id, pinId: p.pinId } } : {}),
+                ...(p.revealWhen ? { revealWhen: p.revealWhen } : {}),
+                ...(p.hiddenWhen ? { hiddenWhen: p.hiddenWhen } : {}),
+            })),
+        );
+    });
+    it('is refused where the disc lacks one, or has two', () => {
+        const name = blockFile(0x01000000);
+        const { parts, regions } = fakeWays(name);
+        const build = (p: typeof parts) => desExtractor().buildAsset('map.the-nexus', [inputFile(`mapstudio/${name}.msb`, fakeMsb([{ model: 'n0' }, ...p], MSB_SECTIONS, [], regions)), inputFile(`${name}/${name}.nvmbnd`, fakeBnd([['n0.nvm', fakeNvm(FLOOR)]]))]);
+        expect(() => build(parts)).not.toThrow();
+        /* a thing, or a dummy, with the same number is nobody */
+        expect(() => build([...parts, { model: 'o1', type: 1, id: 613 }, { model: 'c1', type: 9, id: 615 }])).not.toThrow();
+        expect(() => build(parts.filter(p => p.id !== 613))).toThrow(/character 613 is placed 0 times/);
+        expect(() => build([...parts, ...parts.filter(p => p.id === 613)])).toThrow(/character 613 is placed 2 times/);
+    });
+});
+
+describe('DES-58: the place each step leads to', () => {
+    it('is a pin on that part’s map, and marked as the step’s own', () => {
+        const pins = new Map(DES_BLOCKS.map(b => [b.id, locationOf(desExtractor().buildAsset(`map.${b.id}`, fakeBlock(blockFile(b.area), [FLOOR]))).flatMap(o => (o.location.map?.layers ?? []).flatMap(l => l.landmarks))]));
+        const known = knownGoalPins(walkthrough);
+        for (const [id, on] of pins) expect(goalPinProblems(on, known), id).toEqual([]);
+        for (const { id, pinId, locationId = '' } of walkthrough.chapters.flatMap(c => c.steps)) expect(pins.get(locationId)?.filter(p => p.id === pinId).map(p => p.goal?.pinId), id).toEqual([pinId]);
+        for (const m of missions) for (const { pinId, locationId } of m.pins ?? []) expect(pins.get(locationId)?.some(p => p.id === pinId), m.id).toBe(true);
+    });
+});
+
 describe('DES-36: a map whose collision can’t be had', () => {
     const [block] = DES_BLOCKS;
     if (!block) throw new Error('no block');
@@ -139,7 +183,7 @@ describe('DES-37: the walls that aren’t there', () => {
         expect(across(outputs)).toBe(2);
         const pins = locationOf(outputs).flatMap(o => (o.location.map?.layers ?? []).flatMap(l => l.landmarks));
         expect(pins.filter(p => p.world[0] === 10 && !p.id.startsWith('ref_'))).toEqual([]);
-        expect(JSON.stringify(outputs)).not.toMatch(/false wall|hidden|illus|secret/i);
+        expect(JSON.stringify(outputs)).not.toMatch(/false wall|hidden(?!When)|illus|secret/i);
         /* any other object there is none */
         expect(across(built(block, 999))).toBe(0);
     });
@@ -347,6 +391,14 @@ describe.runIf(DES_MAP)('DES-18, DES-19: the maps of the disc', () => {
         expect(arrivals.sort()).toEqual(['Boletarian Palace, part 1', 'Shrine of Storms, part 1', 'Stonefang Tunnel, part 1', 'Valley of Defilement, part 1']);
         /* a waypoint is kept by the id alone, so two parts' stones never share one */
         expect(new Set(ids).size).toBe(ids.length);
+    }, 300_000);
+    it('DES-60: finds everyone Missions sends the player to on the disc, by the ground drawn', () => {
+        for (const b of DES_BLOCKS) {
+            const people = locationOf(desExtractor().buildAsset(`map.${b.id}`, fromDisc(b))).flatMap(o => (o.location.map?.layers ?? []).flatMap(l => l.landmarks.filter(p => p.category === 'people')));
+            expect(people, b.id).toHaveLength(PERSON_PLACES.filter(p => p.area === b.area).length);
+            const corners = drawnFloor(b, floorOf(b)).flatMap(t => t.at);
+            for (const { id, world } of people) expect(Math.min(...corners.map(c => Math.hypot(...c.map((v, i) => v - (world[i] ?? NaN))))), id).toBeLessThan(12);
+        }
     }, 300_000);
     it('DES-32: finds every way of the table on the disc, by the ground drawn', () => {
         for (const b of DES_BLOCKS) {

@@ -6,7 +6,8 @@
   "capabilities": [
     "location",
     "stats",
-    "map_2d"
+    "map_2d",
+    "objectives"
   ],
   "items": {},
   "locations": {
