@@ -8,13 +8,13 @@ import { story, type StoryMark } from './story-marks.js';
 
 /*
  * The main way through the game, which Missions says the next step of. A chapter an archstone, as the game has them; past
- * the palace's first demon the player picks the order, and the list's is the easier one, said where it matters. The app
+ * the palace's first demon the player picks the order, and the list's is only the one we suggest, said where it matters. The app
  * takes a chapter for done with its last step, and each world's parts open one after the other, so the last demon of a
  * world always ends its chapter.
  *
  * A step is only what the game keeps: a demon beaten, or a way opened that has to be. Each way counts as open too by
  * whatever can only come after it, so none waits for ever. No title or text names a demon, or anyone the player may not have
- * met: Ref holds those back until their fight. What to do was agreed on by two written guides each; the words are ours.
+ * met: Ref holds those back until their fight. What to do was checked with the written guides, and places with the disc's maps; the words are ours.
  */
 
 type Walkthrough = NonNullable<Catalogue['walkthrough']>;
@@ -56,9 +56,9 @@ const chapter = (id: string, title: string, steps: Step[], revealWhen?: Conditio
 });
 
 /** Every world's last demon beaten: the way below the Nexus is there. */
-const FIVE_WORLDS = all(beaten('dragon-god'), beaten('old-monk'), beaten('storm-king'), beaten('maiden-astraea'), story('palaceEnd'));
+export const FIVE_WORLDS = all(beaten('dragon-god'), beaten('old-monk'), beaten('storm-king'), beaten('maiden-astraea'), story('palaceEnd'));
 /* any demon past the first proves the four other archstones open */
-const PAST_THE_ARCHSTONES = any(story('archstones'), beaten('armor-spider'), beaten('fools-idol'), beaten('adjudicator'), beaten('leechmonger'));
+export const PAST_THE_ARCHSTONES = any(story('archstones'), beaten('armor-spider'), beaten('fools-idol'), beaten('adjudicator'), beaten('leechmonger'));
 /** A chapter the player may go on with at any time once the archstones are open: listed from then on, with the step they are at in
  * it, whichever world Next leads to. */
 const freely = (id: string, title: string, steps: Step[]): Chapter =>
@@ -80,7 +80,7 @@ export const walkthrough: Walkthrough = {
                 'Get through the Tutorial',
                 object(TUTORIAL_2, 1272),
                 OUT_OF_THE_TUTORIAL,
-                'From the first room, there is one way on: the messages on the floor teach the buttons as you go. The fog at the far end hides something far too big for you. Win or lose, you end up in the Nexus.',
+                'From the first room, there is one way on: the messages on the floor teach the buttons as you go. The last fog hides something far too big for you. Win or lose, you end up in the Nexus.',
             ),
         ]),
         chapter('palace_1', 'Boletarian Palace, part 1', [
@@ -89,7 +89,7 @@ export const walkthrough: Walkthrough = {
                 'phalanx',
                 'Raise the main gate',
                 object(PALACE_1, 1000),
-                'From the archstone, the stairs on the left lead onto the wall. The long bridge past the towers is swept by a dragon: step out, back off as it comes, and its fire clears the soldiers for you. Then run. The lever is down the stairs on the far side.',
+                'From the archstone, take the stairs on the left and work along the top of the wall. They lead to a long bridge, which a dragon burns whenever somebody sets foot on it. Let it pass once while you wait on the stairs, then cross before it is back, without stopping to fight. The lever is in the room straight across. Another, at the foot of the stairs beyond, opens a short way back to the archstone.',
             ),
             demon(
                 'phalanx',
@@ -102,7 +102,7 @@ export const walkthrough: Walkthrough = {
                 'Hear out the Monumental',
                 person(PLACES.monumental),
                 PAST_THE_ARCHSTONES,
-                'From the floor of the Nexus, the Monumental sits in the highest gallery, up all the stairs. Once you have heard them out, the other four archstones open, and the Maiden in Black will sell you soul levels.',
+                'From the floor of the Nexus, talk to the Maiden in Black first: she sends you up. The Monumental sits by a candle on the highest balcony. Hear him out, whatever you answer, and the other four archstones open; from then on the Maiden sells you soul levels.',
                 [{ icon: personPictureId('monumental') }],
             ),
         ]),
@@ -112,7 +112,7 @@ export const walkthrough: Walkthrough = {
                 'armor-spider',
                 'Raise the gate in Stonefang Tunnel, part 1',
                 object(STONEFANG_1, 1000),
-                'From the Nexus, any of the five archstones will do now, in any order. Stonefang Tunnel is the easiest to begin with: most of its miners leave you alone until you hit them. Go in under the thrown rocks and on until a shut gate bars the way. Jump down beside it, and look for the lever. Thrusting weapons get through the miners’ scales.',
+                'From the Nexus, any of the five archstones will do now, in any order. We suggest Stonefang Tunnel: many of its miners go on digging until you hit them, though those with picks attack. Bring a weapon that thrusts, as their scales turn other blows. The shut gate is above the miners’ floor and its lever is down among them, so drop down for it and walk back round.',
             ),
             opened(
                 'magma',
@@ -125,14 +125,14 @@ export const walkthrough: Walkthrough = {
                 'armor-spider',
                 'Beat the demon of Stonefang Tunnel, part 1',
                 object(STONEFANG_1, 1999),
-                'From the cooled pit, go across and ride the lift down to the fog. The room past it is small, so stay back in the corridor and use a bow or spells from there. A shield that keeps out fire helps.',
+                'From the cooled pit, go across and ride the lift down to the fog. Past it is a long tunnel with the demon at the other end, and you needn’t go to it: arrows and spells carry that far. Its fire comes up the tunnel at you, but a hollow in the left-hand wall is out of its line.',
             ),
             orElsewhere(
                 demon(
                     'flamelurker',
                     'Beat the demon of Stonefang Tunnel, part 2',
                     object(STONEFANG_2, 1998),
-                    'From the second archstone, the way on the right comes out at a deep shaft: drop from ledge to ledge, and you skip the lift and most of the tunnels. The fog is at the very bottom. Magic does the most in there, and a shield against fire keeps you alive.',
+                    'From the second archstone, the way on the right ends at a deep shaft. Look before each drop: ledges lead all the way down, but a miss kills. It saves you most of the tunnels. At the bottom, take the tunnel on to the fog. The demon there shrugs off fire, and magic hurts it most.',
                 ),
             ),
             orElsewhere(
@@ -140,7 +140,7 @@ export const walkthrough: Walkthrough = {
                     'dragon-god',
                     'Beat the archdemon of Stonefang Tunnel, part 3',
                     object(STONEFANG_3, 1993),
-                    'From the third archstone, a long hallway leads to the fog. Wait behind a pillar until you aren’t watched, then run to the next. Break the rubble in the way, fire both of the great ballistas, and only then go in to strike. Your first archdemon opens part 3 of Boletarian Palace too.',
+                    'From the third archstone, a long hallway leads to the fog. Two great ballistas win this fight, not your own weapon: one is at the top of the stairs, the other at the end of the lower level. Being seen on the way is the danger, so cross between pillars only while its head is turned, and hit any rubble that blocks you. When it lies still, stay out of its breath as you strike. Your first archdemon also lifts the fog in Boletarian Palace, part 3, which you reach by beating part 2’s demon.',
                 ),
             ),
         ]),
@@ -150,7 +150,7 @@ export const walkthrough: Walkthrough = {
                     'adjudicator',
                     'Beat the demon of the Shrine of Storms, part 1',
                     object(SHRINE_1, 1998),
-                    'From its archstone, climb the stairs to the fort. Go through the yard inside to the second fog, then along the cliffs to the last one. Get down to the floor to fight: hit the blade stuck in its belly until it falls over, then go for the head.',
+                    'From its archstone, climb the stairs to the fort and go in through the fog. The big demon in the yard is one you have met, and you needn’t fight it: another fog leads out to the cliffs, and the last one is along them. Past that one, don’t linger on the upper floors: the demon’s tongue breaks them up. On the ground, go for the old wound where a blade is stuck. Once it topples, its head is in reach.',
                 ),
             ),
             orElsewhere(
@@ -158,7 +158,7 @@ export const walkthrough: Walkthrough = {
                     'old-hero',
                     'Beat the demon of the Shrine of Storms, part 2',
                     object(SHRINE_2, 1997),
-                    'From the second archstone, go down to the hall with the altar, and stand on the plate behind it: the door to the cliffs opens. The shadows on the way stop coming once the reaper who calls them is dead. Whoever is past the last fog can’t see: with the Thief’s Ring on, walk, and you won’t be heard.',
+                    'From the second archstone, a reaper waits in the hall with the altar: shoot it from the passage. The plate behind the altar opens the door to the cliffs. Each reaper calls the shadows near it, so kill it and most of them stop. The demon past the last fog is blind and goes by sound: walk, never run, and wear the Thief’s Ring if you found it in part 1 of the palace.',
                 ),
             ),
             orElsewhere(
@@ -166,7 +166,7 @@ export const walkthrough: Walkthrough = {
                     'storm-king',
                     'Beat the archdemon of the Shrine of Storms, part 3',
                     object(SHRINE_3, 1996),
-                    'From the third archstone, a short way leads out through the fog to the shore. Find the sword stuck in the ground there: swing it, and it reaches what flies above you.',
+                    'From the third archstone, go out through the fog and keep the drop on your left: a sword stands in the ground at the far end. Take it in hand, for its swing carries up into the sky. Smaller flyers come first, and a ruined hut is cover from what they throw.',
                 ),
             ),
         ]),
@@ -177,21 +177,21 @@ export const walkthrough: Walkthrough = {
                     'fools-idol',
                     'Stop the arrow machine in the Tower of Latria, part 1',
                     object(LATRIA_1, 1100),
-                    'From the cell you arrive in, look for the keys on the walls and in open cells: each opens the stairs to another floor. The Warden’s Key lies on the ground floor, in front of the great statue that shoots arrows. The gates it opens lead round behind the statue, to the lever that stops it.',
+                    'From the cell you arrive in, look for keys on the walls: each opens the stairs to another floor. The arrow machine, a great statue, guards the ground floor, and the Warden’s Key lies right in front of it, so reach in between two volleys. That key’s gates lead round to the lever at its back.',
                 ),
             ),
             demon(
                 'fools-idol',
                 'Beat the demon of the Tower of Latria, part 1',
                 object(LATRIA_1, 1999),
-                'From behind the arrow machine, climb the spiral stairs on the east side first, and kill the one chanting at the top: until then the demon comes back to life. Take the key off the wall there. Then go on to the church, and through the fog.',
+                'From the arrow machine, the church is close, but its demon can’t be beaten yet: somebody at the top of the tower to the east brings it back each time it falls. Climb there and kill them first. Then take the wide steps up to the church with your shield raised, for a phantom with a crossbow is waiting. The fog is at the door.',
             ),
             orElsewhere(
                 demon(
                     'maneater',
                     'Beat the demon of the Tower of Latria, part 2',
                     object(LATRIA_2, 1998),
-                    'From the second archstone, go out to the small towers and kill those chanting at the top of each of the two that hold a chain: the great heart falls, and the stairs up the middle tower are clear. The fog is at the top. On the narrow bridge past it, the brazier at the end is your cover. Leave the man in the hanging cage where he is: not everyone locked up here is a friend.',
+                    'From the second archstone, cross to the first of the small towers. A great heart blocks the middle tower’s stairs, and two chains hold it up, each kept by prisoners chanting at the top of a small tower. An empty cage at the first is a lift down to the swamp, and the way to the second starts from there. Leave the man in the locked cage where he is: not everyone locked up here is a friend. Past the fog at the top of the middle tower, keep the fire basin halfway along the bridge between you and the demon. A second one comes.',
                 ),
             ),
             orElsewhere(
@@ -199,7 +199,7 @@ export const walkthrough: Walkthrough = {
                     'old-monk',
                     'Beat the archdemon of the Tower of Latria, part 3',
                     object(LATRIA_3, 1997),
-                    'From the third archstone, take the spiral stairs. Two phantoms walk them, one after the other; the fog is by the top. Whoever you fight there sends lights after you: roll as they come, and leave healing until they are spent.',
+                    'From the third archstone, the only way is up a spiral stair, and two jailers stronger than part 1’s patrol it. Fight each from round the curve, where its spells can’t follow. The fog is by the top. The phantom behind it rushes you: guard, answer with a quick hit or two, and step away. When lights gather round it, forget attacking and roll.',
                 ),
             ),
         ]),
@@ -209,7 +209,7 @@ export const walkthrough: Walkthrough = {
                     'leechmonger',
                     'Beat the demon of the Valley of Defilement, part 1',
                     object(VALLEY_1, 1999),
-                    'From its archstone, climb down through the scaffolds, minding boards that give way, and push over the planks that make a bridge. The fog is past the rats. You can fight from the ledge above, out of its reach: arrows and fire do the most.',
+                    'From its archstone, the planks go up, then down through scaffolds that can break under you. Bring something that burns, and a Widow’s Lotus: the rats on the way carry plague. One plank stands on end; push it over and it is the bridge to them. More bridges and ramps lead on down to the fog. What lives there heals itself, so hurt it fast. The walkway above keeps you clear of its arms, though not of everything it throws.',
                 ),
             ),
             orElsewhere(
@@ -217,7 +217,7 @@ export const walkthrough: Walkthrough = {
                     'dirty-colossus',
                     'Beat the demon of the Valley of Defilement, part 2',
                     object(VALLEY_2, 1998),
-                    'From the second archstone, keep along the cliff’s edge until you can drop into the swamp. It poisons and slows you, so bring Royal Lotus, and keep to the planks where there are any. On the far side, lower the drawbridge: it is a dry way back. The fog is at the end of the camp there. Fire does the most past it.',
+                    'From the second archstone, follow the cliff’s edge to where you can jump down. There is no way back up, and the swamp below poisons and slows you all the way over, so bring Royal Lotus. The camp on the far side has a drawbridge: lower it, and after a death you can walk there dry. The fog is in that camp. Its demon burns well.',
                 ),
             ),
             orElsewhere(
@@ -225,7 +225,7 @@ export const walkthrough: Walkthrough = {
                     'maiden-astraea',
                     'Beat the archdemon of the Valley of Defilement, part 3',
                     object(VALLEY_3, 1997),
-                    'From the third archstone, climb down to the fog. Past it, follow the path round, out of the swamp below, to the knight who guards the way. He is slow: strike after one of his heavy blows. Arrows can also reach past him from afar.',
+                    'From the third archstone, drop from ledge to ledge down to the fog. The path past it splits round a high rim. Keep off the edge, for the water below brings plague and a crowd. A knight holds the left-hand way; magic is wasted on him, and one of his blows can end it. With him down, wade across to the one he was guarding, and talk before you raise a weapon.',
                 ),
             ),
         ]),
@@ -234,27 +234,27 @@ export const walkthrough: Walkthrough = {
                 'tower-knight',
                 'Beat the demon of Boletarian Palace, part 2',
                 object(PALACE_2, 1998),
-                'From the second archstone, run from tower to tower along the wall between the dragon’s breaths, or take the passage under it. Past the fog, climb the steps and kill the crossbowmen first. Then go for its ankles to bring it down, and for the head while it lies there. This part has been open since the first demon: come back for it whenever you like.',
+                'From the second archstone, this part has been open since the first demon: come back for it whenever you like. Each tower on the wall is shelter from the dragon, so set off for the next one just behind its fire. Past the fog, archers line the walls round the yard, and steps on either side lead up to them. Once they are dead you can stay up there and shoot from cover, or fight on the ground from behind the demon, at its heels, until it falls.',
             ),
             opened(
                 'bigGate',
                 'penetrator',
                 'Raise the big gate in Boletarian Palace, part 3',
                 object(PALACE_3, 1450),
-                'From the third archstone, the fog lets you by once an archdemon is beaten, the last demon of any other world. The big gate comes down ahead of you, so go round on the right, past the boulder and up, to the lever that raises it for good.',
+                'From the third archstone, the fog lets you by once an archdemon is beaten, the last demon of any other world. The big gate comes down ahead of you, so go round on the right: past the boulder, through the next fog and over the roofs, to the lever that raises it for good.',
             ),
             demon(
                 'penetrator',
                 'Beat the demon of Boletarian Palace, part 3',
                 object(PALACE_3, 1997),
-                'From the archstone of part 3, go through the big gate and on to the great stairs. Three red-eyed knights stand before them: a bow from the ledge above thins them out. The fog is at the top. Keep your distance in there, and use spells if you have them.',
+                'From the archstone of part 3, go through the big gate to the great stairs. The three red-eyed knights at the foot of them needn’t be fought up close: the upper level looks down on them. The fog is at the top. Its demon’s sword goes through pillars, so they are no cover; keep moving, and hit it from afar after each swing.',
             ),
             step(
                 'palace_end',
                 'Beat the archdemon of Boletarian Palace, part 4',
                 object(PALACE_4, 1996),
                 story('palaceEnd'),
-                'From the last archstone, draw out the three phantoms past the dead dragon one at a time. A blue dragon then guards the stairs: shoot it while it breathes, from the right-hand side, where its fire doesn’t reach. The lift at the end goes up to the last fog.',
+                'From the last archstone, go in with your shield up: archers sit on the dead dragon, and the three phantoms behind it are far worse together than alone. Higher up, a living dragon burns the stairs. You can shoot it, with a great many arrows, or run past between two breaths. One more phantom stands in the narrow way to the lift, and the last fog is at the top.',
             ),
         ]),
         chapter(
@@ -267,7 +267,7 @@ export const walkthrough: Walkthrough = {
                         'Let the Maiden in Black lead you down',
                         person(PLACES.maiden),
                         story('below'),
-                        'From the floor of the Nexus, with all five worlds done, speak with the Maiden in Black. First finish whatever you still want to do: she sells no more levels once she has led you down.',
+                        'From the floor of the Nexus, the way on is the Maiden in Black, and it leads to the end of this game. If she will still sell you levels, buy them before you follow her. The next game takes your keys away, and the people you freed need freeing again.',
                         [{ icon: personPictureId('maiden-in-black') }],
                     ),
                     revealWhen: FIVE_WORLDS,

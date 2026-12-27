@@ -208,8 +208,8 @@ with the number of the part the player stands in (Map),
 and Menus at the title, its menus and the profile list. The AI is told the place, the souls, how far off the next level is, HP, what's in hand, the armour and the rings worn, and each world's tendency.
 
 Missions has the way through the game (`walkthrough.ts`): the Tutorial, Boletarian Palace's part 1, a chapter for each of the four other archstones, the palace's parts 2 to 4, and the end. Each step says where its way
-starts and what to do, has its place on the Map, and ticks by what the game itself keeps: a demon beaten, a gate raised, a machine stopped. Past the palace's first demon the player picks the order: the list's is only the easier
-one, Stonefang Tunnel first because most of its miners leave the player alone, and each step before which another archstone would do says so. No demon is named, nor anyone the player may not have met; the end's
+starts and what to do, has its place on the Map, and ticks by what the game itself keeps: a demon beaten, a gate raised, a machine stopped. Past the palace's first demon the player picks the order: the list's is only the one we
+suggest, Stonefang Tunnel first because many of its miners leave the player alone, and each step before which another archstone would do says so. No demon is named, nor anyone the player may not have met; the end's
 chapter is held back until all five worlds are done.
 
 Side Quests (`quests.ts`) has the eight people whose state the game keeps: Ostrava, Biorr, Yuria, Sage Freke, Saint Urbain, Graverobber Blige, Lord Rydell and Old King Doran, each with what they need, what they give, their steps and where they

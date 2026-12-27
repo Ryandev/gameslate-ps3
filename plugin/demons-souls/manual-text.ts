@@ -107,7 +107,7 @@ export const DES_STORY: Readonly<Record<DesStoryStage, DesStoryText>> = {
     stonefang: {
         title: 'Into Stonefang Tunnel',
         summary: 'The kingdom’s mines, where soulless miners still dig.',
-        notes: ['Its miners have lost their souls but not their picks, and they attack strangers.'],
+        notes: ['Its miners have lost their souls but not their work. Many dig on until you hit them; those with picks come for you.'],
     },
     latria: {
         title: 'Into the Tower of Latria',

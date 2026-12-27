@@ -7,8 +7,8 @@ import { cameToNexus, story } from './story-marks.js';
 /*
  * Side Quests: the people to be freed or helped, and the old king's sword. A row opens once its person may be named, and
  * ticks by the state the game keeps of them, or a key they need or give, which no way of losing is known of (not tried in a second game). Someone whose errand leaves
- * nothing that a read can tell has no row (README, Limitations). What to do was agreed on by two written guides each; the words
- * are ours.
+ * nothing that a read can tell has no row (README, Limitations). What to do was checked with the written guides, two for
+ * each but where one alone tells of it; the words are ours.
  */
 
 type Mission = Catalogue['missions'][number];
@@ -33,16 +33,16 @@ const QUESTS: readonly Quest[] = [
         id: 'quest_ostrava',
         title: nameOf(PLACES.ostrava1),
         where: 'Boletarian Palace: once in each of its four parts',
-        reward: 'A gift each time, and the Mausoleum Key at the end',
-        detail: 'Help him in one part, and he goes on to the next. If he is killed, take the key from where he fell before you leave: it doesn’t come back.',
+        reward: 'A gift each time, and a key at the end',
+        detail: 'He turns up again further on after each rescue. Going back to a part can put him in danger there again, so look after him each time. If he falls, take the key he carries before you leave: it doesn’t come back.',
         done: OSTRAVAS_KEY,
         failed: story('ostravaDead'),
         revealWhen: known('ostrava'),
         steps: [
-            { id: 'one', label: 'Part 1: kill the soldiers in the yard under him, past the first fog', done: any(story('ostrava1'), OSTRAVAS_KEY) },
+            { id: 'one', label: 'Part 1: clear the dreglings from the yard under his ledge, past the fog on top of the wall', done: any(story('ostrava1'), OSTRAVAS_KEY) },
             { id: 'two', label: 'Part 2: clear the end of the lower passage, where he is cornered', done: any(story('ostrava2'), OSTRAVAS_KEY) },
             { id: 'three', label: 'Part 3: raise the big gate, and kill the two red-eyed knights he is fighting', done: any(story('ostrava3'), OSTRAVAS_KEY) },
-            { id: 'four', label: 'Part 4: talk to him at the foot of the stairs, once the blue dragon is gone', done: OSTRAVAS_KEY },
+            { id: 'four', label: 'Part 4: talk to him indoors, past the last long stairs', done: OSTRAVAS_KEY },
         ],
         pins: [
             to(PLACES.ostrava1, not(story('ostrava1'))),
@@ -71,13 +71,13 @@ const QUESTS: readonly Quest[] = [
         title: nameOf(PLACES.yuria),
         where: 'The top of the tower in Boletarian Palace, part 3',
         needsText: 'The Bloody Iron Key, from the Fat Official in the prison of part 2, and an Official’s Cap, from the one by the big gate of part 3',
-        reward: 'The strongest spells to learn, in the Nexus; some cost a demon’s soul',
+        reward: 'The strongest spells, in the Nexus; each costs a demon’s soul',
         detail: 'The game shows her free once you are back in the Nexus, so the last tick waits until then.',
         done: YURIA_FREE,
         revealWhen: known('yuria'),
         steps: [
             { id: 'key', label: 'Get the Bloody Iron Key', done: any(fetched('bloody-iron-key', known('yuria')), YURIA_FREE) },
-            { id: 'tower', label: 'Open the door by the fountain. Wear the cap, and the official lets the stairs down; kill him, take it off, and talk to her', done: YURIA_FREE },
+            { id: 'tower', label: 'In an Official’s Cap you pass for one of them, and the stairs at the top of the tower come down. The way up is behind the door by the fountain. Her guard has to die, and she only talks to you with the cap off', done: YURIA_FREE },
         ],
         pins: [to(PLACES.yuria)],
     },
@@ -106,8 +106,8 @@ const QUESTS: readonly Quest[] = [
         failed: story('urbainDead'),
         revealWhen: PERSON_TOLD.urbain,
         steps: [
-            { id: 'phantom', label: 'Go down the hole at the end of the trail of lights, and beat the phantom', done: any(story('urbainSafe'), URBAIN_FREE) },
-            { id: 'door', label: 'Step on the plate that opens the door, and talk to him again', done: URBAIN_FREE },
+            { id: 'phantom', label: 'Beat the black phantom in the pit: it stands between him and the way out. The trail of lights ends at the hole down', done: any(story('urbainSafe'), URBAIN_FREE) },
+            { id: 'door', label: 'Open the door with the plate past the phantom, then go back and talk to him', done: URBAIN_FREE },
         ],
         pins: [to(PLACES.urbain)],
     },
@@ -115,7 +115,7 @@ const QUESTS: readonly Quest[] = [
         id: 'quest_blige',
         title: nameOf(PLACES.blige),
         where: 'A cell under the fort in the Shrine of Storms, part 1',
-        needsText: 'The Copper Key, on the right as you come up to the fort',
+        needsText: 'The Copper Key, at the bottom of the tower to the right of the fort’s first fog',
         reward: 'He sells to you, there and at the start of part 2',
         done: story('bligeFree'),
         failed: story('bligeDead'),
@@ -126,7 +126,7 @@ const QUESTS: readonly Quest[] = [
         id: 'quest_rydell',
         title: nameOf(PLACES.rydell),
         where: 'A cell on the second floor, west side, in the Tower of Latria, part 1',
-        needsText: 'The Prison of Hope, 2F W. Cell Key: it is up the first chain’s tower in part 2, and only a Pure White World Tendency puts a plank across to it',
+        needsText: 'The Prison of Hope, 2F W. Cell Key: it is up the first chain’s tower in part 2, and a plank leads across to it only while that world is Pure White (Ref, World tendency)',
         reward: 'A ring',
         done: story('rydellFree'),
         failed: story('rydellDead'),
@@ -138,7 +138,7 @@ const QUESTS: readonly Quest[] = [
         title: nameOf(PLACES.doran),
         where: 'The mausoleum on the wall in Boletarian Palace, part 1, past a red-eyed knight',
         needsText: 'The Mausoleum Key, from the knight who needs help in each of the palace’s four parts',
-        reward: 'The Demonbrandt, a sword; his armour too if you kill him',
+        reward: 'The Demonbrandt, a sword. Killing him gives his armour too, but turns the world darker',
         done: KING_DONE,
         revealWhen: known('doran'),
         steps: [

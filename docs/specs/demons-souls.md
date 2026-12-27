@@ -169,7 +169,7 @@ screen shipped as not tracked.
   (the lead's brief, 2026-12-27: "a tick for each step from something the save or memory holds").
 - **DES-56** Missions has the way through the game, a chapter an archstone, and says the next step: each is ticked by a demon beaten or a way opened, in whatever order the player did them. A step whose own mark is missing is ticked by
   whatever can only come after it, so none waits for ever; none goes by a thing carried, which can be lost.
-- **DES-57** Past the palace's first demon the order is the player's: every step before which another archstone would do says so, and the first of them says which world is the easiest to begin with and why (the same brief: "nothing may say
+- **DES-57** Past the palace's first demon the order is the player's: every step before which another archstone would do says so, and the first of them says which world we suggest to begin with and why (a suggestion: nothing on the disc or in a source calls one the easiest) (the same brief: "nothing may say
   'next' as if it were the only way"). From then on every world's chapter is listed, with the step the player is at in it to read, whichever Next leads to.
 - **DES-58** Each step's first sentence says where its way starts, and it has a place on the Map, marked while it is next. No title or text names a demon, or anyone but the Nexus's Monumental and Maiden in Black, whose pictures their steps show;
   the end's chapter keeps its title and its step back until all five worlds are done, below the "Everything" spoiler setting.

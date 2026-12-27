@@ -134,7 +134,11 @@ describe('DES-57: the order is the player’s', () => {
             expect(listed([...upTo(4), [4, 5123]], level), level).toEqual(open.map(([id, n]) => [id, id === 'way_latria' ? 3 : n]));
         }
     });
-    it('says which world is the easiest to begin with, and why', () => expect(stepOf('step_tunnel_gate').text).toMatch(/Stonefang Tunnel is the easiest to begin with: most of its miners leave you alone/));
+    /* a suggestion, not a fact of the game: no source or number calls one world the easiest */
+    it('says which world we suggest to begin with, and why', () => {
+        expect(stepOf('step_tunnel_gate').text).toMatch(/We suggest Stonefang Tunnel: many of its miners go on digging until you hit them/);
+        expect(STEPS.filter(s => /easiest|easier/i.test(s.text))).toEqual([]);
+    });
     it('says that part 2 of the palace can come at any time, and what opens part 3', () => {
         expect(stepOf('step_tower_knight').text).toMatch(/open since the first demon: come back for it whenever you like/);
         expect(stepOf('step_big_gate').text).toMatch(/once an archdemon is beaten, the last demon of any other world/);
@@ -163,6 +167,10 @@ describe('DES-58: each step’s words, place and pictures', () => {
         expect(shown).toEqual(['ref-person-monumental', 'ref-person-maiden-in-black']);
         for (const icon of shown) expect(built).toContain(icon);
     });
+
+    /* the disc's map: the lever that lifts the gate is up over it (70.5 high), those at the foot of the towers (33.6) open the short ways back */
+    it('sends the player to the lever over the main gate, and says the lower one only opens a short way', () =>
+        expect(stepOf('step_main_gate').text).toMatch(/The lever is in the room straight across\. Another, at the foot of the stairs beyond, opens a short way back/));
 
     it('names no demon, and nobody but the two in the Nexus', () => {
         const said = walkthrough.chapters.flatMap(c => [c.title, ...c.steps.flatMap(s => [s.title, s.text])]).join(' ').toLowerCase();
