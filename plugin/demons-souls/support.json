@@ -276,7 +276,8 @@
       "seen": "What the chat is told was read on shared saves."
     },
     "chat.suggestions": {
-      "state": "no"
+      "state": "yes",
+      "seen": "Tried in tests on game states made for it. Not yet seen in play."
     },
     "chat.hints": {
       "state": "no"

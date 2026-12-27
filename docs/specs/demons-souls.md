@@ -178,3 +178,8 @@ screen shipped as not tracked.
 - **DES-60** Someone to help has a pin where the disc places them, named no sooner than their row, and none once they are free, gone or dead; one who waits in several places has one at a time.
 - **DES-61** What is pinned where the walkable floor stops short of it has its ground drawn, in the outline and the picture alike, wherever the disc has solid ground there: the way on foot from the spot to that floor, a few metres wide, or the
   spot's own when there is no way. It moves no level, leads through no wall that isn't there (DES-37), and makes up nothing where the disc has none (the lead's brief, 2026-12-27: "treasure seen floating over nothing reads as a mistake").
+- **DES-62** The chat is told how far the save has got: which archstones are open, the demons beaten, the people helped, lost and still to help, the step each open world is at, the next step and the way to it. The app drops a line that names something not
+  seen before it is sent: none of these does, but for a sentence of the way that says to bring an item not held yet, which is a line of its own; it says so while the end isn't open; it says nothing of the story at the title, and all of it fits what the app sends (the lead's brief, 2026-12-27: "the chat's questions and facts: where the
+  player is, what is beaten, what is open").
+- **DES-63** The chat offers questions by the save: which world first once the archstones open, how to beat the demon of this part once its fight has begun and until it is won, which stat to raise once levels are sold, what to finish once every
+  world is done. None names a demon or a person, and each asks for an answer that names none not met.

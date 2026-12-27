@@ -158,7 +158,7 @@ export const walkthrough: Walkthrough = {
                     'old-hero',
                     'Beat the demon of the Shrine of Storms, part 2',
                     object(SHRINE_2, 1997),
-                    'From the second archstone, a reaper waits in the hall with the altar: shoot it from the passage. The plate behind the altar opens the door to the cliffs. Each reaper calls the shadows near it, so kill it and most of them stop. The demon past the last fog is blind and goes by sound: walk, never run, and wear the Thief’s Ring if you found it in part 1 of the palace.',
+                    'From the second archstone, a reaper waits in the hall with the altar: shoot it from the passage. The plate behind the altar opens the door to the cliffs. Each reaper calls the shadows near it, so kill it and most of them stop. The demon past the last fog sees nothing and goes by sound: walk, never run, and wear the Thief’s Ring if you found it in part 1 of the palace.',
                 ),
             ),
             orElsewhere(
@@ -175,16 +175,16 @@ export const walkthrough: Walkthrough = {
                 opened(
                     'arrowMachine',
                     'fools-idol',
-                    'Stop the arrow machine in the Tower of Latria, part 1',
+                    'Stop the great statue in the Tower of Latria, part 1',
                     object(LATRIA_1, 1100),
-                    'From the cell you arrive in, look for keys on the walls: each opens the stairs to another floor. The arrow machine, a great statue, guards the ground floor, and the Warden’s Key lies right in front of it, so reach in between two volleys. That key’s gates lead round to the lever at its back.',
+                    'From the cell you arrive in, look for keys on the walls: each opens the stairs to another floor. On the ground floor a great statue shoots arrows by the dozen, and the Warden’s Key lies right in front of it, so reach in between two volleys. That key’s gates lead round to the lever at its back.',
                 ),
             ),
             demon(
                 'fools-idol',
                 'Beat the demon of the Tower of Latria, part 1',
                 object(LATRIA_1, 1999),
-                'From the arrow machine, the church is close, but its demon can’t be beaten yet: somebody at the top of the tower to the east brings it back each time it falls. Climb there and kill them first. Then take the wide steps up to the church with your shield raised, for a phantom with a crossbow is waiting. The fog is at the door.',
+                'From the great statue, the church is close, but its demon can’t be beaten yet: somebody at the top of the tower to the east brings it back each time it falls. Climb there and kill them first. Then take the wide steps up to the church with your shield raised, for a phantom with a crossbow is waiting. The fog is at the door.',
             ),
             orElsewhere(
                 demon(

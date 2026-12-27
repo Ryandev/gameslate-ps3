@@ -4,11 +4,11 @@
 
 | Game | Builds | Map & Layers | Camera | Live on Map | Pins & Wayfind | Inventory & Missions | Ref & AI |
 |---|---|---|---|---|---|---|---|
-| [Demon's Souls](README.md) | `BLES00932.01.00` (shared saves) | 2D surfaces · multi-floor | pan/zoom, 2D rotate | player (heading+room), enemies (dots), NPCs (tokens) | exits, items, objectives, POIs, auto-hide, notes | items (partial)+gear+game icons; missions (main+side) | ref (6) |
+| [Demon's Souls](README.md) | `BLES00932.01.00` (shared saves) | 2D surfaces · multi-floor | pan/zoom, 2D rotate | player (heading+room), enemies (dots), NPCs (tokens) | exits, items, objectives, POIs, auto-hide, notes | items (partial)+gear+game icons; missions (main+side) | ref (6), chips |
 
-**3 stars: 56%**
+**3 stars: 58%**
 
-Map 14 of 28, Items 4 of 9, Missions 3 of 8, Manual 5 of 14, Chat 1 of 3
+Map 14 of 28, Items 4 of 9, Missions 3 of 8, Manual 5 of 14, Chat 2 of 3
 
 Not in this game: 3D tilt (The maps are flat pictures from above, with a level for each floor); Floor names as in the game (The game gives its floors no names); Whole map (The game's worlds are apart, with no map that joins them); Rivals and other players (The game's online play, with other players in your world, has closed)
 
@@ -206,6 +206,8 @@ shades each archstone and names no level; the five words are for the bands the g
 (Boletarian Palace, Shrine of Storms, Tower of Latria, Valley of Defilement, Stonefang Tunnel),
 with the number of the part the player stands in (Map),
 and Menus at the title, its menus and the profile list. The AI is told the place, the souls, how far off the next level is, HP, what's in hand, the armour and the rings worn, and each world's tendency.
+It is told how far the save has got too (`facts.ts`): the archstones open, the demons beaten, the people helped, lost or still to help, the step each open world is at, and the next step with the way to it, nothing in it that the app
+holds back. It offers a question by where the save is (`chips.ts`): which world first, how to beat the demon just faced, which stat to raise, what to finish before the end.
 
 Missions has the way through the game (`walkthrough.ts`): the Tutorial, Boletarian Palace's part 1, a chapter for each of the four other archstones, the palace's parts 2 to 4, and the end. Each step says where its way
 starts and what to do, has its place on the Map, and ticks by what the game itself keeps: a demon beaten, a gate raised, a machine stopped. Past the palace's first demon the player picks the order: the list's is only the one we
@@ -255,6 +257,7 @@ fifteen once its fight has begun, as in Demons, and from then on the Map calls i
 | Doors, fog gates, levers, lifts and ladders, and those opened | the Map's Doors, Fog Gates, Levers and Lifts & Ladders pins | placed from the disc; opened read live; untested but for one gate and one fog (Caveats) |
 | People met, where they stand | the Map, a dot each ("NPCs" in its options); the AI | read live; four seen (Caveats) |
 | The way through the game, its next step and where that is | Missions; the Map, the next step's place marked | read live: a save past the first demon read right, the rest untested (Caveats) |
+| How far the save has got, and a question that fits it | Chat | by the same reads as Missions: seen in the app on made states, not in play |
 | The people to help, their steps, and where they wait | Missions, Side Quests; the Map's People pins | read live; untested (Caveats) |
 | Enemies near, where they stand and face, the health each has left, a boss by its name once its fight has begun | the Map, a dot each ("Enemies" in its options); the AI, how to call them only | read live |
 | The enemies: health, souls, where each is met, how to beat a demon | Ref, Enemies, with chips for the bosses and for each part reached, once built from the disc (cog) | from the disc's own tables; met, and a demon's fight begun, read live (untested but for Phalanx's: Caveats) |
@@ -280,7 +283,7 @@ What ships with a known gap, in a line or two each. [Limitations](#limitations) 
   character in the world, about half a second of a warp; the rest of the
   screen, and the load of a save, read as play (or as a cutscene, when one follows). Until the game has set up the inventory, it shows as empty.
 - **"Ready for level 13" can come early (untested in play):** the Maiden in Black sells no level before Phalanx is beaten, so with enough souls held the level bar is gone until then. She also wants the player to have spoken to
-  the Monumental, which no read tells: until they have, the bar can say a level is ready that she won't sell yet.
+  the Monumental, which the bar doesn't wait for: until they have, it can say a level is ready that she won't sell yet. Missions' next step sends them there.
 - **Every stat at 99:** there is no next level: the level bar reads "Level 712, top level", and "Next level costs" as not tracked (untested in play).
 - **The in-game menu** reads as play: the app can't tell it apart yet.
 - **Most maps (untested against the screen):** short walks were held against the game's screen in the Nexus, the three

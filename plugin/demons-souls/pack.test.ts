@@ -4,6 +4,7 @@ import { checkCatalogue, createEvaluationContext, evaluate, getCounterView, layo
 import { CATEGORY, INVENTORY_RECORDS, NO_ITEM } from './addresses.js';
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
+import { describeSave } from './facts.js';
 import { desPack } from './pack.js';
 import { DES_AMMO, DES_ARMOUR, DES_WEAPONS, type DesGear } from './gear.js';
 import { DES_PLACES } from './places.js';
@@ -337,9 +338,11 @@ describe('DES-08, DES-09: the gear grids', () => {
         expect(ownState().counters?.[grass?.count ?? '']).toBe(9);
     });
 
+    /* how far the save has got comes after all this, and is facts.test.ts's */
+    const saidOf = (state: GameState) => desPack.describeState?.(state).filter(line => !describeSave(state, desPack.catalogue).includes(line));
     const TENDENCY_LINE = 'World Tendency: Boletarian Palace Neutral, Stonefang Tunnel Neutral, Tower of Latria Neutral, Shrine of Storms Neutral, Valley of Defilement Neutral';
     it('tells the AI what is in hand and the armour worn, by name', () =>
-        expect(desPack.describeState?.(ownState())).toEqual([
+        expect(saidOf(ownState())).toEqual([
             'In Tutorial, part 1',
             'Soul level 15',
             '4321 souls',
@@ -353,18 +356,18 @@ describe('DES-08, DES-09: the gear grids', () => {
 
     it('tells the AI of empty hands and no armour', () =>
         expect(
-            desPack.describeState?.(
+            saidOf(
                 ownState({ weapons: [100300, 100300, 100300, 100300, NO_ITEM, NO_ITEM], armour: [101700, 201700, 301500, 401500] }),
             ),
         ).toEqual(['In Tutorial, part 1', 'Soul level 15', '4321 souls', 'The next soul level costs 1660 souls', '480/520 HP', TENDENCY_LINE, 'Nothing in hand', 'No armour', 'Wearing no ring']));
 
     it('names to the AI a worn weapon or armour the catalogue lacks by its id', () =>
         expect(
-            desPack.describeState?.(ownState({ weapons: [21101, 100300, 100300, 100300, NO_ITEM, NO_ITEM], armour: [190000, 201700, 301500, 401500] })),
+            saidOf(ownState({ weapons: [21101, 100300, 100300, 100300, NO_ITEM, NO_ITEM], armour: [190000, 201700, 301500, 401500] })),
         ).toEqual(['In Tutorial, part 1', 'Soul level 15', '4321 souls', 'The next soul level costs 1660 souls', '480/520 HP', TENDENCY_LINE, 'In hand: weapon #21101 (Left Hand 1)', 'Armour: armour #190000', 'Wearing no ring']));
 
     it('says nothing of the hands, the armour or the rings while the gear is not read', () =>
-        expect(desPack.describeState?.(ownState({ pointers: [[FAKE_DES.PGD_AT + INVENTORY_RECORDS, 0]] }))).toEqual([
+        expect(saidOf(ownState({ pointers: [[FAKE_DES.PGD_AT + INVENTORY_RECORDS, 0]] }))).toEqual([
             'In Tutorial, part 1',
             'Soul level 15',
             '4321 souls',

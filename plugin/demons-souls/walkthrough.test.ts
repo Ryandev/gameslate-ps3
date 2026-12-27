@@ -147,7 +147,7 @@ describe('DES-57: the order is the player’s', () => {
 
 describe('DES-58: each step’s words, place and pictures', () => {
     it('says in the first sentence where its way starts', () => {
-        for (const { id, text } of STEPS) expect(text, id).toMatch(/^From (the|its|behind) [^.]*(room|archstone|archstones|Nexus|gate|pit|cell|machine)\b/);
+        for (const { id, text } of STEPS) expect(text, id).toMatch(/^From (the|its|behind) [^.]*(room|archstone|archstones|Nexus|gate|pit|cell|statue)\b/);
     });
 
     it('has a pin on a part’s map for each, marked while it is next', () => {

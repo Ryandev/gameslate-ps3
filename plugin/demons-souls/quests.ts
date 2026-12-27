@@ -85,7 +85,7 @@ const QUESTS: readonly Quest[] = [
         id: 'quest_freke',
         title: nameOf(PLACES.freke),
         where: 'A cell on the third floor, east side, in the Tower of Latria, part 1',
-        needsText: 'The Prison of Hope, Special Key: it hangs at the top of the spiral stairs behind the arrow machine',
+        needsText: 'The Prison of Hope, Special Key: it hangs at the top of the spiral stairs behind the great statue',
         reward: 'Spells to learn in the Nexus; some cost a demon’s soul',
         done: FREKE_FREE,
         failed: story('frekeDead'),

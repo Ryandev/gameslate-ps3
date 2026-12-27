@@ -1,5 +1,7 @@
 import { themeFromSeeds, type Catalogue, type GamePack, type GameState } from '@gameslate/sdk';
 import type { CatalogueSlot } from '@gameslate/sdk';
+import { CHIPS } from './chips.js';
+import { describeSave } from './facts.js';
 import { ENEMIES_ASSET, ENEMY_FILTERS } from './enemies.js';
 import { DES_AMMO, DES_ARMOUR, DES_CONSUMABLES, DES_MATERIALS, DES_WEAPONS, type DesGear } from './gear.js';
 import { DES_KEYS, DES_RINGS, type DesItem } from './items.js';
@@ -126,7 +128,7 @@ const catalogue: Catalogue = {
             filters: ENEMY_FILTERS,
         },
     },
-    chips: [],
+    chips: CHIPS,
     pinRules: [],
     pinCategories: [
         { id: PIN_CATEGORIES.treasures, label: 'Treasures', shownByDefault: true, icon: 'bonus', doneWord: 'Collected' },
@@ -168,7 +170,7 @@ function nextLevel(c: Readonly<Record<string, number>>): string[] {
     return [`The next soul level costs ${cost} souls${left > 0 ? `, ${left} more than held` : ', already held'}`];
 }
 
-/** Where the player is, for the AI: the place, then what the state holds. */
+/** Where the player is, for the AI: the place, what the state holds, then how far the save has got (facts.ts). */
 function describeState(state: GameState): string[] {
     const c = state.counters ?? {};
     const place = DES_PLACES.get(state.locationId);
@@ -184,6 +186,7 @@ function describeState(state: GameState): string[] {
         ...(c['hp'] !== undefined && c['hpMax'] !== undefined ? [`${c['hp']}/${c['hpMax']} HP`] : []),
         ...worldTendencies(c),
         ...gearWorn(state),
+        ...describeSave(state, catalogue),
     ];
 }
 
