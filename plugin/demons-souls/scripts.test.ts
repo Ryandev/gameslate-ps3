@@ -11,6 +11,7 @@ import { loadPart } from './fixtures/lua-init.js';
 import { DES_BLOCKS, worldOf } from './places.js';
 import { WORLD_VISITED } from './known.js';
 import { NEXUS, NEXUS_STONES } from './nexus.js';
+import { REVIVER } from './step-places.js';
 import { NOT_IN_NEXUS, STORY_MARKS, type StoryMark } from './story-marks.js';
 import { blockFile } from './tools/assets.js';
 import { FALSE_WALLS, PART_WAYS, type Opened, type Way } from './ways.js';
@@ -163,7 +164,7 @@ const WAYS_OPENED = FLAGS_OF.filter(t => !MEANS[t.mark]);
 
 it("DES-55: what each flag of a person's mark means is written out for the check against the scripts", () => {
     for (const [mark, means = []] of Object.entries(MEANS)) expect(FLAGS_OF.filter(t => t.mark === mark).map(t => t.flag).sort(), mark).toEqual(means.map(([flag]) => flag).sort());
-    expect([...new Set(WAYS_OPENED.map(t => t.mark))]).toEqual(['nexus', 'archstones', 'palaceEnd', 'below', 'mainGate', 'bigGate', 'tunnelGate', 'magma', 'arrowMachine', 'mausoleum']);
+    expect([...new Set(WAYS_OPENED.map(t => t.mark))]).toEqual(['nexus', 'archstones', 'palaceEnd', 'below', 'mainGate', 'bigGate', 'tunnelGate', 'magma', 'arrowMachine', 'reviverDead', 'mausoleum']);
 });
 
 describe.runIf(SCRIPTS)("DES-55: how far the story has got, against the disc's scripts", () => {
@@ -175,6 +176,17 @@ describe.runIf(SCRIPTS)("DES-55: how far the story has got, against the disc's s
             expect(sets(lua, flag)).toBe(true);
             expect(handler(lua, THANKS_WAIT_FOR.get(flag) ?? flag)).toMatch(new RegExp(`SetNpcStateFlag\\([^)]*\\b${state}\\b`));
         }
+    });
+    it('has the one a step sends the player up the tower to set the mark as they die, for good', () => {
+        const lua = script(blockFile(REVIVER.area));
+        const [flag] = STORY_MARKS.reviverDead.any[0]?.flags ?? [];
+        const death = new RegExp(`^[^-\\n]*OnCharacterDead\\(\\s*${flag}\\s*,\\s*${REVIVER.entity}\\s*,\\s*"(\\w+)"`, 'm').exec(lua)?.[1];
+        expect(death).toBeDefined();
+        const body = lua.split(/^function /m).find(f => f.startsWith(`${death}(`)) ?? '';
+        expect(body).toMatch(new RegExp(`SetEventFlag\\(\\s*${flag}\\s*,\\s*true`));
+        /* a load leaves the flag, once set */
+        expect(loadPart(lua, [flag ?? NaN], false).flags.has(flag ?? NaN)).toBe(true);
+        expect(loadPart(lua, [], false).flags.has(flag ?? NaN)).toBe(false);
     });
     it('has Ostrava hide in part 2 only after his thanks in part 1, which only his rescue brings', () => {
         const functions = ownScripts(2).join('\n').split(/^function /m);

@@ -70,7 +70,7 @@ describe('DES-62: what the chat is told of the save', () => {
         expect(factsOf(stateOf({ told: upTo(3) })).join('\n')).toMatch(/Only the Boletarian Palace’s archstone is open/);
         const said = factsOf(stateOf({ told: upTo(6) }));
         expect(said).toContain('All five archstones are open: the worlds can be done in any order');
-        expect(said).toContain('Tower of Latria, parts 1 to 3: 3 of 5 steps done, now "Beat the demon of the Tower of Latria, part 2"');
+        expect(said).toContain('Tower of Latria, parts 1 to 3: 4 of 6 steps done, now "Beat the demon of the Tower of Latria, part 2"');
         expect(said).toContain('Shrine of Storms, parts 1 to 3: 0 of 4 steps done, now "Go to Shrine of Storms"');
     });
 

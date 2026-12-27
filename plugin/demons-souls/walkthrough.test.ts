@@ -11,7 +11,7 @@ import { NEXUS_STONES } from './nexus.js';
 import { desPack } from './pack.js';
 import { DES_PEOPLE_NAMES } from './people.js';
 import { PERSON_PICTURES, personPictureId } from './ref-pictures.js';
-import { PERSON_PLACES, stepGoal } from './step-places.js';
+import { PERSON_PLACES, REVIVER, STEP_SPOTS, stepGoal } from './step-places.js';
 import { nexusStonePin } from './tools/maps.js';
 import { walkthrough } from './walkthrough.js';
 
@@ -42,7 +42,8 @@ const WAY: ReadonlyArray<readonly [what: string, told: Told, next: string | unde
     ['the Shrine 2', [3, 4895], 'step_storm_king'],
     ['the Shrine 3', [3, 4992], 'step_to_latria'],
     ['Latria entered', [1, 8086], 'step_arrow_machine'],
-    ['the arrow machine off', [4, 352], 'step_fools_idol'],
+    ['the arrow machine off', [4, 352], 'step_reviver_dead'],
+    ['the one in the tower dead', [4, 390], 'step_fools_idol'],
     ['Latria 1', [4, 5123], 'step_maneater'],
     ['Latria 2', [4, 5251], 'step_old_monk'],
     ['Latria 3', [4, 5380], 'step_to_valley'],
@@ -99,6 +100,7 @@ describe('DES-56: where to go next', () => {
         ['Stonefang’s gate up', 'Stonefang 1'],
         ['the magma cooled', 'Stonefang 1'],
         ['the arrow machine off', 'Latria 1'],
+        ['the one in the tower dead', 'Latria 1'],
         ['the big gate up', 'the palace 3'],
     ])('goes on without the flag of %s once there is that of %s', (missing, proof) => {
         const from = WAY.findIndex(([what]) => what === proof);
@@ -146,7 +148,7 @@ describe('DES-57: the order is the player’s', () => {
             const open = [['way_tutorial', 1], ['way_palace_1', 4], ['way_stonefang', 1], ['way_shrine', 1], ['way_latria', 1], ['way_valley', 1], ['way_palace_on', 1]];
             expect(listed(upTo(5), level), level).toEqual(open);
             /* Latria begun first: its next step is there to read */
-            expect(listed([...upTo(5), [4, 5123]], level), level).toEqual(open.map(([id, n]) => [id, id === 'way_latria' ? 4 : n]));
+            expect(listed([...upTo(5), [4, 5123]], level), level).toEqual(open.map(([id, n]) => [id, id === 'way_latria' ? 5 : n]));
         }
     });
     /* a suggestion, not a fact of the game: no source or number calls one world the easiest */
@@ -171,9 +173,21 @@ describe('DES-58: each step’s words, place and pictures', () => {
             expect(goal, id).toMatchObject({ pinId, locationId });
             expect(goalPinMarked({ ...(goal ? { goal } : {}) }, { pinId, locationId }), id).toBe(true);
             /* a door or a fog gate is there all the same; somebody's place only while Next sends the player to them */
-            const person = PERSON_PLACES.some(p => p.pinId === pinId);
+            const person = [...PERSON_PLACES, ...STEP_SPOTS].some(p => p.pinId === pinId);
             expect(goalPinVisible({ ...(goal ? { goal } : {}) }, null), id).toBe(!person);
         }
+    });
+
+    /* the fight can't be won while they live, and its fog is close by: Next led straight into it */
+    it('sends the player up the tower before the church, whose demon comes back until then', () => {
+        const step = stepOf('step_reviver_dead');
+        expect(step).toMatchObject({ locationId: 'tower-of-latria-1', pinId: REVIVER.pinId });
+        expect(step.text).toMatch(/leave the church alone for now.*high in the tower to the east/);
+        const now = stateOf({ told: [...upTo(16), [4, 352]] });
+        expect(nextIn(now)).toBe('step_reviver_dead');
+        /* killed before the statue was stopped: not asked for again */
+        expect(nextOf(...upTo(16), [4, 390])).toBe('step_arrow_machine');
+        expect(nextOf(...upTo(16), [4, 390], [4, 352])).toBe('step_fools_idol');
     });
 
     it('shows only pictures the pack builds, of the two who live in the Nexus', () => {
@@ -215,11 +229,11 @@ describe('DES-58: each step’s words, place and pictures', () => {
             const safe = evaluate(revealWhen, now, ctx);
             return [spoilerView(level, { found: reach.chapter(end.id), safe, kind: 'title' }), spoilerView(level, { found: reach.step(step.id), safe, kind: 'title' })];
         };
-        for (const n of [0, 5, 27]) {
+        for (const n of [0, 5, 28]) {
             expect(seen(upTo(n), 'left'), `${n}`).toEqual(['masked', 'masked']);
             expect(seen(upTo(n), 'found'), `${n}`).not.toContain('shown');
         }
-        for (const level of ['found', 'left', 'all'] as const) expect(seen(upTo(28), level), level).toEqual(['shown', 'shown']);
+        for (const level of ['found', 'left', 'all'] as const) expect(seen(upTo(29), level), level).toEqual(['shown', 'shown']);
         const before = walkthrough.chapters.slice(0, -1).flatMap(c => [c.title, ...c.steps.flatMap(s => [s.title, s.text])]).join(' ');
         expect(before).not.toMatch(/below the Nexus|under the Nexus|all five worlds/i);
     });

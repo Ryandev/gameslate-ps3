@@ -192,3 +192,5 @@ screen shipped as not tracked.
 - **DES-66** The Nexus's map pins the archstone to each world where the disc places it, named for the world the disc's script sends the player to from it: the palace's from the start, each other once they are open or its world was been to, a "?"
   before. While the next step is in a world, or is to go there, that world's stone is marked, and no other; each world's first step is to go to it, and its "Show on map" is the stone. The hall's level shows all five, the one up the stairs too (a judge's finding, 2026-12-27: "The Nexus map
   marks no way to Next and no archstone"). How a demon's fight turns is told on that demon's page, not by the step that leads to it.
+- **DES-67** In the Tower of Latria's part 1, Next sends the player up the tower to whoever brings the demon back before it sends them to the church, and marks the tower's top on the Map, not the church's fog, until they are dead by the disc's own
+  script. The mark there is on the Map only while it is next, and names nobody (the walkthroughs' audit, 2026-12-27: Next marked the fog of a fight that can't be won yet).

@@ -62,6 +62,17 @@ export const PLACES = {
 
 export const PERSON_PLACES: readonly PersonPlace[] = Object.values(PLACES);
 
+/** Someone a step sends the player to who is no person of Missions and has no name to tell. */
+export interface StepSpot {
+    readonly pinId: string;
+    readonly area: number;
+    readonly entity: number;
+    readonly label: string;
+}
+export const REVIVER: StepSpot = { pinId: 'step-reviver', area: 0x04000000, entity: 500, label: 'Top of the east tower' };
+/** On the Map only while Next sends the player there. */
+export const STEP_SPOTS: readonly StepSpot[] = [REVIVER];
+
 export const nameOf = ({ person }: PersonPlace): string => DES_PEOPLE_NAMES[person];
 
 /** The doors, fog gates and levers a step of the walkthrough leads to, by their part and object: marked while Next is that step. */
@@ -95,6 +106,7 @@ export const wayPinId = (area: number, key: number | string): string => `way-${a
 const GOALS: ReadonlyMap<string, NonNullable<MapLandmark['goal']>> = new Map([
     ...STEP_WAYS.map(([area, object]) => [wayPinId(area, object), { locationId: locationOf(area), pinId: wayPinId(area, object), always: true }] as const),
     ...NEXUS_STONES.map(({ pinId }) => [pinId, { locationId: locationOf(NEXUS), pinId, always: true }] as const),
+    ...STEP_SPOTS.map(({ area, pinId }) => [pinId, { locationId: locationOf(area), pinId }] as const),
     ...PERSON_PLACES.filter(p => p.goal).map(p => [p.pinId, { locationId: locationOf(p.area), pinId: p.pinId }] as const),
 ]);
 /** What a pin says of the step that leads to it, if one does. */

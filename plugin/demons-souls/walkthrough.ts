@@ -4,7 +4,7 @@ import { visited } from './known.js';
 import { beatenFlag, OUT_OF_THE_TUTORIAL } from './manual.js';
 import { NEXUS, NEXUS_STONES, PAST_THE_ARCHSTONES } from './nexus.js';
 import { personPictureId } from './ref-pictures.js';
-import { locationOf, PLACES, wayPinId } from './step-places.js';
+import { locationOf, PLACES, REVIVER, wayPinId } from './step-places.js';
 import { story, type StoryMark } from './story-marks.js';
 
 /*
@@ -193,11 +193,18 @@ export const walkthrough: Walkthrough = {
                     'From the cell you arrive in, look for keys on the walls: each opens the stairs to another floor. On the ground floor a great statue shoots arrows by the dozen, and the Warden’s Key lies right in front of it, so reach in between two volleys. That key’s gates lead round to the lever at its back.',
                 ),
             ),
+            opened(
+                'reviverDead',
+                'fools-idol',
+                'Stop the demon of Latria from coming back',
+                person(REVIVER),
+                'From the great statue, leave the church alone for now: its demon comes back each time it falls, for as long as somebody high in the tower to the east lives. Go up the spiral stairs on that side and kill them.',
+            ),
             demon(
                 'fools-idol',
                 'Beat the demon of the Tower of Latria, part 1',
                 object(LATRIA_1, 1999),
-                'From the great statue, the church is close, but its demon can’t be beaten yet: somebody at the top of the tower to the east brings it back each time it falls. Climb there and kill them first. Then take the wide steps up to the church with your shield raised, for a phantom with a crossbow is waiting. The fog is at the door.',
+                'From the great statue, take the wide steps up to the church with your shield raised, for a phantom with a crossbow is waiting. The fog is at the door. With nobody left to bring it back, its demon now stays down.',
             ),
             orElsewhere(
                 demon(

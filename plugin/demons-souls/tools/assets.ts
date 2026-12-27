@@ -9,7 +9,7 @@ import { demonModels, demonPictureId, enemyPictureId, DEMON_PICTURES, FACE_PICTU
 import { DES_SCREEN_PICTURE_ID } from '../on-screen-text.js';
 import { isTreasureFlag, takenWhen } from '../treasures.js';
 import { NEXUS, NEXUS_STONES } from '../nexus.js';
-import { PERSON_PLACES, wayPinId } from '../step-places.js';
+import { PERSON_PLACES, STEP_SPOTS, wayPinId } from '../step-places.js';
 import { FALSE_WALLS, PART_WAYS, absentWhen, openedWhen, type Spot } from '../ways.js';
 import { isCollision, readCollision, type Collision, type Side } from './collision.js';
 import { enemyNotes } from './enemies.js';
@@ -22,7 +22,7 @@ import { archivesOf } from './level-textures.js';
 import { levelPictures } from './painted.js';
 import { groundUnder } from './spot-ground.js';
 import { STILL_HEIGHT, STILL_WIDTH } from './still.js';
-import { archstonePin, blockMap, groundOf, nexusStonePin, personPin, seenFromHall, treasurePin, wayPin, type LadderEnds, MAP_HYSTERESIS_MS, VIEW_H, VIEW_W } from './maps.js';
+import { archstonePin, blockMap, groundOf, nexusStonePin, personPin, seenFromHall, stepSpotPin, treasurePin, wayPin, type LadderEnds, MAP_HYSTERESIS_MS, VIEW_H, VIEW_W } from './maps.js';
 
 /*
  * Demon's Souls' maps and pictures, built in the core's sandbox from the player's own disc. A map is one asset a
@@ -121,8 +121,9 @@ function laidOut(block: DesBlock, inputs: readonly InputFile[]): Laid {
     };
     const stones = block.area === NEXUS ? NEXUS_STONES.map(s => nexusStonePin(s, placeOf(PART_OBJECT, 'archstone', s.object))) : [];
     const people = PERSON_PLACES.filter(p => p.area === block.area).map(place => personPin(place, placeOf(PART_CHARACTER, 'character', place.entity)));
+    const spots = STEP_SPOTS.filter(s => s.area === block.area).map(s => stepSpotPin(s, placeOf(PART_CHARACTER, 'character', s.entity)));
     const walked = drawnFloor(block, readFloor(msb, wholeOf(files.nvm)));
-    const placed = [...treasures, ...archstones, ...stones, ...pins, ...people];
+    const placed = [...treasures, ...archstones, ...stones, ...pins, ...people, ...spots];
     return { msb, parts, floor: [...walked, ...groundAt(block, walked, placed, { msb, parts, hkx: files.hkx })], pins: [...placed, ...seenFromHall(stones)], ladders, hkx: files.hkx };
 }
 

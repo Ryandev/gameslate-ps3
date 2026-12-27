@@ -42,6 +42,8 @@ export const STORY_MARKS = {
     tunnelGate: mark(STONEFANG, [0]),
     magma: mark(STONEFANG, [20]),
     arrowMachine: mark(LATRIA, [352]),
+    /** whoever brings Latria's first demon back each time it falls is dead */
+    reviverDead: mark(LATRIA, [390]),
     mausoleum: mark(PALACE, [211]),
     /* Ostrava in each part of the palace: helped, once he is in any later state. 16005 (hiding in part 2) is no exception: the
      * scripts bring it only after his thanks. One he takes in the Nexus says only that the first part is behind him. His thanks for the

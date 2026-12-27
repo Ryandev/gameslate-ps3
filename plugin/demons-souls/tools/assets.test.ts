@@ -8,7 +8,7 @@ import { DES_BLOCKS, type DesBlock } from '../places.js';
 import { blockFile, desExtractor, drawnFloor } from './assets.js';
 import { PART_DEMON } from '../archstones.js';
 import { NEXUS, NEXUS_STONES } from '../nexus.js';
-import { nameOf, PERSON_PLACES } from '../step-places.js';
+import { nameOf, PERSON_PLACES, REVIVER, stepGoal, wayPinId } from '../step-places.js';
 import { isTreasureFlag } from '../treasures.js';
 import { missions } from '../quests.js';
 import { walkthrough } from '../walkthrough.js';
@@ -142,6 +142,13 @@ describe('DES-60: the people of Missions on each map', () => {
                 ...(p.hiddenWhen ? { hiddenWhen: p.hiddenWhen } : {}),
             })),
         );
+    });
+    it('DES-67: marks the top of Latria’s tower only as a step’s goal', () => {
+        const pinsOf = (id: string, area: number) => locationOf(desExtractor().buildAsset(`map.${id}`, fakeBlock(blockFile(area), [FLOOR]))).flatMap(o => (o.location.map?.layers ?? []).flatMap(l => l.landmarks));
+        for (const b of DES_BLOCKS) {
+            const found = pinsOf(b.id, b.area).filter(p => p.id === REVIVER.pinId);
+            expect(found, b.id).toEqual(b.area === REVIVER.area ? [{ id: REVIVER.pinId, kind: 'poi', label: 'Top of the east tower', world: WAY_AT, goal: stepGoal(REVIVER.pinId).goal }] : []);
+        }
     });
     it('is refused where the disc lacks one, or has two', () => {
         const name = blockFile(0x01000000);
@@ -468,6 +475,16 @@ describe.runIf(DES_MAP)('DES-18, DES-19: the maps of the disc', () => {
             const corners = drawnFloor(b, floorOf(b)).flatMap(t => t.at);
             for (const { id, world } of people) expect(Math.min(...corners.map(c => Math.hypot(...c.map((v, i) => v - (world[i] ?? NaN))))), id).toBeLessThan(12);
         }
+    }, 300_000);
+    it('DES-67: finds the one a step sends the player up Latria’s tower to, over the church’s fog and by the ground drawn', () => {
+        const b = DES_BLOCKS.find(x => x.area === REVIVER.area);
+        if (!b) throw new Error('no Latria');
+        const pins = locationOf(desExtractor().buildAsset(`map.${b.id}`, fromDisc(b))).flatMap(o => (o.location.map?.layers ?? []).flatMap(l => l.landmarks));
+        const at = (id: string) => pins.find(p => p.id === id)?.world ?? [NaN, NaN, NaN];
+        const [x, y, z] = at(REVIVER.pinId);
+        expect(y).toBeGreaterThan(at(wayPinId(b.area, 1999))[1]);
+        const corners = drawnFloor(b, floorOf(b)).flatMap(t => t.at);
+        expect(Math.min(...corners.map(c => Math.hypot(c[0] - x, c[1] - y, c[2] - z)))).toBeLessThan(12);
     }, 300_000);
     it('DES-61: draws ground under each treasure and person the disc has solid ground for, and moves no level', () => {
         const bare: string[] = [];

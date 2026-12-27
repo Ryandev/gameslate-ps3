@@ -1,7 +1,7 @@
 import { encodeHeights, type Condition, type FloorplanDrawingOutput, type FloorplanLayer, type MapLandmark, type MapLayer } from '@gameslate/sdk';
 import type { NexusStone } from '../nexus.js';
 import { PIN_CATEGORIES } from '../pin-categories.js';
-import { nameOf, stepGoal, type PersonPlace } from '../step-places.js';
+import { nameOf, stepGoal, type PersonPlace, type StepSpot } from '../step-places.js';
 import type { WayKind } from '../ways.js';
 import { bounds, cutFloors, groundAt, heightOf, partAt } from './floors.js';
 import type { Collision, EdgeKind, End, Side } from './collision.js';
@@ -389,6 +389,9 @@ export const personPin = (place: PersonPlace, at: Vec3): MapLandmark => ({
     ...(place.revealWhen ? { revealWhen: place.revealWhen } : {}),
     ...(place.hiddenWhen ? { hiddenWhen: place.hiddenWhen } : {}),
 });
+
+/** Where a step sends the player to somebody without a name. */
+export const stepSpotPin = ({ pinId, label }: StepSpot, at: Vec3): MapLandmark => ({ ...pinAt(at), kind: 'poi', id: pinId, label, ...stepGoal(pinId) });
 
 /** A ladder's ends, and the id its pins are kept by. */
 export interface LadderEnds {
