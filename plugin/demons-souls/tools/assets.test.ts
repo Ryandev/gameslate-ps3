@@ -13,8 +13,8 @@ import { missions } from '../quests.js';
 import { walkthrough } from '../walkthrough.js';
 import { FALSE_WALLS, PART_WAYS } from '../ways.js';
 import { readCollision } from './collision.js';
-import { PART_NAVMESH, readFloor, readMsb, readTreasures, type Triangle } from './files.js';
-import { bounds, cutFloors } from './floors.js';
+import { PART_NAVMESH, readFloor, readMsb, readTreasures, type Triangle, type Vec3 } from './files.js';
+import { bounds, cutFloors, groundAt } from './floors.js';
 import { openSides, VIEW_H, VIEW_W } from './maps.js';
 
 const FLOOR = slab(0, 0, 20, 20, 0);
@@ -399,6 +399,29 @@ describe.runIf(DES_MAP)('DES-18, DES-19: the maps of the disc', () => {
             const corners = drawnFloor(b, floorOf(b)).flatMap(t => t.at);
             for (const { id, world } of people) expect(Math.min(...corners.map(c => Math.hypot(...c.map((v, i) => v - (world[i] ?? NaN))))), id).toBeLessThan(12);
         }
+    }, 300_000);
+    it('DES-61: draws ground under each treasure and person the disc has solid ground for, and moves no level', () => {
+        const bare: string[] = [];
+        for (const b of DES_BLOCKS) {
+            const outputs = desExtractor().buildAsset(`map.${b.id}`, fromDisc(b));
+            const layers = locationOf(outputs).flatMap(o => o.location.map?.layers ?? []);
+            expect(layers.slice(1).map(l => l.yRange?.[0]), b.id).toEqual(cutFloors(drawnFloor(b, floorOf(b))).cuts);
+            for (const l of layers) {
+                const drawing = outputs.flatMap(o => (o.kind === 'floorplan' && o.id === l.id ? [o.drawing] : []))[0];
+                if (!drawing?.heights) throw new Error('no ground');
+                const { triangles } = decodeHeights(drawing.heights.data);
+                const at = (i: number): Vec3 => [triangles[i] ?? NaN, triangles[i + 2] ?? NaN, triangles[i + 1] ?? NaN];
+                const ground = Array.from({ length: triangles.length / 9 }, (_, i): Triangle => ({ at: [at(i * 9), at(i * 9 + 3), at(i * 9 + 6)], piece: 0 }));
+                const scale = l.affine[0];
+                const spots = l.landmarks.filter(p => p.category === 'treasures' || p.category === 'people').map(({ world: [x, y, z] }) => ({ x, y, z, ...worldToMapPoint(l, { x, y, z, headingDeg: 0 }) }));
+                const about = [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]] as const;
+                for (const { u, v, y } of spots)
+                    if (!about.some(([i, j]) => ground.some(t => Math.abs((groundAt(t, u + i * scale, v + j * scale) ?? NaN) - y) < 2.6))) bare.push(l.id);
+            }
+        }
+        /* the others lie on an object, or over ground further below than a step: which would only say something else */
+        expect(bare.length).toBeLessThan(16);
+        expect(bare.filter(id => /^(the-nexus|shrine-of-storms-3|stonefang-tunnel-1|valley)/.test(id))).toEqual([]);
     }, 300_000);
     it('DES-32: finds every way of the table on the disc, by the ground drawn', () => {
         for (const b of DES_BLOCKS) {

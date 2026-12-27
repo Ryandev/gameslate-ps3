@@ -176,3 +176,5 @@ screen shipped as not tracked.
 - **DES-59** Side Quests has the people to help, only where the game keeps their state: what each needs, gives and is waiting for, done or failed as that state says. A row, and its person's name, opens once the player has come near
   them or their errand is begun; Freke's and Urbain's also once their world's first demon is beaten, in Ref alike.
 - **DES-60** Someone to help has a pin where the disc places them, named no sooner than their row, and none once they are free, gone or dead; one who waits in several places has one at a time.
+- **DES-61** What is pinned where the walkable floor stops short of it has its ground drawn, in the outline and the picture alike, wherever the disc has solid ground there: the way on foot from the spot to that floor, a few metres wide, or the
+  spot's own when there is no way. It moves no level, leads through no wall that isn't there (DES-37), and makes up nothing where the disc has none (the lead's brief, 2026-12-27: "treasure seen floating over nothing reads as a mistake").

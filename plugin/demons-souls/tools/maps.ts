@@ -395,7 +395,8 @@ export interface Ground {
 }
 
 export function groundOf(whole: readonly Triangle[], placed: readonly MapLandmark[] = [], ladders: readonly LadderEnds[] = []): Ground {
-    const { cuts, unparted } = cutFloors(whole);
+    /* where the walkable floor parts, whatever ground was added to it (spot-ground.ts numbers its pieces below 0): the levels stay where they were */
+    const { cuts, unparted } = cutFloors(whole.filter(t => t.piece >= 0));
     const floor = cuts.reduce(partAt, whole);
     const [low, high] = bounds(floor.map(t => heightOf(t.at)));
     const edges = [low - BEYOND, ...cuts, high + BEYOND];

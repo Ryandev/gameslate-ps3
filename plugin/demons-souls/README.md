@@ -164,6 +164,8 @@ names only the world, so a part has a number, in the game's order: "Boletarian P
     object, one at the end of the part's own files, or a drop under a metre wide. Caveats says how many there are.
 - **It shows the walkable floor:** a table, a pillar or a wall is a gap in it, and the floor ends about half a
   metre short of a wall.
+- **Ground under what is pinned (DES-61):** the walkable floor leaves out ledges and corners a player can stand on. Where a treasure, a lever or a person lies past it, the solid ground on the way there, from the part's collision file, is
+  drawn too (`tools/spot-ground.ts`). Fifteen treasures and people still stand on something that is an object or none of the ground.
 - **A wall that isn't there** (three, all in the Shrine of Storms) is drawn as the wall the player sees, with no pin and no word of it. It stays a wall on the map once it is broken. The floor
   behind it is drawn, as every other's is.
 - **Treasures:** a pin on each thing the disc places to be taken, on the level it lies on, labelled "Treasure" and no more: what

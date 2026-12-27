@@ -62,7 +62,7 @@ const OVER = REACH / STRETCH * CLIMB + 2;
 const cell = (v: number): number => Math.floor(v / SQUARE);
 
 /** The squares, seen from above, that anything will be asked about. */
-class Squares {
+export class Squares {
     private readonly wide: number;
     private readonly deep: number;
     private readonly tops: Float64Array;
@@ -76,6 +76,11 @@ class Squares {
         this.wide = i1 - i0 + 1;
         this.deep = j1 - j0 + 1;
         this.tops = new Float64Array(this.wide * this.deep).fill(-Infinity);
+    }
+    /** Those within `far` metres of some places. */
+    static about(places: readonly Vec3[], far: number): Squares {
+        const [[x0, x1], [z0, z1]] = [bounds(places.map(p => p[0])), bounds(places.map(p => p[2]))];
+        return new Squares(cell(x0 - far), cell(z0 - far), cell(x1 + far), cell(z1 + far));
     }
     get count(): number {
         return this.tops.length;
@@ -97,6 +102,10 @@ class Squares {
         const at = this.at(cell(x), cell(z));
         if (at >= 0 && y + OVER > (this.tops[at] ?? NaN)) this.tops[at] = y + OVER;
     }
+    /** The same of everywhere within `far` metres of a place. */
+    wantAbout(x: number, y: number, z: number, far: number): void {
+        for (let i = -far; i <= far; i += SQUARE) for (let j = -far; j <= far; j += SQUARE) this.want(x + i, y, z + j);
+    }
     /** The highest anything will be asked about in a square: -Infinity where nothing is. */
     top(at: number): number {
         return this.tops[at] ?? -Infinity;
@@ -104,7 +113,7 @@ class Squares {
 }
 
 /** Triangles by where they are; only those over the squares wanted, and no higher, are kept. */
-class Grid {
+export class Grid {
     /** three numbers a triangle: its lowest and highest, and where its corners are */
     private readonly squares: Array<number[] | undefined>;
     /** nine numbers a triangle, then the upward share of its normal */
@@ -147,6 +156,19 @@ class Grid {
             const up = uz * vx - ux * vz;
             this.corners.push(Math.abs(up) / Math.hypot(uy * vz - uz * vy, up, ux * vy - uy * vx));
         }
+    }
+    /** The triangles flatter than `slope` in the squares within `far` metres of some places, each once. */
+    levelAbout(places: readonly Vec3[], far: number, slope: number): Array<readonly [Vec3, Vec3, Vec3]> {
+        const found = new Set<number>();
+        for (const [x, , z] of places)
+            for (let i = cell(x - far); i <= cell(x + far); i++)
+                for (let j = cell(z - far); j <= cell(z + far); j++) {
+                    const square = this.squares[this.plan.at(i, j)] ?? [];
+                    for (let n = 2; n < square.length; n += 3) found.add(square[n] ?? 0);
+                }
+        const p = this.corners;
+        const corner = (at: number): Vec3 => [p[at] ?? NaN, p[at + 1] ?? NaN, p[at + 2] ?? NaN];
+        return [...found].filter(at => (p[at + 9] ?? NaN) >= slope).map(at => [corner(at), corner(at + 3), corner(at + 6)] as const);
     }
     /** The highest ground at a place that is no higher than `top`; -Infinity where there is none. */
     below(x: number, z: number, top: number): number {
@@ -307,23 +329,12 @@ function acrossAt(solid: Grid, [x, y, z]: Vec3): Side | undefined {
     return best?.side;
 }
 
-/** A block's collision near the sides it will be asked about, and what shuts the passages at some `places`. The rest isn't kept. */
-export function readCollision(msb: Uint8Array, hkxbnd: Uint8Array, sides: readonly Side[], places: readonly Vec3[] = []): Collision {
-    const ends = [...sides.flatMap(([a, b]) => [a, b]), ...places];
-    const [[x0, x1], [z0, z1]] = [bounds(ends.map(p => p[0])), bounds(ends.map(p => p[2]))];
-    const ROOM = REACH + PASSAGE;
-    const squares = new Squares(cell(x0 - ROOM), cell(z0 - ROOM), cell(x1 + ROOM), cell(z1 + ROOM));
-    const grids: Grids = { solid: new Grid(squares), lethal: new Grid(squares), unsure: new Grid(squares) };
-    const middles = (side: Side): Vec3[] => {
-        const n = stretchesOf(side);
-        return Array.from({ length: n }, (_, i) => mid(side, (i + 0.5) / n));
-    };
-    for (const side of sides) for (const [x, y, z] of middles(side)) for (let on = -2; on <= REACH + 2; on += STRETCH) squares.want(x + on * side[2][0], y, z + on * side[2][1]);
-    for (const [x, y, z] of places) for (let i = -PASSAGE - 1; i <= PASSAGE + 1; i++) for (let j = -PASSAGE - 1; j <= PASSAGE + 1; j++) squares.want(x + i, y, z + j);
+/* a block's collision, each part of it into the grid for what it is solid to; none for what doesn't stop the player */
+function fillGrids(msb: Uint8Array, hkxbnd: Uint8Array, gridFor: (filter: number) => Grid | undefined): void {
     /* the disc keeps the meshes the map calls `h…` under `l…` */
     const meshes = readBnd(hkxbnd);
     for (const part of readCollisionParts(msb)) {
-        const grid = part.filter <= SOLID_TO_ALL ? grids.solid : LETHAL.includes(part.filter) ? grids.lethal : UNSURE.includes(part.filter) ? grids.unsure : undefined;
+        const grid = gridFor(part.filter);
         if (!grid) continue;
         const mesh = meshes.get(part.model.replace(/^h/, 'l'));
         if (!mesh) throw new Error(`the block bumps into ${part.model}, which its archive hasn't`);
@@ -334,6 +345,22 @@ export function readCollision(msb: Uint8Array, hkxbnd: Uint8Array, sides: readon
             grid.add(m);
         }
     }
+}
+
+/** What is solid to all in a block, put in a grid. */
+export const fillSolid = (msb: Uint8Array, hkxbnd: Uint8Array, solid: Grid): void => fillGrids(msb, hkxbnd, filter => (filter <= SOLID_TO_ALL ? solid : undefined));
+
+/** A block's collision near the sides it will be asked about, and what shuts the passages at some `places`. The rest isn't kept. */
+export function readCollision(msb: Uint8Array, hkxbnd: Uint8Array, sides: readonly Side[], places: readonly Vec3[] = []): Collision {
+    const squares = Squares.about([...sides.flatMap(([a, b]) => [a, b]), ...places], REACH + PASSAGE);
+    const grids: Grids = { solid: new Grid(squares), lethal: new Grid(squares), unsure: new Grid(squares) };
+    const middles = (side: Side): Vec3[] => {
+        const n = stretchesOf(side);
+        return Array.from({ length: n }, (_, i) => mid(side, (i + 0.5) / n));
+    };
+    for (const side of sides) for (const [x, y, z] of middles(side)) for (let on = -2; on <= REACH + 2; on += STRETCH) squares.want(x + on * side[2][0], y, z + on * side[2][1]);
+    for (const [x, y, z] of places) for (let i = -PASSAGE - 1; i <= PASSAGE + 1; i++) for (let j = -PASSAGE - 1; j <= PASSAGE + 1; j++) squares.want(x + i, y, z + j);
+    fillGrids(msb, hkxbnd, filter => (filter <= SOLID_TO_ALL ? grids.solid : LETHAL.includes(filter) ? grids.lethal : UNSURE.includes(filter) ? grids.unsure : undefined));
     return {
         sorted: sides_ =>
             sides_.flatMap(side => {

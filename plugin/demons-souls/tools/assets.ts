@@ -16,6 +16,7 @@ import { aboveTheDrop } from './floors.js';
 import { demonStill, FACE_SIDE, imageOutput, modelFile, screenFile, wholeOf } from './pictures.js';
 import { screenPicture } from './screens.js';
 import { levelPictures } from './painted.js';
+import { groundUnder } from './spot-ground.js';
 import { STILL_HEIGHT, STILL_WIDTH } from './still.js';
 import { archstonePin, blockMap, groundOf, personPin, treasurePin, wayPin, type LadderEnds, MAP_HYSTERESIS_MS, VIEW_H, VIEW_W } from './maps.js';
 
@@ -84,6 +85,17 @@ interface Laid {
     readonly hkx: InputFile | undefined;
 }
 
+/* the ground the walkable floor lacks where something is pinned (DES-61) */
+function groundAt(block: DesBlock, walked: readonly Triangle[], pins: readonly MapLandmark[], { msb, parts, hkx }: Pick<Laid, 'msb' | 'parts' | 'hkx'>): Triangle[] {
+    if (!hkx || !isCollision(hkx)) return [];
+    try {
+        return groundUnder(walked, pins.map(p => p.world), { msb, hkx }, falseWalls(block, parts));
+    } catch {
+        /* recovers: as where the file is missing, the map has the walkable floor alone (`collisionBy`) */
+        return [];
+    }
+}
+
 function laidOut(block: DesBlock, inputs: readonly InputFile[]): Laid {
     const files = filesOf(block, inputs);
     if (!files) throw new Error(`${block.name}: no ${blockFile(block.area)} among ${inputs.length} files`);
@@ -102,7 +114,9 @@ function laidOut(block: DesBlock, inputs: readonly InputFile[]): Laid {
         if (!part || more.length > 0) throw new Error(`${blockFile(block.area)}: character ${place.entity} is placed ${part ? more.length + 1 : 0} times`);
         return personPin(place, part.position);
     });
-    return { msb, parts, floor: drawnFloor(block, readFloor(msb, wholeOf(files.nvm))), pins: [...treasures, ...archstones, ...pins, ...people], ladders, hkx: files.hkx };
+    const walked = drawnFloor(block, readFloor(msb, wholeOf(files.nvm)));
+    const placed = [...treasures, ...archstones, ...pins, ...people];
+    return { msb, parts, floor: [...walked, ...groundAt(block, walked, placed, { msb, parts, hkx: files.hkx })], pins: placed, ladders, hkx: files.hkx };
 }
 
 /* where the walls that aren't there stand (DES-37) */
