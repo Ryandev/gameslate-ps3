@@ -51,9 +51,10 @@ const GAMES: Readonly<Record<string, PadNotes>> = {
     },
 };
 
+/* the section the pad is drawn from: Controls, since How to Play has a page of its own (DES-64) */
 const howTo = (pack: GamePack) => {
-    const section = (pack.catalogue.reference ?? []).find(s => s.id === 'how_to_play');
-    if (!section) throw new Error(`${pack.id} has no How to Play`);
+    const section = (pack.catalogue.reference ?? []).find(s => s.id === 'controls');
+    if (!section) throw new Error(`${pack.id} has no Controls`);
     return section;
 };
 /** Every row that names a button, by its entry and label. */

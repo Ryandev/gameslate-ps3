@@ -4,11 +4,11 @@
 
 | Game | Builds | Map & Layers | Camera | Live on Map | Pins & Wayfind | Inventory & Missions | Ref & AI |
 |---|---|---|---|---|---|---|---|
-| [Demon's Souls](README.md) | `BLES00932.01.00` (shared saves) | 2D surfaces · multi-floor | pan/zoom, 2D rotate | player (heading+room), enemies (dots), NPCs (tokens) | exits, items, objectives, POIs, auto-hide, notes | items (partial)+gear+game icons; missions (main+side) | ref (6), chips |
+| [Demon's Souls](README.md) | `BLES00932.01.00` (shared saves) | 2D surfaces · multi-floor | pan/zoom, 2D rotate | player (heading+room), enemies (dots), NPCs (tokens) | exits, items, objectives, POIs, auto-hide, notes | items (partial)+gear+game icons; missions (main+side) | ref (8), chips |
 
-**3 stars: 58%**
+**3 stars: 60%**
 
-Map 14 of 28, Items 4 of 9, Missions 3 of 8, Manual 5 of 14, Chat 2 of 3
+Map 14 of 28, Items 4 of 9, Missions 3 of 8, Manual 6 of 14, Chat 2 of 3
 
 Not in this game: 3D tilt (The maps are flat pictures from above, with a level for each floor); Floor names as in the game (The game gives its floors no names); Whole map (The game's worlds are apart, with no map that joins them); Rivals and other players (The game's online play, with other players in your world, has closed)
 
@@ -218,17 +218,17 @@ Side Quests (`quests.ts`) has the eight people whose state the game keeps: Ostra
 wait. A row opens once the player has come near its person, or the game's own marks show their errand begun (Freke and Urbain also once their world's first demon is beaten, as in Ref), and reads failed once its person is dead, but not once they had been helped or freed. A key alone
 opens no row: it would name somebody not met. How far each has got is read live, in whichever world the player is (`story-marks.ts`).
 
-Ref is a manual, as the game's printed one would be (`manual.ts`, its text in `manual-text.ts`):
-Backstory (the Old One and the fog), The Story So Far (the opening from the start; the palace and
+Ref is a manual, as the game's printed one would be, a page to a tab as in the other games (`manual.ts`, its text in `manual-text.ts`, `people-text.ts`, `ring-text.ts` and `demon-text.ts`):
+Story, which is the backstory (the Old One and the fog) and the story so far (the opening from the start; the palace and
 each other world once its first demon is beaten), Characters (the Nexus's first residents from
-the start; Blacksmith Ed, Sage Freke and Saint Urbain once their world's part opens, the last two also once met), How to Play
-(the PS3 controls three sources agree on, souls and bloodstains, body and soul form, the Nexus,
-World and Character Tendency) and Demons (each once its fight has begun). Each demon beaten is read live from
+the start; Blacksmith Ed, Sage Freke and Saint Urbain once their world's part opens, the last two also once met; the six people with a
+Side Quest alone once they are met or it is begun), Controls (those of the PS3 pad three sources agree on), How to play (stamina, load, the eight stats, poison and plague, souls and bloodstains, body and soul form, the Nexus,
+World and Character Tendency), Rings (what each ring you carry does), Enemies and Demons (each once its fight has begun, with how to beat it and the soul it leaves). Each demon beaten is read live from
 the flag its death sets (untested past Phalanx: Caveats); the text is written for the PS3
 original, not the 2020 remake. People are told without their fates, and no part tells the ending.
-Each demon and six of the eight people have a picture (Builds), seen only once the entry is named.
+Each demon and six of the fourteen people have a picture (Builds), seen only once the entry is named.
 
-After it, once built, Ref lists the Enemies: sixteen demons, then the other kinds the disc's map files place, each with its health, its souls, what does nothing to it, where it is met and, for the
+Enemies, once built, lists them: sixteen demons, then the other kinds the disc's map files place, each with its health, its souls, what does nothing to it, where it is met and, for the
 fifteen demons Ref tells of, a line on how to beat it. An enemy is named once the player has come within eight metres of one or hurt one this play, or has beaten the demon of a part it lives in; one of the
 fifteen once its fight has begun, as in Demons, and from then on the Map calls it by its name. The rest are a count.
 
@@ -262,7 +262,7 @@ fifteen once its fight has begun, as in Demons, and from then on the Map calls i
 | Enemies near, where they stand and face, the health each has left, a boss by its name once its fight has begun | the Map, a dot each ("Enemies" in its options); the AI, how to call them only | read live |
 | The enemies: health, souls, where each is met, how to beat a demon | Ref, Enemies, with chips for the bosses and for each part reached, once built from the disc (cog) | from the disc's own tables; met, and a demon's fight begun, read live (untested but for Phalanx's: Caveats) |
 | Maps of the twenty parts, with levels | Map, once built from the disc (cog) | checked against the screen in nine of them; the rest untested there (Caveats) |
-| The manual: Backstory, The Story So Far, Characters, How to Play, Demons | Ref | written; past the opening, each part, and the people met in it open on a demon beaten (untested past Phalanx), a demon on its fight begun (untested but for Phalanx's: Caveats), read live |
+| The manual: Story, Characters, Controls, How to play, Rings, Demons | Ref | written; past the opening, each part, and the people met in it open on a demon beaten (untested past Phalanx), a demon on its fight begun (untested but for Phalanx's: Caveats), a ring on being carried, read live |
 
 ## Caveats
 
@@ -353,11 +353,12 @@ What ships with a known gap, in a line or two each. [Limitations](#limitations) 
   tab); spells; what's in storage; the character's own tendency.
   Side Quests leaves out everyone whose errand leaves nothing the pack can read, or has none: Patches, Mephistopheles' killings, Yurt, Satsuki, Scirvir, Selen and Garl Vinland, Executioner Miralda, and the merchants, who can die but only
   sell. Rydell's row can't tell whether the world's tendency lets the player at his key.
-  How to Play leaves out the directional buttons, Start and Select (no three sources named them
-  alike) and online play (the PS3's servers are gone). Demons, and the list of enemies, leave out two
+  Ref has no page of what the game's own screen shows: its picture would be drawn from the disc's menu files, which haven't been read for it. Its Rings page tells of rings alone, and only those carried, not those in storage.
+  Controls leaves out the directional buttons, Start and Select (no three sources named them
+  alike); How to play leaves out online play (the PS3's servers are gone). Demons, and the list of enemies, leave out two
   whose names would give too much away.
 - **Not shown:** on a painted map, the ground whose models or textures the folder lacks: the cog names the first model or texture file missing and how many more. Whether a file is whole isn't checked before the build.
-- **Not shown:** pictures of the Crestfallen Warrior and Stockpile Thomas in Ref, and the faces of the others on the Map: the first two wear a
+- **Not shown:** pictures of the Crestfallen Warrior, Stockpile Thomas and the six people with a Side Quest alone in Ref, and the faces of the others on the Map: the first two wear a
   player's face, which the game shapes from numbers in files the build can't reach together, and no loading screen has them. Ostrava,
   Yuria, Patches, Scirvir, Selen Vinland and Old King Doran keep a plain dot, as their screens hide their faces. The lining of the Dragon God's mouth is
   missing from its picture (its texture is in another archive).

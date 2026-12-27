@@ -211,7 +211,7 @@ describe('DES-27: the people on the map', () => {
     });
     it("calls the manual's people as the manual does", () => {
         const manual = (desPack.catalogue.reference ?? []).find(s => s.id === 'people')?.entries.map(e => e.title) ?? [];
-        expect(manual).toHaveLength(8);
+        expect(manual).toHaveLength(14);
         const here = Object.entries(DES_PEOPLE_HERE).flatMap(([world, who]) => Object.keys(who).map(id => personHere(Number(world), Number(id))?.name));
         expect(here).toEqual(expect.arrayContaining(manual));
     });

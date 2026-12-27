@@ -313,7 +313,9 @@ describe('DES-30, DES-31: what the build makes', () => {
 describe('DES-30, DES-31: whose picture is whose', () => {
     it('shows a picture on an entry that has one alone, and names no demon the manual leaves out', () => {
         expect(section('demons').every(e => e.icon !== undefined && e.revealWhen !== undefined)).toBe(true);
-        expect(section('people').filter(e => e.icon === undefined).map(e => e.title)).toEqual(['Crestfallen Warrior', 'Stockpile Thomas']);
+        expect(section('people').filter(e => e.icon === undefined).map(e => e.title)).toEqual(
+            ['Crestfallen Warrior', 'Stockpile Thomas', 'Ostrava of Boletaria', 'Biorr of the Twin Fangs', 'Yuria, the Witch', 'Graverobber Blige', 'Lord Rydell', 'Old King Doran'],
+        );
         expect(new Set(drawnEntries().map(e => e.icon)).size).toBe(drawnEntries().length);
     });
     /* the captions, read off the screens themselves */

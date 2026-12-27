@@ -13,7 +13,7 @@ import { describe, expect, it } from 'vitest';
 import { DEMON_FLAG } from './addresses.js';
 import { NEXUS, stateOf as savedAs, type Told } from './fixtures/saves.js';
 import { DES_BOSSES } from './manual.js';
-import { DES_BOSS_TEXT } from './manual-text.js';
+import { DES_BOSS_TEXT } from './demon-text.js';
 import { desPack } from './pack.js';
 import { DES_PEOPLE_NAMES } from './people.js';
 

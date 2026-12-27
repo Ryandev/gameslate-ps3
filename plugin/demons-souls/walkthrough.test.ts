@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { DES_KINDS } from './enemies.js';
 import { NEXUS, playedOn, stateOf, type Told } from './fixtures/saves.js';
 import { DES_BOSSES } from './manual.js';
-import { DES_BOSS_TEXT } from './manual-text.js';
+import { DES_BOSS_TEXT } from './demon-text.js';
 import { desPack } from './pack.js';
 import { DES_PEOPLE_NAMES } from './people.js';
 import { PERSON_PICTURES, personPictureId } from './ref-pictures.js';

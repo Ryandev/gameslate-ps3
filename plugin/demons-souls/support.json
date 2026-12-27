@@ -36,7 +36,9 @@
     "backstory",
     "story_so_far",
     "people",
+    "controls",
     "how_to_play",
+    "rings_found",
     "demons",
     "enemies"
   ],
@@ -182,7 +184,8 @@
       "state": "no"
     },
     "items.details": {
-      "state": "no"
+      "state": "partial",
+      "note": "What each ring does is on a page of its own in Ref, once you carry it."
     },
     "items.whereToFind": {
       "state": "no"
@@ -224,7 +227,8 @@
       "seen": "Written from guides that agree, and seen in the app."
     },
     "ref.controllerPicture": {
-      "state": "no"
+      "state": "yes",
+      "seen": "Seen in the app on game states made for it."
     },
     "ref.onScreen": {
       "state": "no"
@@ -265,7 +269,7 @@
     },
     "ref.people": {
       "state": "partial",
-      "note": "Eight people are told of, six with a picture."
+      "note": "Fourteen people are told of, six with a picture."
     },
     "ref.fillsInAsYouPlay": {
       "state": "partial",

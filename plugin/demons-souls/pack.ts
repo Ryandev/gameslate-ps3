@@ -5,7 +5,7 @@ import { describeSave } from './facts.js';
 import { ENEMIES_ASSET, ENEMY_FILTERS } from './enemies.js';
 import { DES_AMMO, DES_ARMOUR, DES_CONSUMABLES, DES_MATERIALS, DES_WEAPONS, type DesGear } from './gear.js';
 import { DES_KEYS, DES_RINGS, type DesItem } from './items.js';
-import { DES_MANUAL } from './manual.js';
+import { DES_MANUAL, DES_MANUAL_PAGES, ENEMIES_SECTION_ID } from './manual.js';
 import { PIN_CATEGORIES } from './pin-categories.js';
 import { missions } from './quests.js';
 import { walkthrough } from './walkthrough.js';
@@ -116,13 +116,14 @@ const catalogue: Catalogue = {
     walkthrough,
     missions,
     collectibles: [],
-    /* the manual: backstory, the story so far, characters, how to play and the demons (manual.ts) */
+    /* the manual, and which page each of its sections is on (manual.ts) */
     reference: DES_MANUAL,
+    manual: DES_MANUAL_PAGES,
     /* every kind the map files place, from the disc's own tables (tools/enemies.ts), named once met */
     actorNotes: {
         file: `notes/${ENEMIES_ASSET}.json`,
         reference: {
-            id: 'enemies',
+            id: ENEMIES_SECTION_ID,
             title: 'Enemies',
             intro: 'Each is named once you have met it, or beaten the demon of a part it lives in; a great demon once its fight has begun. HP is for a first game with the world tendency neutral.',
             filters: ENEMY_FILTERS,

@@ -1,6 +1,6 @@
 import { createEvaluationContext, evaluate, findNextStep, type Catalogue, type GameState } from '@gameslate/sdk';
 import { DES_BOSSES, beatenFlag } from './manual.js';
-import { DES_BOSS_TEXT } from './manual-text.js';
+import { DES_BOSS_TEXT } from './demon-text.js';
 import { STORY_MARKS, story } from './story-marks.js';
 import { FIVE_WORLDS, PAST_THE_ARCHSTONES } from './walkthrough.js';
 

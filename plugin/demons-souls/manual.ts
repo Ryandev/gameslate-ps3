@@ -1,22 +1,18 @@
-import type { Condition, ReferenceEntry, ReferenceSection } from '@gameslate/sdk';
-import {
-    DES_BACKSTORY,
-    DES_BOSS_TEXT,
-    DES_HOW_TO_PLAY,
-    DES_PEOPLE,
-    DES_STORY,
-    type DesBoss,
-    type DesPerson,
-    type DesStoryStage,
-} from './manual-text.js';
+import { guardNotNull, type Condition, type Manual, type ReferenceEntry, type ReferenceSection } from '@gameslate/sdk';
+import { DES_BOSS_TEXT } from './demon-text.js';
+import { DES_RINGS } from './items.js';
 import { known } from './known.js';
+import { DES_BACKSTORY, DES_CONTROLS, DES_HOW_TO_PLAY, DES_STORY, type DesBoss, type DesHowTo, type DesStoryStage } from './manual-text.js';
+import { DES_PEOPLE, type DesPerson } from './people-text.js';
 import { demonPictureId, PERSON_PICTURES, personPictureId } from './ref-pictures.js';
+import { DES_RING_TEXT } from './ring-text.js';
+import type { ErrandPerson } from './story-marks.js';
 
 /*
  * The Ref page read like a game's manual (the maintainer, 2026-12-21: "think of [the Ref page] a
  * little like the manuals that used to come with some games"): the backstory, the story so far,
- * the characters, how to play and the demons. The text is manual-text.ts; this file says when each
- * entry is safe to show.
+ * the characters, the controls, how to play, the rings found and the demons. The text is in manual-text.ts and the `-text` files beside it;
+ * this file says when each entry is safe to show, and which page it is on (DES_MANUAL_PAGES, #540 in the core).
  *
  * The opening, the Nexus and its first residents are told from the start. Every later part
  * and the people first met in it wait on a demon beaten: the palace's part on its first demon, each
@@ -78,6 +74,16 @@ export const PERSON_TOLD = {
     urbain: { any: [known('urbain'), beaten('adjudicator')] },
 } as const satisfies Partial<Record<DesPerson['id'], Condition>>;
 const isTold = (id: string): id is keyof typeof PERSON_TOLD => id in PERSON_TOLD;
+/** Told of only as their Side Quest is: once met, or their errand begun. */
+const BY_ERRAND: Readonly<Record<string, ErrandPerson>> = { ostrava: 'ostrava', biorr: 'biorr', yuria: 'yuria', blige: 'blige', rydell: 'rydell', doran: 'doran' };
+
+function personTold({ id, metIn }: DesPerson): Condition | undefined {
+    if (isTold(id)) return PERSON_TOLD[id];
+    if (metIn !== 'errand') return reachOf(metIn);
+    const who = BY_ERRAND[id];
+    guardNotNull(who, `no errand is ${id}'s`);
+    return known(who);
+}
 
 const withReveal = (c: Condition | undefined) => (c ? { revealWhen: c } : {});
 
@@ -94,7 +100,7 @@ function personEntry(p: DesPerson): ReferenceEntry {
         where: p.where,
         ...(p.notes ? { notes: [...p.notes] } : {}),
         ...(PERSON_PICTURES[p.id] ? { icon: personPictureId(p.id) } : {}),
-        ...withReveal(isTold(p.id) ? PERSON_TOLD[p.id] : reachOf(p.metIn)),
+        ...withReveal(personTold(p)),
     };
 }
 
@@ -105,10 +111,27 @@ function bossEntry(boss: DesBoss): ReferenceEntry {
         title: t.title,
         summary: t.summary,
         where: t.where,
-        ...(t.notes ? { notes: [...t.notes] } : {}),
+        notes: [t.tip, `It leaves the ${t.soul}.`],
         icon: demonPictureId(boss),
         revealWhen: demonNamed(boss),
+        done: beaten(boss),
     };
+}
+
+const howEntry = (h: DesHowTo): ReferenceEntry => ({
+    id: `how_${h.id}`,
+    title: h.title,
+    ...(h.summary ? { summary: h.summary } : {}),
+    ...(h.rows ? { rows: h.rows.map(r => ({ ...r })) } : {}),
+    ...(h.notes ? { notes: [...h.notes] } : {}),
+});
+
+/** A ring, listed once it is carried. */
+function ringEntry([, id, title]: (typeof DES_RINGS)[number]): ReferenceEntry {
+    const summary = DES_RING_TEXT[id];
+    guardNotNull(summary, `nothing is told of ${id}`);
+    const held: Condition = { has: id };
+    return { id: `ring_${id}`, title, summary, item: id, when: held, done: held, revealWhen: held };
 }
 
 /** The manual's sections, in the order a manual reads. */
@@ -122,6 +145,7 @@ export function manualSections(): ReferenceSection[] {
         {
             id: DES_STORY_SECTION_ID,
             title: 'The Story So Far',
+            badge: '',
             intro: 'Each part opens once the first demon of its world is beaten.',
             entries: DES_STORY_ORDER.map(stage => {
                 const t = DES_STORY[stage];
@@ -131,24 +155,52 @@ export function manualSections(): ReferenceSection[] {
         {
             id: 'people',
             title: 'Characters',
-            intro: 'The Nexus’s first residents are named from the start; the rest once the story reaches where they are met.',
+            badge: '',
+            intro: 'Those who live in the Nexus are here from the start, the rest as you meet them.',
             entries: DES_PEOPLE.map(personEntry),
+        },
+        {
+            id: 'controls',
+            title: 'Controls',
+            badge: '',
+            pad: 'ps',
+            intro: 'The PlayStation 3 pad, as the game sets it.',
+            entries: DES_CONTROLS.map(howEntry),
         },
         {
             id: 'how_to_play',
             title: 'How to Play',
-            pad: 'ps',
-            intro: 'The PlayStation 3 controller and the rules of the land, all from the start.',
-            entries: DES_HOW_TO_PLAY.map(h => ({
-                id: `how_${h.id}`,
-                title: h.title,
-                ...(h.summary ? { summary: h.summary } : {}),
-                ...(h.rows ? { rows: h.rows.map(r => ({ ...r })) } : {}),
-                ...(h.notes ? { notes: [...h.notes] } : {}),
-            })),
+            badge: '',
+            intro: 'What the game leaves you to find out.',
+            entries: DES_HOW_TO_PLAY.map(howEntry),
         },
-        { id: 'demons', title: 'Demons', intro: 'Each is named once its fight has begun.', entries: DES_BOSSES.map(bossEntry) },
+        {
+            id: 'rings_found',
+            title: 'Rings',
+            badge: '',
+            intro: 'What each ring you have found does while you wear it. You can wear two.',
+            entries: DES_RINGS.map(ringEntry),
+        },
+        { id: 'demons', title: 'Demons', badge: '', intro: 'Each is here once its fight has begun.', entries: DES_BOSSES.map(bossEntry) },
     ];
 }
 
 export const DES_MANUAL: ReferenceSection[] = manualSections();
+
+/** The enemies' list (enemies.ts, pack.ts) by its Reference id. */
+export const ENEMIES_SECTION_ID = 'enemies';
+
+/** Ref as the game's manual, page by page, in the order of the other games' (gameslate#540). There is no page of what is on the screen: its
+ * picture is drawn from the game's own files, which haven't been read for it. */
+export const DES_MANUAL_PAGES: Manual = {
+    sections: [
+        { id: 'story', title: 'Story', kind: 'story', ref: 'backstory', soFar: DES_STORY_SECTION_ID },
+        { id: 'characters', title: 'Characters', kind: 'people', ref: 'people' },
+        { id: 'controls', title: 'Controls', kind: 'controls', ref: 'controls' },
+        /* folded cards: this kind must name a pad, and draws none when no row here has a button */
+        { id: 'how_to_play', title: 'How to play', kind: 'controls', pad: 'ps', ref: 'how_to_play' },
+        { id: 'rings', title: 'Rings', kind: 'items', ref: 'rings_found' },
+        { id: 'enemies', title: 'Enemies', kind: 'bestiary', ref: ENEMIES_SECTION_ID },
+        { id: 'demons', title: 'Demons', kind: 'items', ref: 'demons' },
+    ],
+};

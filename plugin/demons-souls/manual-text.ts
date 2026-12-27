@@ -40,23 +40,6 @@ export interface DesStoryText {
     readonly notes: readonly string[];
 }
 
-export interface DesPerson {
-    readonly id: string;
-    readonly title: string;
-    readonly summary: string;
-    readonly where: string;
-    readonly notes?: readonly string[];
-    /** the part of the story they are first met in: named once it opens */
-    readonly metIn: DesStoryStage;
-}
-
-export interface DesBossText {
-    readonly title: string;
-    readonly summary: string;
-    readonly where: string;
-    readonly notes?: readonly string[];
-}
-
 export interface DesHowTo {
     readonly id: string;
     readonly title: string;
@@ -117,7 +100,7 @@ export const DES_STORY: Readonly<Record<DesStoryStage, DesStoryText>> = {
     shrine: {
         title: 'Into the Shrine of Storms',
         summary: 'An island of tombs and ruins where the dead have risen.',
-        notes: [],
+        notes: ['The people who raised it are long gone. It is their dead who keep strangers out.'],
     },
     valley: {
         title: 'Into the Valley of Defilement',
@@ -126,157 +109,7 @@ export const DES_STORY: Readonly<Record<DesStoryStage, DesStoryText>> = {
     },
 };
 
-export const DES_PEOPLE: readonly DesPerson[] = [
-    {
-        id: 'maiden-in-black',
-        title: 'The Maiden in Black',
-        summary: 'Your guide in the Nexus; she trades souls for levels once the palace’s first demon falls.',
-        where: 'The Nexus, wandering the main hall',
-        notes: ['She cannot be killed.', 'She will not level you until you have also spoken to the Monumental.'],
-        metIn: 'fog',
-    },
-    {
-        id: 'monumental',
-        title: 'The Monumental',
-        summary: 'Opens the way to the four other worlds once you have heard him out.',
-        where: 'The Nexus, its upper level',
-        notes: ['The Maiden sends you to him once the palace’s first demon falls.'],
-        metIn: 'fog',
-    },
-    {
-        id: 'crestfallen-warrior',
-        title: 'Crestfallen Warrior',
-        summary: 'A gloomy soul who points the way to the first world.',
-        where: 'The Nexus, sitting before the Boletarian Palace archstone',
-        metIn: 'fog',
-    },
-    {
-        id: 'boldwin',
-        title: 'Blacksmith Boldwin',
-        summary: 'Repairs your gear and upgrades it with the common stones.',
-        where: 'The Nexus, beside Stockpile Thomas',
-        notes: [
-            'He works with Hardstone, Sharpstone and Clearstone. Rarer ores need another smith, met later.',
-            'He sells a few weapons, arrows and items too.',
-        ],
-        metIn: 'fog',
-    },
-    {
-        id: 'thomas',
-        title: 'Stockpile Thomas',
-        summary: 'Keeps whatever you leave with him, so you can travel light.',
-        where: 'The Nexus, beside Blacksmith Boldwin',
-        notes: ['Ores left with him still count when a smith upgrades your weapons.'],
-        metIn: 'fog',
-    },
-    {
-        id: 'ed',
-        title: 'Blacksmith Ed',
-        summary: 'Upgrades with any ore and forges special weapons from Demon’s Souls.',
-        where: 'Stonefang Tunnel, the first part (2-1), at the foot of the moving platform',
-        metIn: 'stonefang',
-    },
-    {
-        id: 'freke',
-        title: 'Sage Freke',
-        summary: 'Teaches sorcery; some spells cost a Demon’s Soul.',
-        where: 'Tower of Latria, the first part (3-1), locked in a cell; later in the Nexus',
-        notes: ['Free him and he moves to the Nexus.'],
-        metIn: 'latria',
-    },
-    {
-        id: 'urbain',
-        title: 'Saint Urbain',
-        summary: 'Teaches miracles; some cost a Demon’s Soul.',
-        where: 'Shrine of Storms, the second part (4-2), trapped below; later in the Nexus',
-        notes: ['Free him and he joins the Nexus, where his followers have been wondering about him.'],
-        metIn: 'shrine',
-    },
-];
-
-export const DES_BOSS_TEXT: Readonly<Record<DesBoss, DesBossText>> = {
-    phalanx: {
-        title: 'Phalanx',
-        summary: 'A hulking demon walled in by a crowd of armoured spearmen.',
-        where: 'Boletarian Palace, the first part (1-1)',
-        notes: ['Fire works well on both the demon and its guards.'],
-    },
-    'tower-knight': {
-        title: 'Tower Knight',
-        summary: 'The palace’s second demon; it leaves the Iron Demon’s Soul.',
-        where: 'Boletarian Palace, 1-2',
-    },
-    penetrator: {
-        title: 'Penetrator',
-        summary: 'The palace’s third demon; it leaves the Silver Demon’s Soul.',
-        where: 'Boletarian Palace, 1-3',
-    },
-    'armor-spider': {
-        title: 'Armor Spider',
-        summary: 'The tunnels’ first demon; it leaves the Hard Demon’s Soul.',
-        where: 'Stonefang Tunnel, the first part (2-1)',
-    },
-    flamelurker: {
-        title: 'Flamelurker',
-        summary: 'A demon wreathed in flame, deep in the mines.',
-        where: 'Stonefang Tunnel, 2-2',
-    },
-    'dragon-god': {
-        title: 'Dragon God',
-        summary: 'A towering god at the tunnels’ far end; it leaves the Dragon Demon’s Soul.',
-        where: 'Stonefang Tunnel, 2-3',
-    },
-    'fools-idol': {
-        title: 'Fool’s Idol',
-        summary: 'A demon holding the tower’s first stretch; it leaves the Doll Demon’s Soul.',
-        where: 'Tower of Latria, the first part (3-1)',
-    },
-    maneater: {
-        title: 'Maneater',
-        summary: 'The tower’s second demon; it leaves the Mixed Demon’s Soul.',
-        where: 'Tower of Latria, 3-2',
-    },
-    'old-monk': {
-        title: 'Old Monk',
-        summary: 'The tower’s last demon; it leaves the Yellow Demon’s Soul.',
-        where: 'Tower of Latria, 3-3',
-    },
-    adjudicator: {
-        title: 'Adjudicator',
-        summary: 'A vast cleaver-wielding demon with a bird nesting on its head.',
-        where: 'Shrine of Storms, the first part (4-1)',
-        notes: ['Magic hurts it, and the bird on its head is the weak spot.'],
-    },
-    'old-hero': {
-        title: 'Old Hero',
-        summary: 'A blind demon that notices you only when you move.',
-        where: 'Shrine of Storms, 4-2',
-    },
-    'storm-king': {
-        title: 'Storm King',
-        summary: 'A huge winged beast ruling the island’s skies; it leaves the Storm Demon’s Soul.',
-        where: 'Shrine of Storms, 4-3',
-    },
-    leechmonger: {
-        title: 'Leechmonger',
-        summary: 'The valley’s first demon; it leaves the Wriggling Demon’s Soul.',
-        where: 'Valley of Defilement, the first part (5-1)',
-        notes: ['Fire does well against the valley’s demons.'],
-    },
-    'dirty-colossus': {
-        title: 'Dirty Colossus',
-        summary: 'A hulking giant of the swamp; it leaves the Eroded Demon’s Soul.',
-        where: 'Valley of Defilement, 5-2',
-        notes: ['Fire does well against the valley’s demons.'],
-    },
-    'maiden-astraea': {
-        title: 'Maiden Astraea',
-        summary: 'The last demon of the valley; it leaves the Pureblood Demon’s Soul.',
-        where: 'Valley of Defilement, 5-3',
-    },
-};
-
-export const DES_HOW_TO_PLAY: readonly DesHowTo[] = [
+export const DES_CONTROLS: readonly DesHowTo[] = [
     {
         id: 'moving',
         title: 'Getting around',
@@ -320,10 +153,44 @@ export const DES_HOW_TO_PLAY: readonly DesHowTo[] = [
             { label: 'Cross, by something to take', detail: 'Pick it up.', buttons: ['Cross'], when: ['at the right spot'], short: 'Pick up' },
         ],
     },
+];
+
+export const DES_HOW_TO_PLAY: readonly DesHowTo[] = [
     {
         id: 'stamina',
         title: 'Stamina',
         summary: 'Most actions drain your stamina; guard with too little and your guard breaks.',
+        notes: ['It comes back by itself between actions, more slowly in heavy armour.'],
+    },
+    {
+        id: 'weight',
+        title: 'What you wear and carry',
+        summary: 'Two loads count: what you wear, and all that you carry.',
+        notes: [
+            'Wear less than half of what you can, and you run and roll faster. The status screen shows it as Equip, beside the most you can wear.',
+            'Your bag has a limit too, which Vitality raises. Stockpile Thomas keeps whatever you can spare.',
+        ],
+    },
+    {
+        id: 'stats',
+        title: 'The eight stats',
+        summary: 'A soul level raises one of them by a point.',
+        notes: [
+            'Vitality: more health, and more that you can carry.',
+            'Intelligence: more magic points, and room for more spells.',
+            'Endurance: more stamina, heavier gear worn, and slower poison.',
+            'Strength: heavier weapons and shields used well.',
+            'Dexterity: finer weapons used well, and softer falls.',
+            'Magic: spells that hit harder.',
+            'Faith: stronger miracles, and room for more of them.',
+            'Luck: more things dropped, and slower plague.',
+        ],
+    },
+    {
+        id: 'ailments',
+        title: 'Poison and plague',
+        summary: 'Each has its own bar and its own cure.',
+        notes: ['The swamps of the Valley of Defilement give you both. For plague, use a Widow’s Lotus; for poison, a Royal one.'],
     },
     {
         id: 'souls',
