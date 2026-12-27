@@ -193,7 +193,7 @@ describe('DES-53: a picture reads on a phone', () => {
         const [low, high] = pictures(over);
         if (!low || !high) throw new Error('two levels');
         expect(light(high.at(20, 5))).toBeGreaterThan(200);
-        expect(light(high.at(20, 35)) / light(high.at(20, 5))).toBeCloseTo(0.58, 1);
+        expect(light(high.at(20, 35)) / light(high.at(20, 5))).toBeCloseTo(0.72, 1);
         expect(light(low.at(20, 35))).toBe(light(high.at(20, 5)));
     });
     it('has a shadow at the foot of a fall', () => {
@@ -208,7 +208,7 @@ describe('DES-53: a picture reads on a phone', () => {
         /* smoothly from one of the light's few texels to the next: here halfway between a black one and a white */
         expect(lit('bright', 'halves')).toBeGreaterThan(lit('bright', 'dark') + 10);
         expect(lit('bright', 'halves')).toBeLessThan(lit('bright', 'bright') - 5);
-        expect(lit('bright', 'bright')).toBeLessThan(180);
+        expect(lit('bright', 'bright')).toBeLessThan(200);
         expect(lit('bright', 'bright')).toBeGreaterThan(lit('grey', 'bright'));
     });
 });

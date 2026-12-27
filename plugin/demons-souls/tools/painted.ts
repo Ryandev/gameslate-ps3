@@ -436,9 +436,9 @@ const upward = (byte: number): number => 1 - STEEP + (byte > 127 ? ((byte - 127)
 
 /* how light a block's own ground is made on the whole, the most it's raised for that, and where a light pixel is held back,
  * so a red enemy still stands out on it. One number a block: a room's own would show at the joins */
-const WANTED = 88;
-const MOST = 2.2;
-const KNEE = 125;
+const WANTED = 125;
+const MOST = 3.2;
+const KNEE = 155;
 const OVER = 0.35;
 function gainOf(layers: readonly Layer[]): number {
     let [sum, n] = [0, 0];
@@ -453,7 +453,7 @@ function gainOf(layers: readonly Layer[]): number {
 }
 
 /* the levels below, a level at a time, as the outline's shades of them stand to its own level's (maps.ts BELOW_SHADES) */
-const BELOW = [1, 0.58, 0.5, 0.44, 0.4, 0.36] as const;
+const BELOW = [1, 0.72, 0.62, 0.54, 0.48, 0.42] as const;
 /* past the ground */
 const SCENERY = 0.4;
 /* ground the disc has no picture for: a dark tint, which reads as a drop, never a hole in the page */
