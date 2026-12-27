@@ -1,56 +1,18 @@
----
-gameId: demons-souls
-title: "Demon's Souls"
-builds:
-  - id: BLES00932.01.00
-    label: European disc, version 01.00, no update installed
-    verification: shared_save
-map:
-  status: partial
-  assetSource: local_files
-  geometry: vector_surfaces
-  layers: multi_floor
-  controls:
-    panZoom: true
-    rotate2d: false
-    tilt3d: false
-  player:
-    position: true
-    heading: true
-    roomOrFloor: true
-  actors:
-    enemies: dots
-    npcs: tokens
-    rivalsOrPlayers: none
-  pins:
-    exits: false
-    collectiblesOrItems: true
-    objectives: false
-    pointsOfInterest: true
-    autoHideCollected: true
-    customNotes: true
-    wayfinding: false
-panels:
-  vitals: [hp, hpMax, souls, soulLevel, expToNext, expStep, mp, mpMax, stamina, staminaMax]
-  inventory:
-    items: partial
-    equipment: true
-    counters: true
-    icons: rom
-  missions:
-    main: false
-    side: false
-    collectibles: false
-  reference: [backstory, story_so_far, people, how_to_play, demons, enemies]
-  timelines: false
-  ai:
-    stateFacts: true
-    chips: false
-    curatedHints: false
-    wayfindNudges: false
----
-
 # Demon's Souls
+
+<!-- gameslate:game-support:start -->
+
+| Game | Builds | Map & Layers | Camera | Live on Map | Pins & Wayfind | Inventory & Missions | Ref & AI |
+|---|---|---|---|---|---|---|---|
+| [Demon's Souls](README.md) | `BLES00932.01.00` (shared saves) | 2D surfaces · multi-floor | pan/zoom, 2D rotate | player (heading+room), enemies (dots), NPCs (tokens) | exits, items, POIs, auto-hide, notes | items (partial)+gear+game icons; no missions | ref (6) |
+
+**2.5 stars: 47%**
+
+Map 13 of 28, Items 4 of 9, Missions 0 of 8, Manual 5 of 14, Chat 1 of 3
+
+Not in this game: 3D tilt (The maps are flat pictures from above, with a level for each floor); Floor names as in the game (The game gives its floors no names); Whole map (The game's worlds are apart, with no map that joins them); Rivals and other players (The game's online play, with other players in your world, has closed)
+
+<!-- gameslate:game-support:end -->
 
 ## Builds & Asset Extraction
 
@@ -149,6 +111,11 @@ its edges all plain lines; the cog's list says so for a file that is missing or 
 The build of all twenty takes 24 to 30 seconds on the dev machine (`gameslate extract-assets`, several parts at once, 2026-12-24), 10 to 14 of them without the collision, and
 18 MB, 2 of them the lines'.
 
+**The painted maps** are made in the same build, after every outline, from the same folder's level models (`<part>/*.flver`) and its world's textures (`<world>/*.tpf`), each as unpacked on the
+disc. `tools/pieces.ts` and `tools/level-textures.ts` read the two layouts (FLVER, TPF: facts as for the demons' pictures below, no code); `tools/painted.ts` draws.
+Outlines and pictures of all twenty take three to five minutes on two builders on a busy dev machine (2026-12-25, `gameslate extract-assets`; under a minute of it the outlines'), 1.3 GB of memory at most, and the 64 pictures 5 MB. A folder without
+the models or the textures still gets its outlines, and the cog's list says so.
+
 **Ref's pictures and its list of enemies** come from the same disc's `chr`, `menu` and `param` folders, each with a build of its own in the cog (Limitations):
 
 - **The demons** (`chr/<model>/<model>.chrbnd`): a still of each one's own model, in the textures of its own archive, stood in a natural pose
@@ -180,6 +147,14 @@ names only the world, so a part has a number, in the game's order: "Boletarian P
   above a level is only a thin outline, seen where no ground is drawn under it. Where ground lies over ground on one level, the one nearest the player's height shows. The build
   hands over the walkable floor's own triangles, and their open sides (`heightsOf` in `tools/maps.ts`); the grey stops changing 30 metres away. A device that can't shade
   shows the drawing above instead. Maps built before this must be rebuilt from the cog.
+- **Other floors' lines** are the ordinary line's ink at a low `stroke-opacity`, so they stay faint in the app's Hybrid view too. The `minSdk`, 0.48.0, is the first core that reads it: an older
+  one would draw them as bright as the floor shown.
+- **Painted:** each level also has a picture in the game's own textures and light, seen from straight above in the same frame, for the app's Render view. What stands two metres over the ground right there is cut away, so a roof
+  goes and a bridge stays. The levels below show darker, with a shadow at the foot of a fall; the ground is lighter than in the game, most where the game is darkest. Past the ground's edge there is a dark
+  metre, the foot of the wall, and then nothing. Doors, crates, lifts, statues and other objects aren't in it: they are kept in another folder. A stair, a bridge or a lift that is an object is a
+  dark slate patch, and so is the sea: a tenth of a level at worst (the foot of the stairs in Boletarian Palace's part 4), and the rope bridges of the Valley of Defilement's part 1. A wall that isn't there is a dark gap, as any wall is.
+  The Map opens on it, as it does for any game with pictures; Outline and Hybrid are a tap away. All twenty parts' maps and pictures took just over two minutes to build on a laptop (2026-12-27) and are
+  about 5 MB of the 23 MB the whole build comes to.
 - **Edges:** where the ground near the player's height ends is a light line, and it moves with them as they climb: it tells the walk they are on from the
   others. A device that can't shade has every edge of the level so. What the ground ends at is drawn (`tools/collision.ts`, `linesOf` in `tools/maps.ts`):
   - **a wall** is a double line, as on a floor plan;
@@ -297,6 +272,8 @@ What ships with a known gap, in a line or two each. [Limitations](#limitations) 
   of the Tutorial, Boletarian Palace's part 1, Tower of Latria's part 3, Stonefang Tunnel's parts 1 and 3, the Valley of
   Defilement's part 1 and the Shrine of Storms' part 1.
   The other parts are built by the same code and only looked at as drawings.
+- **The painted maps (untested in play):** made from the disc and looked at as pictures, every one, with each held to its outline's ground (`painted.test.ts` with `DES_MAP` set), but not beside the running game. Where many floors lie over one another (the Tower of
+  Latria's cells), the outline is easier to read.
 - **Some ground still hides other ground on one level** (the player's own always shows, where the device can shade by height): in the Valley of Defilement's part 1, scaffolds and huts over one
   another, a good deal of it; much less in the Shrine of Storms' part 2 and Stonefang
   Tunnel's part 2.

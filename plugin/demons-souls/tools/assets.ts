@@ -14,8 +14,9 @@ import { PART_OBJECT, readFloor, readMsb, readRegions, readTreasures, type MsbPa
 import { aboveTheDrop } from './floors.js';
 import { demonStill, FACE_SIDE, imageOutput, modelFile, screenFile, wholeOf } from './pictures.js';
 import { screenPicture } from './screens.js';
+import { levelPictures } from './painted.js';
 import { STILL_HEIGHT, STILL_WIDTH } from './still.js';
-import { archstonePin, blockMap, treasurePin, wayPin, type LadderEnds, MAP_HYSTERESIS_MS, VIEW_H, VIEW_W } from './maps.js';
+import { archstonePin, blockMap, groundOf, treasurePin, wayPin, type LadderEnds, MAP_HYSTERESIS_MS, VIEW_H, VIEW_W } from './maps.js';
 
 /*
  * Demon's Souls' maps and pictures, built in the core's sandbox from the player's own disc. A map is one asset a
@@ -28,6 +29,7 @@ import { archstonePin, blockMap, treasurePin, wayPin, type LadderEnds, MAP_HYSTE
  */
 
 const MAP = 'map.';
+const PAINTED = 'painted.';
 export const NEXUS_ID = 'the-nexus';
 const ENEMIES_LABEL = 'Ref: enemies';
 
@@ -71,7 +73,17 @@ function waysOf(area: number, parts: readonly MsbPart[], msb: Uint8Array): { pin
     };
 }
 
-function buildBlock(block: DesBlock, inputs: readonly InputFile[]): AssetOutput[] {
+/* what both a block's outline and its picture are laid out by, so one lies on the other */
+interface Laid {
+    readonly msb: Uint8Array;
+    readonly parts: readonly MsbPart[];
+    readonly floor: readonly Triangle[];
+    readonly pins: readonly MapLandmark[];
+    readonly ladders: readonly LadderEnds[];
+    readonly hkx: InputFile | undefined;
+}
+
+function laidOut(block: DesBlock, inputs: readonly InputFile[]): Laid {
     const files = filesOf(block, inputs);
     if (!files) throw new Error(`${block.name}: no ${blockFile(block.area)} among ${inputs.length} files`);
     const msb = wholeOf(files.msb);
@@ -84,19 +96,28 @@ function buildBlock(block: DesBlock, inputs: readonly InputFile[]): AssetOutput[
         return stone ? [archstonePin(stone, part.position)] : [];
     });
     const { pins, ladders } = waysOf(block.area, parts, msb);
-    const { hkx } = files;
-    const collisionOf = (sides: readonly Side[]): Collision | undefined => {
-        if (!hkx) return undefined;
-        const shut = parts.filter(p => p.type === PART_OBJECT && (FALSE_WALLS.get(block.area) ?? []).includes(p.id)).map(p => p.position);
-        try {
-            return readCollision(msb, wholeOf(hkx), sides, shut);
-        } catch {
-            /* recovers: the walkable floor still makes a map, its edges plain lines, as where the file is missing. A build has no way
-             * to say so; `listMaps` does, for a file that isn't a collision archive at all */
-            return undefined;
-        }
-    };
-    const map = blockMap(block.id, block.name, drawnFloor(block, readFloor(msb, wholeOf(files.nvm))), [...treasures, ...archstones, ...pins], ladders, collisionOf);
+    return { msb, parts, floor: drawnFloor(block, readFloor(msb, wholeOf(files.nvm))), pins: [...treasures, ...archstones, ...pins], ladders, hkx: files.hkx };
+}
+
+/* where the walls that aren't there stand (DES-37) */
+const falseWalls = ({ area }: DesBlock, parts: readonly MsbPart[]): Vec3[] =>
+    parts.filter(p => p.type === PART_OBJECT && (FALSE_WALLS.get(area) ?? []).includes(p.id)).map(p => p.position);
+
+function collisionBy({ msb, hkx }: Pick<Laid, 'msb' | 'hkx'>, shut: readonly Vec3[], sides: readonly Side[] = []): Collision | undefined {
+    if (!hkx) return undefined;
+    try {
+        return readCollision(msb, wholeOf(hkx), sides, shut);
+    } catch {
+        /* recovers: the walkable floor still makes a map, its edges plain lines, as where the file is missing. A build has no way
+         * to say so; `listMaps` does, for a file that isn't a collision archive at all */
+        return undefined;
+    }
+}
+
+function buildBlock(block: DesBlock, inputs: readonly InputFile[]): AssetOutput[] {
+    const { msb, parts, floor, pins, ladders, hkx } = laidOut(block, inputs);
+    const collisionOf = (sides: readonly Side[]) => collisionBy({ msb, hkx }, falseWalls(block, parts), sides);
+    const map = blockMap(block.id, block.name, floor, pins, ladders, collisionOf);
     return [
         ...map.drawings.map(({ id, drawing }): AssetOutput => ({ kind: 'floorplan', id, drawing })),
         {
@@ -109,6 +130,22 @@ function buildBlock(block: DesBlock, inputs: readonly InputFile[]): AssetOutput[
             },
         },
     ];
+}
+
+/* the level's pieces and its world's textures, as the manifest's patterns hand them: `m02_00_00_00/m2000b0.flver`, `m02/m02_0000.tpf` */
+const under = (folder: string, ending: string, inputs: readonly InputFile[]): InputFile[] =>
+    inputs.filter(f => f.name.toLowerCase().startsWith(`${folder}/`) && f.name.toLowerCase().endsWith(ending));
+const piecesOf = (block: DesBlock, inputs: readonly InputFile[]) => under(blockFile(block.area), '.flver', inputs);
+const texturesOf = (block: DesBlock, inputs: readonly InputFile[]) => under(blockFile(block.area).slice(0, 3), '.tpf', inputs);
+
+function buildPainted(block: DesBlock, inputs: readonly InputFile[]): AssetOutput[] {
+    const { msb, parts, floor, pins, ladders, hkx } = laidOut(block, inputs);
+    const shut = falseWalls(block, parts);
+    const walls = shut.length > 0 ? (collisionBy({ msb, hkx }, shut)?.closed ?? []) : [];
+    /* a picture with the way behind one open would tell of it; the outline is still there */
+    if (walls.length < shut.length) throw new Error(`${block.name}: a wall of it can't be placed without its collision file, so no picture`);
+    const named = new Map(piecesOf(block, inputs).map(f => [f.name.toLowerCase().replace(/^.*\/|\.flver$/g, ''), f]));
+    return levelPictures(block.id, groundOf(floor, pins, ladders), parts, { pieces: named, textures: texturesOf(block, inputs), walls });
 }
 
 /** An asset of pictures: what it is called on the cog, which names nobody, and the files it is made from. */
@@ -205,6 +242,26 @@ function listMaps(inputs: readonly InputFile[]): AssetList {
     };
 }
 
+/* one asset a block, after every outline: an outline is what a player waits for */
+function listPainted(inputs: readonly InputFile[]): AssetList {
+    const found = DES_BLOCKS.filter(b => filesOf(b, inputs));
+    const drawn = (b: DesBlock): boolean => piecesOf(b, inputs).length > 0 && texturesOf(b, inputs).length > 0;
+    /* a part whose walls can't all be placed has no picture (`buildPainted`) */
+    const walled = (b: DesBlock): boolean => {
+        const hkx = filesOf(b, inputs)?.hkx;
+        return !FALSE_WALLS.has(b.area) || (hkx !== undefined && isCollision(hkx));
+    };
+    const has = (b: DesBlock): boolean => drawn(b) && walled(b);
+    return {
+        assets: found.filter(has).map(b => ({ id: `${PAINTED}${b.id}`, label: `Map picture: ${b.name}`, locations: [b.id] })),
+        notes: found.some(has)
+            ? found.filter(b => !has(b)).map(b => `${b.name}: its ${drawn(b) ? 'collision file (.hkxfilebnd) is' : 'models (.flver) or textures (.tpf) are'} missing, so its map is only an outline`)
+            : found.length > 0
+              ? ["no level models (.flver) and textures (.tpf) here, so the maps are only outlines"]
+              : [],
+    };
+}
+
 function listPictures(inputs: readonly InputFile[]): AssetList {
     const has = (name: string): boolean => find(inputs, name) !== undefined;
     const some = PICTURE_ASSETS.filter(a => a.files.some(has));
@@ -226,7 +283,7 @@ export function desExtractor(): AssetExtractor {
     return {
         listAssets(inputs: readonly InputFile[]): AssetList {
             /* the pictures last: a map is what a player waits for */
-            const lists = [listMaps(inputs), listEnemies(inputs), listPictures(inputs)];
+            const lists = [listMaps(inputs), listPainted(inputs), listEnemies(inputs), listPictures(inputs)];
             const [assets, notes] = [lists.flatMap(l => l.assets), lists.flatMap(l => l.notes)];
             if (assets.length === 0 && notes.length === 0)
                 return {
@@ -239,6 +296,8 @@ export function desExtractor(): AssetExtractor {
             if (id === ENEMIES_ASSET) return buildEnemies(inputs);
             const picture = PICTURE_ASSETS.find(a => a.id === id);
             if (picture) return buildPictures(picture, inputs);
+            const painted = DES_BLOCKS.find(b => `${PAINTED}${b.id}` === id);
+            if (painted) return buildPainted(painted, inputs);
             const block = DES_BLOCKS.find(b => `${MAP}${b.id}` === id);
             if (!block) throw new Error(`no asset ${id}`);
             return buildBlock(block, inputs);

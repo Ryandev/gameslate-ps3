@@ -5,7 +5,7 @@ import { buildPlugin } from '@gameslate/sdk/build';
 import type { InputFile } from '@gameslate/sdk';
 import { AssetSandbox, InputSet, loadQuickJs, readPluginManifest } from '@gameslate/sdk/host';
 import { afterAll, beforeAll, expect, it } from 'vitest';
-import { board, colour, fakeChr, fakeFlver, fakeScreen, flat } from './demons-souls/fixtures/fake-chr.js';
+import { board, colour, fakeChr, fakeFlver, fakeScreen, fakeTpf, flat } from './demons-souls/fixtures/fake-chr.js';
 import { DES_KINDS } from './demons-souls/enemies.js';
 import { fakeEffects, fakeNpcs } from './demons-souls/fixtures/fake-param.js';
 import { ENEMY_FILES } from './demons-souls/tools/assets.js';
@@ -64,6 +64,30 @@ it(
                 'floorplan boletarian-palace-2.2',
                 'location boletarian-palace-2',
             ]);
+        } finally {
+            sandbox.dispose();
+        }
+    },
+    BUILD_AND_SANDBOX_TIMEOUT_MS,
+);
+
+it(
+    'DES-50: paints a map in the sandbox from the disc’s level models and textures, found by the manifest’s patterns',
+    async () => {
+        const stone = { ...board('stone'), vertices: [[0, 0], [40, 0], [0, 40], [40, 40]].map(([x = 0, z = 0]) => ({ at: [x, 0, z] as const, normal: [0, 1, 0] as const })) };
+        const level = [
+            inputFile('m02_01_00_00/m1000b1.flver', fakeFlver([{ name: 'root' }], [stone])),
+            inputFile('m02/m02_0000.tpf', fakeTpf([{ name: 'stone', width: 4, height: 4, data: flat(colour(20, 40, 20)) }])),
+        ];
+        const sandbox = await sandboxOn(0, [...fakeBlock('m02_01_00_00', [slab(0, 0, 40, 40, 0)], [{ model: 'n0' }, { model: 'm1000b1', type: 0 }]), ...level]);
+        try {
+            expect(sandbox.list('demons-souls', 'folder').assets.map(a => a.id)).toEqual(['map.boletarian-palace-2', 'painted.boletarian-palace-2']);
+            const { outputs: [picture, ...more], binaries } = sandbox.build('demons-souls', 'painted.boletarian-palace-2');
+            expect(more).toEqual([]);
+            if (picture?.kind !== 'image') throw new Error('no picture');
+            expect(picture).toMatchObject({ id: 'boletarian-palace-2.1', purpose: 'map' });
+            const middle = (Math.floor(picture.height / 2) * picture.width + Math.floor(picture.width / 2)) * 4;
+            expect(binaries[picture.pixels]?.[middle]).toBeGreaterThan(80);
         } finally {
             sandbox.dispose();
         }

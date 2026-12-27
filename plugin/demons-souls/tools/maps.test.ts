@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { fakeBnd, fakeMsb, fakeNvm, slab, type FakeMesh } from '../fixtures/fake-disc.js';
 import { readFloor } from './files.js';
 import type { End } from './collision.js';
-import { ABOVE_SHADE, BELOW_SHADES, FLOOR_EDGE, FLOOR_SHADES, OTHER_EDGE, SHADED_EDGE, TICK_EVERY, TICK_LONG, VIEW_H, VIEW_W, WALL_THICK, blockMap, frameOf, linesOf, openSides, outline, treasurePin, wayPin } from './maps.js';
+import { ABOVE_EDGE_OPACITY, ABOVE_SHADE, BELOW_EDGE_OPACITY, BELOW_SHADES, FLOOR_EDGE, FLOOR_SHADES, OTHER_EDGE, SHADED_EDGE, TICK_EVERY, TICK_LONG, VIEW_H, VIEW_W, WALL_THICK, blockMap, frameOf, linesOf, openSides, outline, treasurePin, wayPin } from './maps.js';
 
 const floorOf = (...meshes: FakeMesh[]) =>
     readFloor(fakeMsb(meshes.map((_, i) => ({ model: `n${i}` }))), fakeBnd(meshes.map((m, i) => [`n${i}.nvm`, fakeNvm(m)])));
@@ -60,7 +60,7 @@ describe('DES-20: a floor’s drawing', () => {
         expect(Math.max(...(own[1] ?? []))).toBeCloseTo(60, 1);
     });
     it('has a line for each open side', () => {
-        const lines = blockMap('x', 'x', floorOf(slab(0, 0, 10, 10, 0))).drawings[0]?.drawing.layers.filter(l => l.stroke === FLOOR_EDGE).flatMap(l => l.paths).join('');
+        const lines = blockMap('x', 'x', floorOf(slab(0, 0, 10, 10, 0))).drawings[0]?.drawing.layers.filter(l => l.walls).flatMap(l => l.paths).join('');
         expect(lines?.match(/M/g)).toHaveLength(4);
     });
     it('is lighter where it is higher', () => {
@@ -139,19 +139,29 @@ describe('DES-29: the ground handed over with its heights', () => {
         expect([top(0), top(1)]).toEqual([cut, 12]);
     });
     it('leaves only outlines, under what the app shades instead: the ground above, then this and the floors below', () => {
-        for (const [i, strokes] of [[0, [[OTHER_EDGE, 0.8], [SHADED_EDGE, 2]]], [1, [[SHADED_EDGE, 2]]]] as const) {
+        for (const [i, strokes] of [[0, [[FLOOR_EDGE, 0.8, ABOVE_EDGE_OPACITY], [SHADED_EDGE, 2, undefined]]], [1, [[FLOOR_EDGE, 2, BELOW_EDGE_OPACITY], [SHADED_EDGE, 2, undefined]]]] as const) {
             const layers = map().drawings[i]?.drawing.layers ?? [];
             const kept = layers.filter(l => !l.ground && !l.walls);
-            expect(kept.map(l => [l.stroke, l.strokeWidth])).toEqual(strokes);
+            expect(kept.map(l => [l.stroke, l.strokeWidth, l.strokeOpacity])).toEqual(strokes);
             expect(kept.some(l => l.fill)).toBe(false);
             expect(layers.slice(0, kept.length)).toEqual(kept);
             expect(layers.length).toBeGreaterThan(kept.length);
         }
     });
-    it('outlines every floor above, and every floor below with its own', () => {
+    it('DES-54: every line of another floor is faint by its opacity, as today’s colour looked on the page, and this floor’s is not', () => {
+        const over = (opacity: number) => [1, 3, 5].map(i => [FLOOR_EDGE, '#1a1b18'].map(c => parseInt(c.slice(i, i + 2), 16)).reduce((ink, page) => ink * opacity + page * (1 - opacity)));
+        for (const [opacity, colour] of [[ABOVE_EDGE_OPACITY, OTHER_EDGE], [BELOW_EDGE_OPACITY, SHADED_EDGE]] as const)
+            over(opacity).forEach((v, i) => expect(Math.abs(v - parseInt(colour.slice(1 + 2 * i, 3 + 2 * i), 16)), colour).toBeLessThan(14));
         const { drawings } = blockMap('x', 'x', floorOf(slab(0, 0, 40, 40, 0), slab(0, 0, 40, 10, 12), slab(0, 0, 40, 5, 24)));
-        const sides = drawings.map(({ drawing }) => [OTHER_EDGE, SHADED_EDGE].map(c => drawing.layers.filter(l => !l.ground && l.stroke === c).flatMap(l => l.paths).join('').match(/M/g)?.length ?? 0));
-        expect(sides).toEqual([[8, 4], [4, 8], [0, 12]]);
+        for (const { drawing } of drawings) {
+            const lines = drawing.layers.filter(l => !l.ground && !l.walls);
+            expect(lines.filter(l => l.strokeOpacity === undefined).map(l => l.paths.join('').match(/M/g)?.length)).toEqual([4]);
+        }
+    });
+    it('outlines every floor above, every floor below, and its own', () => {
+        const { drawings } = blockMap('x', 'x', floorOf(slab(0, 0, 40, 40, 0), slab(0, 0, 40, 10, 12), slab(0, 0, 40, 5, 24)));
+        const sides = drawings.map(({ drawing }) => [ABOVE_EDGE_OPACITY, BELOW_EDGE_OPACITY, undefined].map(o => drawing.layers.filter(l => !l.ground && !l.walls && l.strokeOpacity === o).flatMap(l => l.paths).join('').match(/M/g)?.length ?? 0));
+        expect(sides).toEqual([[8, 0, 4], [4, 4, 4], [0, 8, 4]]);
     });
 });
 

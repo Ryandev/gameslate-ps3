@@ -59,13 +59,14 @@ describe('the README', () => {
         expect(item(/^\*\*Most people/)).toMatch(/\(untested\)/);
         expect(item(/^\*\*At the seam of two parts/)).toMatch(/don't show/);
         expect(item(/^\*\*Enemies' dots/)).toMatch(/dragons/);
+        expect(item(/^\*\*The painted maps/)).toMatch(/\(untested in play\)[\s\S]*the outline is easier to read/);
         expect(item(/^\*\*Shaded by height/)).toMatch(/lower ground can show/);
         expect(item(/^\*\*Some edges on the Map/)).toMatch(/isn't a promise that an edge is safe[\s\S]*\(untested/);
         expect(item(/^\*\*"Ready for level 13"/)).toMatch(/untested in play[\s\S]*Monumental/);
         expect(item(/^\*\*Every stat at 99/)).toMatch(/not tracked/);
         expect(item(/^\*\*Enemies in Ref/)).toMatch(/untested in play[\s\S]*Black phantoms/);
         expect(item(/^\*\*A demon's fight begun/)).toMatch(/untested but for Phalanx's/);
-        expect(items).toHaveLength(23);
+        expect(items).toHaveLength(24);
     });
 });
 

@@ -1,0 +1,286 @@
+{
+  "gameId": "demons-souls",
+  "title": "Demon's Souls",
+  "builds": [
+    {
+      "id": "BLES00932.01.00",
+      "label": "European disc, version 01.00, no update installed",
+      "verification": "shared_save"
+    }
+  ],
+  "map": {
+    "status": "partial",
+    "assetSource": "local_files",
+    "geometry": "vector_surfaces",
+    "layers": "multi_floor",
+    "actors": {
+      "enemies": "dots",
+      "npcs": "tokens",
+      "rivalsOrPlayers": "none"
+    }
+  },
+  "vitals": [
+    "hp",
+    "hpMax",
+    "souls",
+    "soulLevel",
+    "expToNext",
+    "expStep",
+    "mp",
+    "mpMax",
+    "stamina",
+    "staminaMax"
+  ],
+  "icons": "rom",
+  "reference": [
+    "backstory",
+    "story_so_far",
+    "people",
+    "how_to_play",
+    "demons",
+    "enemies"
+  ],
+  "links": [],
+  "features": {
+    "map.follow": {
+      "state": "yes"
+    },
+    "map.notes": {
+      "state": "yes"
+    },
+    "map.render": {
+      "state": "yes",
+      "seen": "Every area's was looked at as a picture in the app, on maps built from the disc. Not yet beside the running game."
+    },
+    "map.outline": {
+      "state": "yes",
+      "seen": "Every area's was looked at as a picture in the app, on maps built from the disc. Not yet beside the running game."
+    },
+    "map.hybrid": {
+      "state": "yes",
+      "seen": "Every area's was looked at as a picture in the app, on maps built from the disc. Not yet beside the running game."
+    },
+    "map.tilt3d": {
+      "state": "na"
+    },
+    "map.rotate": {
+      "state": "yes",
+      "seen": "Every map turns with two fingers, in every game."
+    },
+    "map.heightShading": {
+      "state": "yes",
+      "seen": "Every area's was looked at as a picture in the app, on maps built from the disc. Not yet beside the running game."
+    },
+    "map.floors": {
+      "state": "yes",
+      "seen": "Every area's was looked at as a picture in the app, on maps built from the disc. Not yet beside the running game."
+    },
+    "map.floorNames": {
+      "state": "na"
+    },
+    "map.floorsBelow": {
+      "state": "yes",
+      "seen": "Every area's was looked at as a picture in the app, on maps built from the disc. Not yet beside the running game."
+    },
+    "map.wholeMap": {
+      "state": "na"
+    },
+    "map.everyArea": {
+      "state": "yes",
+      "seen": "All twenty areas are built from the disc."
+    },
+    "map.playerPosition": {
+      "state": "yes",
+      "seen": "Compared with the game's own screen on shared saves."
+    },
+    "map.playerHeading": {
+      "state": "yes",
+      "seen": "Compared with the game's own screen on shared saves."
+    },
+    "map.fogOfWar": {
+      "state": "no"
+    },
+    "map.secretAreasHidden": {
+      "state": "partial",
+      "note": "Walls that can be broken look like walls, but the ground behind them is drawn."
+    },
+    "map.enemies": {
+      "state": "yes",
+      "seen": "Those near you, compared with the game's own screen on shared saves."
+    },
+    "map.enemyPictures": {
+      "state": "no"
+    },
+    "map.enemyHealthBars": {
+      "state": "partial",
+      "note": "Every enemy near you has one, still to be checked in play. A demon that is copied has none."
+    },
+    "map.enemyTips": {
+      "state": "no"
+    },
+    "map.bosses": {
+      "state": "partial",
+      "note": "A demon is a dot like any enemy, named once its fight has begun. Not yet seen in play for most."
+    },
+    "map.bossTips": {
+      "state": "no"
+    },
+    "map.people": {
+      "state": "partial",
+      "note": "Everyone you have met is marked while you are in their area. Five were seen on shared saves."
+    },
+    "map.rivals": {
+      "state": "na"
+    },
+    "map.items": {
+      "state": "partial",
+      "note": "Every treasure is marked, but not what it holds. Two were checked on shared saves."
+    },
+    "map.exits": {
+      "state": "partial",
+      "note": "Fog gates and archstones are marked, still to be checked in play."
+    },
+    "map.stairLinks": {
+      "state": "no"
+    },
+    "map.pointsOfInterest": {
+      "state": "partial",
+      "note": "Doors, levers, lifts and ladders are marked, still to be checked in play."
+    },
+    "map.clearsFound": {
+      "state": "partial",
+      "note": "Treasures, doors and levers clear while you are in their world. Two treasures were checked on shared saves."
+    },
+    "map.nextMarked": {
+      "state": "no"
+    },
+    "map.routes": {
+      "state": "no"
+    },
+    "items.carried": {
+      "state": "partial",
+      "note": "What you carry is listed, but not spells or what is left in storage."
+    },
+    "items.equipment": {
+      "state": "yes",
+      "seen": "Compared with the game's own screen on shared saves."
+    },
+    "items.counts": {
+      "state": "yes",
+      "seen": "Compared with the game's own screen on shared saves."
+    },
+    "items.vitals": {
+      "state": "yes",
+      "seen": "Compared with the game's own screen on shared saves."
+    },
+    "items.level": {
+      "state": "yes",
+      "seen": "Compared with the game's own screen on shared saves."
+    },
+    "items.gamePictures": {
+      "state": "no"
+    },
+    "items.details": {
+      "state": "no"
+    },
+    "items.whereToFind": {
+      "state": "no"
+    },
+    "items.showOnMap": {
+      "state": "no"
+    },
+    "missions.main": {
+      "state": "no"
+    },
+    "missions.walkthrough": {
+      "state": "no"
+    },
+    "missions.side": {
+      "state": "no"
+    },
+    "missions.optionalBosses": {
+      "state": "no"
+    },
+    "missions.requirements": {
+      "state": "no"
+    },
+    "missions.collectibles": {
+      "state": "no"
+    },
+    "missions.showOnMap": {
+      "state": "no"
+    },
+    "missions.timeline": {
+      "state": "no"
+    },
+    "ref.controls": {
+      "state": "yes",
+      "seen": "Written from guides that agree, and seen in the app."
+    },
+    "ref.controllerPicture": {
+      "state": "no"
+    },
+    "ref.onScreen": {
+      "state": "no"
+    },
+    "ref.howToPlay": {
+      "state": "yes",
+      "seen": "Written from guides that agree, and seen in the app."
+    },
+    "ref.moves": {
+      "state": "no"
+    },
+    "ref.moveButtons": {
+      "state": "no"
+    },
+    "ref.enemies": {
+      "state": "partial",
+      "note": "Every kind is listed with its health and souls once you've met it, still to be checked in play."
+    },
+    "ref.enemyPictures": {
+      "state": "partial",
+      "note": "Fifteen of the demons have one, the other enemies none."
+    },
+    "ref.enemyWeaknesses": {
+      "state": "partial",
+      "note": "What does nothing to each is listed from the disc, and how to beat fifteen demons."
+    },
+    "ref.enemyFilters": {
+      "state": "yes",
+      "seen": "Tried in tests on the game's own files. Not yet seen in play."
+    },
+    "ref.storySoFar": {
+      "state": "yes",
+      "seen": "Seen in the app on game states made for it. Not yet seen in play."
+    },
+    "ref.backstory": {
+      "state": "yes",
+      "seen": "Written from guides that agree, and seen in the app."
+    },
+    "ref.people": {
+      "state": "partial",
+      "note": "Eight people are told of, six with a picture."
+    },
+    "ref.fillsInAsYouPlay": {
+      "state": "partial",
+      "note": "The story, people and enemies open as you go, still to be checked in play past the first demon."
+    },
+    "chat.knowsYourGame": {
+      "state": "yes",
+      "seen": "What the chat is told was read on shared saves."
+    },
+    "chat.suggestions": {
+      "state": "no"
+    },
+    "chat.hints": {
+      "state": "no"
+    }
+  },
+  "pictures": [],
+  "notInGameReasons": {
+    "map.tilt3d": "The maps are flat pictures from above, with a level for each floor",
+    "map.floorNames": "The game gives its floors no names",
+    "map.wholeMap": "The game's worlds are apart, with no map that joins them",
+    "map.rivals": "The game's online play, with other players in your world, has closed"
+  }
+}

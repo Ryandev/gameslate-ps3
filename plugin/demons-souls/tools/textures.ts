@@ -65,13 +65,20 @@ function alphaOf(a: number, b: number, code: number): number {
     return ((6 - code) * a + (code - 1) * b) / 5;
 }
 
+/* a pixel as four bytes together: the sandbox and every PC it runs on keep the lowest first */
+const packed = (r: number, g: number, b: number): number => (Math.floor(r) | (Math.floor(g) << 8) | (Math.floor(b) << 16) | (255 << 24)) >>> 0;
+const between = (c0: number, c1: number, mix: number): number =>
+    packed(red(c0) * (1 - mix) + red(c1) * mix, green(c0) * (1 - mix) + green(c1) * mix, blue(c0) * (1 - mix) + blue(c1) * mix);
+
 /**
- * A texture's colours, or a part of it alone: whole blocks are skipped, so a corner of a large one is quick. The
- * loop keeps to plain numbers: the sandbox is slow at making objects.
+ * A texture's colours, or a part of it alone: whole blocks are skipped, so a corner of a large one is quick. A block's
+ * four colours are worked out once and its pixels only look them up: the sandbox is an interpreter, and slow at sums.
  */
 export function decode(t: Texture, left = 0, top = 0, width = t.width - left, height = t.height - top): Picture {
     const { data } = t;
     const pixels = new Uint8Array(width * height * 4);
+    const whole = new Uint32Array(pixels.buffer);
+    const [colours, clears] = [new Uint32Array(4), new Uint8Array(8)];
     const blockBytes = t.alphaBlocks ? 16 : 8;
     const across = Math.ceil(t.width / BLOCK);
     for (let by = Math.floor(top / BLOCK); by * BLOCK < top + height; by++) {
@@ -81,29 +88,24 @@ export function decode(t: Texture, left = 0, top = 0, width = t.width - left, he
             const c0 = (data[c] ?? 0) | ((data[c + 1] ?? 0) << 8);
             const c1 = (data[c + 2] ?? 0) | ((data[c + 3] ?? 0) << 8);
             const four = t.alphaBlocks || c0 > c1;
-            for (let y = 0; y < BLOCK; y++) {
+            colours[0] = between(c0, c1, 0);
+            colours[1] = between(c0, c1, 1);
+            colours[2] = between(c0, c1, four ? 1 / 3 : 0.5);
+            colours[3] = four ? between(c0, c1, 2 / 3) : 0;
+            if (t.alphaBlocks) for (let code = 0; code < 8; code++) clears[code] = alphaOf(data[at] ?? 0, data[at + 1] ?? 0, code);
+            const fromX = Math.max(0, left - bx * BLOCK);
+            const toX = Math.min(BLOCK, left + width - bx * BLOCK);
+            const toY = Math.min(BLOCK, top + height - by * BLOCK);
+            for (let y = Math.max(0, top - by * BLOCK); y < toY; y++) {
                 const row = data[c + 4 + y] ?? 0;
-                const oy = by * BLOCK + y - top;
-                if (oy < 0 || oy >= height) continue;
-                for (let x = 0; x < BLOCK; x++) {
-                    const ox = bx * BLOCK + x - left;
-                    if (ox < 0 || ox >= width) continue;
-                    const code = (row >> (2 * x)) & 3;
-                    /* how much of the second colour is in it */
-                    const mix = code === 0 ? 0 : code === 1 ? 1 : four ? (code - 1) / 3 : 0.5;
-                    const o = (oy * width + ox) * 4;
-                    const clear = !four && code === 3;
-                    if (!clear) {
-                        pixels[o] = red(c0) * (1 - mix) + red(c1) * mix;
-                        pixels[o + 1] = green(c0) * (1 - mix) + green(c1) * mix;
-                        pixels[o + 2] = blue(c0) * (1 - mix) + blue(c1) * mix;
-                    }
-                    pixels[o + 3] = clear ? 0 : 255;
-                    if (!t.alphaBlocks) continue;
+                const o = (by * BLOCK + y - top) * width + bx * BLOCK - left;
+                for (let x = fromX; x < toX; x++) whole[o + x] = colours[(row >> (2 * x)) & 3] ?? 0;
+                if (!t.alphaBlocks) continue;
+                for (let x = fromX; x < toX; x++) {
                     const bit = 3 * (y * BLOCK + x);
                     const b = at + 2 + (bit >> 3);
                     const pair = (data[b] ?? 0) | ((bit >> 3) < 5 ? (data[b + 1] ?? 0) << 8 : 0);
-                    pixels[o + 3] = alphaOf(data[at] ?? 0, data[at + 1] ?? 0, (pair >> (bit & 7)) & 7);
+                    pixels[(o + x) * 4 + 3] = clears[(pair >> (bit & 7)) & 7] ?? 0;
                 }
             }
         }

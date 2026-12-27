@@ -155,3 +155,13 @@ screen shipped as not tracked.
 - **DES-48** The Map, and the Inventory beside HP, have the app's level bar: the souls still to find for the next soul level ("209 to level 13"), "Ready for level 13" once the player holds enough, and the
   top level once every stat is at its most (gameslate#471; until then the app read a level ready to buy as the top one, and the bar was left out). The bar takes the place of the Inventory's "Souls to next level" count, which said the same number twice.
   Before Phalanx is beaten the Maiden in Black sells no level, so with enough held the bar is gone until then rather than say one is ready.
+- **DES-50** Each part's map can be seen as the game draws it: every level painted from straight above from the level's own models, textures and light on the player's disc, in the outline's own frame,
+  so every pin and the arrow stay where they are (the maintainer, 2026-12-25, of the trial pictures: finish them for every part). The outline and its shading stay, and the app's map view picks between them. Each picture is
+  an asset of its own, after every outline, and a disc without the models still gets its outlines, the cog saying so. Nothing of a picture is in the repo or the plugin.
+- **DES-51** What stands more than two metres over the ground right there is cut away (a roof, an arch, the floor above), so what the player walks on is seen.
+- **DES-52** A picture shows no place its outline doesn't: only the outline's ground and a metre past its edge, dark, the foot of a wall; no level above; a wall that isn't there is a gap like any
+  wall's (DES-37); and ground the disc has no model of is a dark tint, never a hole (the lead's brief, 2026-12-25: "a picture shows no place the outline doesn't").
+- **DES-53** A picture reads on a phone: a part's ground is raised to one lightness on the whole, most where the game leaves it darkest, the levels below are darker, the foot of a fall has a shadow, and no line
+  is painted in (the same brief: "Light enough to read on a phone; no lines painted in").
+- **DES-54** Lines drawn over the picture (the app's Hybrid) tell the floor shown from the others: another floor's edges are the ordinary line's ink at a low stroke opacity, which Hybrid keeps, not a
+  dimmer colour, which it replaces; the floor shown has its edge at full strength. The Outline looks as it did (the lead, 2026-12-25: other floors came out in Hybrid as clear white lines).
