@@ -204,7 +204,7 @@ export const walkthrough: Walkthrough = {
                 'fools-idol',
                 'Beat the demon of the Tower of Latria, part 1',
                 object(LATRIA_1, 1999),
-                'From the great statue, take the wide steps up to the church with your shield raised, for a phantom with a crossbow is waiting. The fog is at the door. With nobody left to bring it back, its demon now stays down.',
+                'From the great statue, take the wide steps up to the church with your shield raised, for a phantom with a crossbow is waiting. The fog is at the door. Once whoever was in the east tower is dead, its demon stays down.',
             ),
             orElsewhere(
                 demon(

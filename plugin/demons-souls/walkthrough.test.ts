@@ -183,6 +183,8 @@ describe('DES-58: each step’s words, place and pictures', () => {
         const step = stepOf('step_reviver_dead');
         expect(step).toMatchObject({ locationId: 'tower-of-latria-1', pinId: REVIVER.pinId });
         expect(step.text).toMatch(/leave the church alone for now.*high in the tower to the east/);
+        /* the church's step can be read before the climb, so it takes nothing as done */
+        expect(stepOf('step_fools_idol').text).toMatch(/Once whoever was in the east tower is dead, its demon stays down\./);
         const now = stateOf({ told: [...upTo(16), [4, 352]] });
         expect(nextIn(now)).toBe('step_reviver_dead');
         /* killed before the statue was stopped: not asked for again */
