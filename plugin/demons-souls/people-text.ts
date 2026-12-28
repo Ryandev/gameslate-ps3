@@ -35,7 +35,7 @@ export const DES_PEOPLE: readonly DesPerson[] = [
         id: 'crestfallen-warrior',
         title: 'Crestfallen Warrior',
         summary: 'A gloomy soul who points the way to the first world.',
-        where: 'The Nexus, sitting before the Boletarian Palace archstone',
+        where: 'The Nexus, seated by the archstone to Boletaria’s palace',
         metIn: 'fog',
     },
     {
@@ -61,7 +61,7 @@ export const DES_PEOPLE: readonly DesPerson[] = [
         id: 'ed',
         title: 'Blacksmith Ed',
         summary: 'Upgrades with any ore and forges special weapons from Demon’s Souls.',
-        where: 'Stonefang Tunnel, the first part (2-1), at the foot of the moving platform',
+        where: 'Stonefang Tunnel, the first part (2-1), where the moving platform reaches the bottom',
         metIn: 'stonefang',
     },
     {
@@ -115,7 +115,7 @@ export const DES_PEOPLE: readonly DesPerson[] = [
         id: 'rydell',
         title: 'Lord Rydell',
         summary: 'A captive who is only a phantom: his body lies elsewhere in the prison.',
-        where: 'Tower of Latria, the first part (3-1), locked in a cell on the second floor',
+        where: 'Tower of Latria, the first part (3-1): a second-floor cell holds him',
         metIn: 'errand',
     },
     {
