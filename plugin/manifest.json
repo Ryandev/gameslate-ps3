@@ -2,7 +2,7 @@
   "id": "ps3",
   "name": "PlayStation 3",
   "author": "Ryandev",
-  "version": "0.3.2",
+  "version": "0.3.3",
   "sdkApi": 5,
   "minSdk": "0.49.0",
   "credits": [
