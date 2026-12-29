@@ -99,22 +99,7 @@
           ],
           "partial": true,
           "files": [
-            "c5001/c5001.chrbnd",
-            "c5000/c5000.chrbnd",
-            "c5010/c5010.chrbnd",
-            "c5020/c5020.chrbnd",
-            "c5100/c5100.chrbnd",
-            "c4050/c4050.chrbnd",
-            "c6050/c6050.chrbnd",
-            "c5060/c5060.chrbnd",
-            "c3040/c3040.chrbnd",
-            "c6030/c6030.chrbnd",
-            "c5040/c5040.chrbnd",
-            "c6020/c6020.chrbnd",
-            "c5030/c5030.chrbnd",
-            "c5090/c5090.chrbnd",
-            "c5080/c5080.chrbnd",
-            "c6040/c6040.chrbnd"
+            "*/*.chrbnd"
           ]
         },
         {
@@ -134,18 +119,7 @@
           ],
           "partial": true,
           "files": [
-            "01.tpf",
-            "03.tpf",
-            "05.tpf",
-            "06.tpf",
-            "08.tpf",
-            "09.tpf",
-            "10.tpf",
-            "13.tpf",
-            "14.tpf",
-            "15.tpf",
-            "16.tpf",
-            "menu.tpf"
+            "*.tpf"
           ]
         },
         {
@@ -165,8 +139,7 @@
           ],
           "partial": true,
           "files": [
-            "gameparam/npcparam.param",
-            "gameparam/speffectparam.param"
+            "gameparam/*.param"
           ]
         }
       ]

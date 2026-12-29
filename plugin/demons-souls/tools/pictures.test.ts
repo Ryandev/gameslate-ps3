@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { actorLabelToSlug, isValidAssetOutput, type AssetOutput, type InputFile } from '@gameslate/sdk';
+import { actorLabelToSlug, declaresFile, isValidAssetOutput, type AssetOutput, type InputFile } from '@gameslate/sdk';
 import { describe, expect, it } from 'vitest';
 import { PART_DEMON } from '../archstones.js';
 import { board, colour, fakeChr, fakeFlver, fakeMenu, fakeScreen, fakeTpf, flat, type FakeBone, type FakeSurface } from '../fixtures/fake-chr.js';
@@ -299,17 +299,31 @@ describe('DES-30, DES-31: what the build makes', () => {
         const ids = desExtractor().listAssets([...menuFiles(), ...fakeBlock('m01_00_00_00', [slab(0, 0, 1, 1, 0)])], 'files').assets.map(a => a.id);
         expect(ids).toEqual(['map.the-nexus', 'pictures.characters', 'pictures.faces', 'pictures.screen']);
     });
-    it('finds every file in the folders the manifest names, and asks for no other', () => {
+    it('DES-68: asks for its files by their kind, and for no other kind; every one it reads is among them', () => {
         const [maps, ...folders] = manifest.games[0]?.inputs ?? [];
         /* the maps' folder is the one built from by itself; the others only add to it */
         expect(maps).not.toHaveProperty('partial');
-        const wanted = new Set([...PICTURE_ASSETS.flatMap(a => a.files), ...ENEMY_FILES]);
-        expect(folders.map(f => [f.partial, f.folders.every(x => /^~\/.*\/PS3_GAME\/USRDIR\/(chr|menu|param)$/.test(x))])).toEqual([[true, true], [true, true], [true, true]]);
-        expect(folders.flatMap(f => f.files).sort()).toEqual([...wanted].sort());
-        expect(folders[0]?.files.every(f => f.endsWith('.chrbnd')) && folders[0]?.folders.every(f => f.endsWith('/chr'))).toBe(true);
-        expect(folders[2]?.files).toEqual([...ENEMY_FILES]);
-        expect(folders[2]?.folders.every(f => f.endsWith('/param'))).toBe(true);
-        expect(folders[1]?.files.every(f => f.endsWith('.tpf')) && folders[1]?.folders.every(f => f.endsWith('/menu'))).toBe(true);
+        expect(folders.map(f => [f.partial, f.files])).toEqual([[true, ['*/*.chrbnd']], [true, ['*.tpf']], [true, ['gameparam/*.param']]]);
+        ['chr', 'menu', 'param'].forEach((name, i) => {
+            expect(folders[i]?.folders.every(x => x.startsWith('~/') && x.endsWith(`/PS3_GAME/USRDIR/${name}`)), name).toBe(true);
+        });
+        const wanted = [...PICTURE_ASSETS.flatMap(a => a.files), ...ENEMY_FILES];
+        const parts = (file: string): [string, string] => (file.includes('/') ? [file.slice(0, file.indexOf('/')), file.slice(file.indexOf('/') + 1)] : ['', file]);
+        for (const file of wanted) expect(folders.filter(f => declaresFile(f.files, ...parts(file))), file).toHaveLength(1);
+        for (const [sub, name] of [['', 'EBOOT.BIN'], ['c5001', 'c5001.anibnd'], ['', 'c5001.chrbnd'], ['other', 'npcparam.param'], ['gameparam', 'gameparam.parambnd']] as const)
+            expect(folders.filter(f => declaresFile(f.files, sub, name)), `${sub}/${name}`).toEqual([]);
+    });
+    /* the folder now hands over every model, screen and table there is: the ones no asset is made from stay shut */
+    it('DES-68: opens none of the files it has no use for', () => {
+        const opened: string[] = [];
+        const shut = (name: string): InputFile => ({ name, size: 64, read: () => { opened.push(name); return new Uint8Array(64); } });
+        const strangers = ['c1000/c1000.chrbnd', '02.tpf', 'gameparam/bullet.param'].map(shut);
+        for (const files of [chrFiles(), menuFiles()]) {
+            const listed = desExtractor().listAssets([...files, ...strangers], 'folder');
+            expect(listed).toEqual(desExtractor().listAssets(files, 'folder'));
+        }
+        desExtractor().buildAsset('pictures.screen', [...menuFiles(), ...strangers]);
+        expect(opened).toEqual([]);
     });
 });
 

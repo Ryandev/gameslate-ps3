@@ -194,3 +194,6 @@ screen shipped as not tracked.
   marks no way to Next and no archstone"). How a demon's fight turns is told on that demon's page, not by the step that leads to it.
 - **DES-67** In the Tower of Latria's part 1, Next sends the player up the tower to whoever brings the demon back before it sends them to the church, and marks the tower's top on the Map, not the church's fog, until they are dead by the disc's own
   script. The mark there is on the Map only while it is next, and names nobody (the walkthroughs' audit, 2026-12-27: Next marked the fog of a fight that can't be won yet).
+- **DES-68** The pictures and the list of enemies ask for their files by kind (every `.chrbnd` in each folder of `chr`, every `.tpf` in `menu`, every `.param` in `param/gameparam`), in place of thirty names,
+  and open only those they are made from. (the maintainer, 2026-12-29, on the permissions page: "maybe it would also be easier if the plugin just asked for all .wad files instead of doom.wad explicitly";
+  the disc's `chr` holds 134 folders, under the core's 256)
