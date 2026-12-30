@@ -501,6 +501,40 @@ describe.runIf(DES_MAP)('DES-18, DES-19: the maps of the disc', () => {
         const [first = [], second = [], fog = []] = spots;
         for (const [a, c] of [[first, second], [first, fog], [second, fog]] as const) expect(apart(a, c)).toBeGreaterThan(50);
     }, 300_000);
+    it('DES-69: the first chain’s tower stands on the start’s own ground, and the second in the swamp the lifts go down to', () => {
+        const b = DES_BLOCKS.find(x => x.area === CHAINS.first.area);
+        const [msb] = b ? fromDisc(b) : [];
+        if (!b || !msb) throw new Error('no Latria');
+        const pins = locationOf(desExtractor().buildAsset(`map.${b.id}`, fromDisc(b))).flatMap(o => (o.location.map?.layers ?? []).flatMap(l => l.landmarks));
+        const at = (id: string): Vec3 => pins.find(p => p.id === id)?.world ?? [NaN, NaN, NaN];
+        const apart = (p: Vec3, q: Vec3) => Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]);
+        const lowest = (spots: readonly Vec3[]): Vec3 => spots.reduce((low, p) => (p[1] < low[1] ? p : low), [NaN, Infinity, NaN]);
+        const ground = drawnFloor(b, floorOf(b)).map(t => t.at);
+        /* where the part puts the player: the other is by the archstone won from its demon, right past the fog */
+        const PART_PLAYER = 4;
+        const fog = at(wayPinId(b.area, 1998));
+        const start = readMsb(msb.read(0, msb.size)).flatMap(p => (p.type === PART_PLAYER ? [p.position] : [])).reduce((far, p) => (apart(p, fog) > apart(far, fog) ? p : far), fog);
+        const swamp = lowest(pins.filter(p => p.label === 'Lift').map(p => p.world));
+        const halfway = (start[1] + swamp[1]) / 2;
+        /* all the ground a walk from a spot gets to over these pieces, corner to corner */
+        const walked = (from: Vec3, over: ReadonlyArray<Triangle['at']>): Vec3[] => {
+            const key = (c: Vec3) => c.map(v => Math.round(v * 10)).join();
+            const pieces = new Map<string, Array<Triangle['at']>>();
+            for (const t of over) for (const c of t) pieces.set(key(c), [...(pieces.get(key(c)) ?? []), t]);
+            const first = over.flat().reduce((near, c) => (apart(c, from) < apart(near, from) ? c : near));
+            const seen = new Map([[key(first), first]]);
+            /* a Map's walk takes in what is added on the way */
+            for (const [k] of seen) for (const next of (pieces.get(k) ?? []).flat()) if (!seen.has(key(next))) seen.set(key(next), next);
+            return [...seen.values()];
+        };
+        const [high, low] = [walked(start, ground.filter(t => t.every(c => c[1] > halfway))), walked(swamp, ground.filter(t => t.every(c => c[1] < halfway)))];
+        /* the lowest ground under each top: a wall of five metres also joins the second's top to the start's ground and the files don’t say whether he can climb it */
+        const [first, second] = [CHAINS.first, CHAINS.second].map(({ pinId }) => lowest(ground.flat().filter(c => Math.hypot(c[0] - at(pinId)[0], c[2] - at(pinId)[2]) < 12)));
+        const gets = (ways: readonly Vec3[], to: Vec3 = [NaN, NaN, NaN]) => ways.some(c => apart(c, to) < 1);
+        expect({ first: [gets(high, first), gets(low, first)], second: [gets(high, second), gets(low, second)] }).toEqual({ first: [true, false], second: [false, true] });
+        /* the start and the swamp are where the walks began, not somewhere near by chance */
+        for (const [ways, from] of [[high, start], [low, swamp]] as const) expect(ways.some(c => apart(c, from) < 8)).toBe(true);
+    }, 300_000);
     it('DES-61: draws ground under each treasure and person the disc has solid ground for, and moves no level', () => {
         const bare: string[] = [];
         for (const b of DES_BLOCKS) {
