@@ -70,8 +70,13 @@ export interface StepSpot {
     readonly label: string;
 }
 export const REVIVER: StepSpot = { pinId: 'step-reviver', area: 0x04000000, entity: 500, label: 'Top of the east tower' };
+/** One of the four chanting at the top of each small tower of Latria's part 2, whose deaths break its chain. */
+export const CHAINS = {
+    first: { pinId: 'step-first-chain', area: 0x04010000, entity: 200, label: 'Top of the first small tower' },
+    second: { pinId: 'step-second-chain', area: 0x04010000, entity: 210, label: 'Top of the second small tower' },
+} as const satisfies Record<string, StepSpot>;
 /** On the Map only while Next sends the player there. */
-export const STEP_SPOTS: readonly StepSpot[] = [REVIVER];
+export const STEP_SPOTS: readonly StepSpot[] = [REVIVER, ...Object.values(CHAINS)];
 
 export const nameOf = ({ person }: PersonPlace): string => DES_PEOPLE_NAMES[person];
 

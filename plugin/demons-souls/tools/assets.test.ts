@@ -8,7 +8,7 @@ import { DES_BLOCKS, type DesBlock } from '../places.js';
 import { blockFile, desExtractor, drawnFloor } from './assets.js';
 import { PART_DEMON } from '../archstones.js';
 import { NEXUS, NEXUS_STONES } from '../nexus.js';
-import { nameOf, PERSON_PLACES, REVIVER, stepGoal, wayPinId } from '../step-places.js';
+import { CHAINS, nameOf, PERSON_PLACES, REVIVER, stepGoal, wayPinId } from '../step-places.js';
 import { isTreasureFlag } from '../treasures.js';
 import { missions } from '../quests.js';
 import { walkthrough } from '../walkthrough.js';
@@ -149,6 +149,10 @@ describe('DES-60: the people of Missions on each map', () => {
             const found = pinsOf(b.id, b.area).filter(p => p.id === REVIVER.pinId);
             expect(found, b.id).toEqual(b.area === REVIVER.area ? [{ id: REVIVER.pinId, kind: 'poi', label: 'Top of the east tower', world: WAY_AT, goal: stepGoal(REVIVER.pinId).goal }] : []);
         }
+    });
+    it('DES-69: marks each chain’s tower only as a step’s goal', () => {
+        const pins = locationOf(desExtractor().buildAsset('map.tower-of-latria-2', fakeBlock(blockFile(CHAINS.first.area), [FLOOR]))).flatMap(o => (o.location.map?.layers ?? []).flatMap(l => l.landmarks));
+        for (const { pinId, label } of Object.values(CHAINS)) expect(pins.filter(p => p.id === pinId)).toEqual([{ id: pinId, kind: 'poi', label, world: WAY_AT, goal: { locationId: 'tower-of-latria-2', pinId } }]);
     });
     it('is refused where the disc lacks one, or has two', () => {
         const name = blockFile(0x01000000);
@@ -485,6 +489,51 @@ describe.runIf(DES_MAP)('DES-18, DES-19: the maps of the disc', () => {
         expect(y).toBeGreaterThan(at(wayPinId(b.area, 1999))[1]);
         const corners = drawnFloor(b, floorOf(b)).flatMap(t => t.at);
         expect(Math.min(...corners.map(c => Math.hypot(c[0] - x, c[1] - y, c[2] - z)))).toBeLessThan(12);
+    }, 300_000);
+    it('DES-69: finds each chain’s tower on the disc by the ground drawn, apart from the other and from the demon’s fog', () => {
+        const b = DES_BLOCKS.find(x => x.area === CHAINS.first.area);
+        if (!b) throw new Error('no Latria');
+        const pins = locationOf(desExtractor().buildAsset(`map.${b.id}`, fromDisc(b))).flatMap(o => (o.location.map?.layers ?? []).flatMap(l => l.landmarks));
+        const spots = [CHAINS.first.pinId, CHAINS.second.pinId, wayPinId(b.area, 1998)].map(id => pins.find(p => p.id === id)?.world ?? [NaN, NaN, NaN]);
+        const corners = drawnFloor(b, floorOf(b)).flatMap(t => t.at);
+        const apart = (a: readonly number[], c: readonly number[]) => Math.hypot(...a.map((v, i) => v - (c[i] ?? NaN)));
+        for (const at of spots.slice(0, 2)) expect(Math.min(...corners.map(c => apart(at, c)))).toBeLessThan(12);
+        const [first = [], second = [], fog = []] = spots;
+        for (const [a, c] of [[first, second], [first, fog], [second, fog]] as const) expect(apart(a, c)).toBeGreaterThan(50);
+    }, 300_000);
+    it('DES-69: the first chain’s tower stands on the start’s own ground, and the second in the swamp the lifts go down to', () => {
+        const b = DES_BLOCKS.find(x => x.area === CHAINS.first.area);
+        const [msb] = b ? fromDisc(b) : [];
+        if (!b || !msb) throw new Error('no Latria');
+        const pins = locationOf(desExtractor().buildAsset(`map.${b.id}`, fromDisc(b))).flatMap(o => (o.location.map?.layers ?? []).flatMap(l => l.landmarks));
+        const at = (id: string): Vec3 => pins.find(p => p.id === id)?.world ?? [NaN, NaN, NaN];
+        const apart = (p: Vec3, q: Vec3) => Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]);
+        const lowest = (spots: readonly Vec3[]): Vec3 => spots.reduce((low, p) => (p[1] < low[1] ? p : low), [NaN, Infinity, NaN]);
+        const ground = drawnFloor(b, floorOf(b)).map(t => t.at);
+        /* where the part puts the player: the other is by the archstone won from its demon, right past the fog */
+        const PART_PLAYER = 4;
+        const fog = at(wayPinId(b.area, 1998));
+        const start = readMsb(msb.read(0, msb.size)).flatMap(p => (p.type === PART_PLAYER ? [p.position] : [])).reduce((far, p) => (apart(p, fog) > apart(far, fog) ? p : far), fog);
+        const swamp = lowest(pins.filter(p => p.label === 'Lift').map(p => p.world));
+        const halfway = (start[1] + swamp[1]) / 2;
+        /* all the ground a walk from a spot gets to over these pieces, corner to corner */
+        const walked = (from: Vec3, over: ReadonlyArray<Triangle['at']>): Vec3[] => {
+            const key = (c: Vec3) => c.map(v => Math.round(v * 10)).join();
+            const pieces = new Map<string, Array<Triangle['at']>>();
+            for (const t of over) for (const c of t) pieces.set(key(c), [...(pieces.get(key(c)) ?? []), t]);
+            const first = over.flat().reduce((near, c) => (apart(c, from) < apart(near, from) ? c : near));
+            const seen = new Map([[key(first), first]]);
+            /* a Map's walk takes in what is added on the way */
+            for (const [k] of seen) for (const next of (pieces.get(k) ?? []).flat()) if (!seen.has(key(next))) seen.set(key(next), next);
+            return [...seen.values()];
+        };
+        const [high, low] = [walked(start, ground.filter(t => t.every(c => c[1] > halfway))), walked(swamp, ground.filter(t => t.every(c => c[1] < halfway)))];
+        /* the lowest ground under each top: a wall of five metres also joins the second's top to the start's ground and the files don’t say whether he can climb it */
+        const [first, second] = [CHAINS.first, CHAINS.second].map(({ pinId }) => lowest(ground.flat().filter(c => Math.hypot(c[0] - at(pinId)[0], c[2] - at(pinId)[2]) < 12)));
+        const gets = (ways: readonly Vec3[], to: Vec3 = [NaN, NaN, NaN]) => ways.some(c => apart(c, to) < 1);
+        expect({ first: [gets(high, first), gets(low, first)], second: [gets(high, second), gets(low, second)] }).toEqual({ first: [true, false], second: [false, true] });
+        /* the start and the swamp are where the walks began, not somewhere near by chance */
+        for (const [ways, from] of [[high, start], [low, swamp]] as const) expect(ways.some(c => apart(c, from) < 8)).toBe(true);
     }, 300_000);
     it('DES-61: draws ground under each treasure and person the disc has solid ground for, and moves no level', () => {
         const bare: string[] = [];

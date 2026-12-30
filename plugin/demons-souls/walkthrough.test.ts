@@ -11,7 +11,7 @@ import { NEXUS_STONES } from './nexus.js';
 import { desPack } from './pack.js';
 import { DES_PEOPLE_NAMES } from './people.js';
 import { PERSON_PICTURES, personPictureId } from './ref-pictures.js';
-import { PERSON_PLACES, REVIVER, STEP_SPOTS, stepGoal } from './step-places.js';
+import { CHAINS, PERSON_PLACES, REVIVER, STEP_SPOTS, stepGoal } from './step-places.js';
 import { nexusStonePin } from './tools/maps.js';
 import { walkthrough } from './walkthrough.js';
 
@@ -44,7 +44,9 @@ const WAY: ReadonlyArray<readonly [what: string, told: Told, next: string | unde
     ['Latria entered', [1, 8086], 'step_arrow_machine'],
     ['the arrow machine off', [4, 352], 'step_reviver_dead'],
     ['the one in the tower dead', [4, 390], 'step_fools_idol'],
-    ['Latria 1', [4, 5123], 'step_maneater'],
+    ['Latria 1', [4, 5123], 'step_first_chain'],
+    ['the first chain gone', [4, 540], 'step_second_chain'],
+    ['the second chain gone', [4, 541], 'step_maneater'],
     ['Latria 2', [4, 5251], 'step_old_monk'],
     ['Latria 3', [4, 5380], 'step_to_valley'],
     ['the Valley entered', [1, 8087], 'step_leechmonger'],
@@ -65,7 +67,7 @@ describe('DES-56: where to go next', () => {
     it.each(WAY.map(([what, , next], i) => [what, next, i + 1] as const))('after %s says %s', (_, next, n) => expect(nextOf(...upTo(n))).toBe(next));
 
     it('says the same from any world, and through a load', () => {
-        for (const n of [3, 7, 16, 26])
+        for (const n of [3, 7, 16, 20, 28])
             for (const world of [1, 2, 3, 4, 5, 6]) expect(nextIn(stateOf({ area: world << 24, told: upTo(n) })), `${n} in ${world}`).toBe(WAY[n - 1]?.[2]);
         const [, loading] = playedOn(
             { area: 0x06000000, eventFlags: [0, 4096, 8030], worldFlags: [[1, 30]] },
@@ -82,7 +84,7 @@ describe('DES-56: where to go next', () => {
         const shrine: Told[] = [[3, 4756], [3, 4895], [3, 4992]];
         expect(nextOf(...palace, ...shrine)).toBe('step_to_stonefang');
         expect(nextOf(...upTo(11), [4, 5123])).toBe('step_to_shrine');
-        expect(nextOf(...upTo(11), ...shrine, [4, 5123])).toBe('step_maneater');
+        expect(nextOf(...upTo(11), ...shrine, [4, 5123])).toBe('step_first_chain');
         expect(nextOf(...upTo(11), ...shrine, [2, 4224])).toBe('step_to_latria');
         expect(evaluate(stepOf('step_tower_knight').done, stateOf({ told: [...palace, [2, 4224]] }))).toBe('met');
     });
@@ -101,6 +103,8 @@ describe('DES-56: where to go next', () => {
         ['the magma cooled', 'Stonefang 1'],
         ['the arrow machine off', 'Latria 1'],
         ['the one in the tower dead', 'Latria 1'],
+        ['the first chain gone', 'Latria 2'],
+        ['the second chain gone', 'Latria 2'],
         ['the big gate up', 'the palace 3'],
     ])('goes on without the flag of %s once there is that of %s', (missing, proof) => {
         const from = WAY.findIndex(([what]) => what === proof);
@@ -127,7 +131,7 @@ describe('DES-56: where to go next', () => {
 });
 
 /* the steps the player lands on with another archstone open too */
-const FREE = ['step_to_stonefang', 'step_tunnel_gate', 'step_flamelurker', 'step_dragon_god', 'step_to_shrine', 'step_adjudicator', 'step_old_hero', 'step_storm_king', 'step_to_latria', 'step_arrow_machine', 'step_maneater', 'step_old_monk', 'step_to_valley', 'step_leechmonger', 'step_dirty_colossus', 'step_maiden_astraea'];
+const FREE = ['step_to_stonefang', 'step_tunnel_gate', 'step_flamelurker', 'step_dragon_god', 'step_to_shrine', 'step_adjudicator', 'step_old_hero', 'step_storm_king', 'step_to_latria', 'step_arrow_machine', 'step_first_chain', 'step_old_monk', 'step_to_valley', 'step_leechmonger', 'step_dirty_colossus', 'step_maiden_astraea'];
 
 describe('DES-57: the order is the player’s', () => {
     it('says so in every step before which another archstone could come, and in no other', () => {
@@ -192,6 +196,16 @@ describe('DES-58: each step’s words, place and pictures', () => {
         expect(nextOf(...upTo(16), [4, 390], [4, 352])).toBe('step_fools_idol');
     });
 
+    /* the mark was on the demon's fog, behind a heart that both chains hold up */
+    it('DES-69: sends the player to the top of each small tower before the middle one, whichever chain goes first', () => {
+        const latria2 = [...upTo(16), [4, 352], [4, 390], [4, 5123]] as Told[];
+        expect(stepOf('step_first_chain')).toMatchObject({ locationId: 'tower-of-latria-2', pinId: CHAINS.first.pinId });
+        expect(stepOf('step_second_chain')).toMatchObject({ locationId: 'tower-of-latria-2', pinId: CHAINS.second.pinId });
+        expect(nextOf(...latria2, [4, 541])).toBe('step_first_chain');
+        expect(nextOf(...latria2, [4, 541], [4, 540])).toBe('step_maneater');
+        expect(stepOf('step_maneater').text).not.toMatch(/chain|cage/);
+    });
+
     it('shows only pictures the pack builds, of the two who live in the Nexus', () => {
         const built = Object.keys(PERSON_PICTURES).map(personPictureId);
         const shown = STEPS.flatMap(s => (s.shows ?? []).map(p => ('icon' in p ? p.icon : '')));
@@ -231,11 +245,11 @@ describe('DES-58: each step’s words, place and pictures', () => {
             const safe = evaluate(revealWhen, now, ctx);
             return [spoilerView(level, { found: reach.chapter(end.id), safe, kind: 'title' }), spoilerView(level, { found: reach.step(step.id), safe, kind: 'title' })];
         };
-        for (const n of [0, 5, 28]) {
+        for (const n of [0, 5, 30]) {
             expect(seen(upTo(n), 'left'), `${n}`).toEqual(['masked', 'masked']);
             expect(seen(upTo(n), 'found'), `${n}`).not.toContain('shown');
         }
-        for (const level of ['found', 'left', 'all'] as const) expect(seen(upTo(29), level), level).toEqual(['shown', 'shown']);
+        for (const level of ['found', 'left', 'all'] as const) expect(seen(upTo(31), level), level).toEqual(['shown', 'shown']);
         const before = walkthrough.chapters.slice(0, -1).flatMap(c => [c.title, ...c.steps.flatMap(s => [s.title, s.text])]).join(' ');
         expect(before).not.toMatch(/below the Nexus|under the Nexus|all five worlds/i);
     });

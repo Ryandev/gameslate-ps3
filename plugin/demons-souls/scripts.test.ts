@@ -11,7 +11,7 @@ import { loadPart } from './fixtures/lua-init.js';
 import { DES_BLOCKS, worldOf } from './places.js';
 import { WORLD_VISITED } from './known.js';
 import { NEXUS, NEXUS_STONES } from './nexus.js';
-import { REVIVER } from './step-places.js';
+import { CHAINS, REVIVER } from './step-places.js';
 import { NOT_IN_NEXUS, STORY_MARKS, type StoryMark } from './story-marks.js';
 import { blockFile } from './tools/assets.js';
 import { FALSE_WALLS, PART_WAYS, type Opened, type Way } from './ways.js';
@@ -164,7 +164,7 @@ const WAYS_OPENED = FLAGS_OF.filter(t => !MEANS[t.mark]);
 
 it("DES-55: what each flag of a person's mark means is written out for the check against the scripts", () => {
     for (const [mark, means = []] of Object.entries(MEANS)) expect(FLAGS_OF.filter(t => t.mark === mark).map(t => t.flag).sort(), mark).toEqual(means.map(([flag]) => flag).sort());
-    expect([...new Set(WAYS_OPENED.map(t => t.mark))]).toEqual(['nexus', 'archstones', 'palaceEnd', 'below', 'mainGate', 'bigGate', 'tunnelGate', 'magma', 'arrowMachine', 'reviverDead', 'mausoleum']);
+    expect([...new Set(WAYS_OPENED.map(t => t.mark))]).toEqual(['nexus', 'archstones', 'palaceEnd', 'below', 'mainGate', 'bigGate', 'tunnelGate', 'magma', 'arrowMachine', 'reviverDead', 'firstChain', 'secondChain', 'mausoleum']);
 });
 
 describe.runIf(SCRIPTS)("DES-55: how far the story has got, against the disc's scripts", () => {
@@ -184,6 +184,22 @@ describe.runIf(SCRIPTS)("DES-55: how far the story has got, against the disc's s
         expect(death).toBeDefined();
         const body = lua.split(/^function /m).find(f => f.startsWith(`${death}(`)) ?? '';
         expect(body).toMatch(new RegExp(`SetEventFlag\\(\\s*${flag}\\s*,\\s*true`));
+        /* a load leaves the flag, once set */
+        expect(loadPart(lua, [flag ?? NaN], false).flags.has(flag ?? NaN)).toBe(true);
+        expect(loadPart(lua, [], false).flags.has(flag ?? NaN)).toBe(false);
+    });
+    /* the demon's stairs are behind the heart, which falls with the second chain, whichever that is */
+    it.each([['firstChain', CHAINS.first, 'secondChain'], ['secondChain', CHAINS.second, 'firstChain']] as const)('DES-69: %s: goes once every one of those chanting where its step leads is dead, and the heart falls with the last chain', (mark, { area, entity }, other) => {
+        const lua = script(blockFile(area));
+        const [flag] = STORY_MARKS[mark].any[0]?.flags ?? [];
+        const [otherFlag] = STORY_MARKS[other].any[0]?.flags ?? [];
+        const bodyOf = (name: string) => lua.split(/^function /m).find(f => f.startsWith(`${name}(`)) ?? '';
+        const chanting = /target_list\s*=\s*\{([^}]*)\}/.exec(bodyOf(`Condition_${flag}`))?.[1]?.split(',').map(Number);
+        expect(chanting).toHaveLength(4);
+        expect(chanting).toContain(entity);
+        const gone = bodyOf(`OnEvent_${flag}_2`);
+        expect(gone).toMatch(new RegExp(`SetEventFlag\\(\\s*${flag}\\s*,\\s*true`));
+        expect(gone).toMatch(new RegExp(`IsCompleteEvent\\(\\s*${otherFlag}\\s*\\) == false then[^]*else\\s*OnEvent_542\\(`));
         /* a load leaves the flag, once set */
         expect(loadPart(lua, [flag ?? NaN], false).flags.has(flag ?? NaN)).toBe(true);
         expect(loadPart(lua, [], false).flags.has(flag ?? NaN)).toBe(false);

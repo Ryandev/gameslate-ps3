@@ -4,7 +4,7 @@ import { visited } from './known.js';
 import { beatenFlag, OUT_OF_THE_TUTORIAL } from './manual.js';
 import { NEXUS, NEXUS_STONES, PAST_THE_ARCHSTONES } from './nexus.js';
 import { personPictureId } from './ref-pictures.js';
-import { locationOf, PLACES, REVIVER, wayPinId } from './step-places.js';
+import { CHAINS, locationOf, PLACES, REVIVER, wayPinId } from './step-places.js';
 import { story, type StoryMark } from './story-marks.js';
 
 /*
@@ -207,12 +207,26 @@ export const walkthrough: Walkthrough = {
                 'From the great statue, take the wide steps up to the church with your shield raised, for a phantom with a crossbow is waiting. The fog is at the door. Once whoever was in the east tower is dead, its demon stays down.',
             ),
             orElsewhere(
-                demon(
+                opened(
+                    'firstChain',
                     'maneater',
-                    'Beat the demon of the Tower of Latria, part 2',
-                    object(LATRIA_2, 1998),
-                    'From the second archstone, cross to the first of the small towers. A great heart blocks the middle tower’s stairs, and two chains hold it up, each kept by prisoners chanting at the top of a small tower. An empty cage at the first is a lift down to the swamp, and the way to the second starts from there. Leave the man in the locked cage where he is: not everyone locked up here is a friend. Past the fog at the top of the middle tower, keep the fire basin halfway along the bridge between you and the demon.',
+                    'Break the first chain in the Tower of Latria, part 2',
+                    person(CHAINS.first),
+                    'From the second archstone, cross to the first of the small towers. A great heart blocks the middle tower’s stairs, and two chains hold it up, each kept by four prisoners chanting at the top of a small tower. Kill the four at the top of this one, and its chain goes.',
                 ),
+            ),
+            opened(
+                'secondChain',
+                'maneater',
+                'Break the second chain in the Tower of Latria, part 2',
+                person(CHAINS.second),
+                'From the second archstone, go back to the first small tower: an empty cage there is a lift down to the swamp, and the way to the second tower starts from there. Kill the four chanting at its top too, and the heart falls. Leave the man in the locked cage where he is: not everyone locked up here is a friend.',
+            ),
+            demon(
+                'maneater',
+                'Beat the demon of the Tower of Latria, part 2',
+                object(LATRIA_2, 1998),
+                'From the second archstone, go to the middle tower, whose stairs are clear now that the heart is down, and climb to the fog at the top. Past it, keep the fire basin halfway along the bridge between you and the demon.',
             ),
             orElsewhere(
                 demon(

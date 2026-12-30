@@ -197,3 +197,5 @@ screen shipped as not tracked.
 - **DES-68** The pictures and the list of enemies ask for their files by kind (every `.chrbnd` in each folder of `chr`, every `.tpf` in `menu`, every `.param` in `param/gameparam`), in place of thirty names,
   and the plugin's code opens only those they are made from; GameSlate itself checks each file for changes. (the maintainer, 2026-12-29, on the permissions page: "maybe it would also be easier if the plugin just asked for all .wad files instead of doom.wad explicitly";
   the disc's `chr` holds 134 folders, under the core's 256)
+- **DES-69** In part 2 of the Tower of Latria, Next sends the player to the top of each small tower before the middle one, whose stairs a great heart blocks until both its chains are gone. Each step ticks by the flag the disc's own script sets as the four
+  chanting there die, whichever goes first, and its mark is on the Map only while it is next (the steps' sweep, 2026-12-30: Next marked the fog of a fight that can't be reached yet).
