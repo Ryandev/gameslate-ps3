@@ -1,4 +1,4 @@
-import type { Condition } from '@gameslate/sdk';
+import type { Condition } from '@mabelguide/sdk';
 import { flagSetIn, type FlagsRead } from './fights.js';
 import { knownFlag, story, storyFlag } from './known.js';
 import type { PersonId } from './people.js';

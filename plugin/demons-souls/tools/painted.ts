@@ -1,4 +1,4 @@
-import type { AssetOutput, InputFile } from '@gameslate/sdk';
+import type { AssetOutput, InputFile } from '@mabelguide/sdk';
 import type { Side } from './collision.js';
 import { PART_PIECE, type MsbPart, type Triangle } from './files.js';
 import { STRIP_END, UV_UNIT } from './flver.js';

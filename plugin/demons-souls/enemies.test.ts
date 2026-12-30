@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { ActorNotesFileSchema, ActorFiltersSchema, evaluate, GameStateSchema, type GameState } from '@gameslate/sdk';
+import { ActorNotesFileSchema, ActorFiltersSchema, evaluate, GameStateSchema, type GameState } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import { DEMON_FLAG } from './addresses.js';
 import { ENEMY_RANGE, MEET_RANGE } from './characters.js';

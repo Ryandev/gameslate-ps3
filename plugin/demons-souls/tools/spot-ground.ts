@@ -1,4 +1,4 @@
-import type { InputFile } from '@gameslate/sdk';
+import type { InputFile } from '@mabelguide/sdk';
 import { fillSolid, Grid, Squares } from './collision.js';
 import type { Triangle, Vec3 } from './files.js';
 import { groundAt } from './floors.js';

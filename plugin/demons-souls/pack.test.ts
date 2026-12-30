@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { checkCatalogue, createEvaluationContext, evaluate, getCounterView, layoutCounterIds, namesMatcher, unseenNames, type GameState } from '@gameslate/sdk';
+import { checkCatalogue, createEvaluationContext, evaluate, getCounterView, layoutCounterIds, namesMatcher, unseenNames, type GameState } from '@mabelguide/sdk';
 import { CATEGORY, INVENTORY_RECORDS, NO_ITEM } from './addresses.js';
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';

@@ -1,4 +1,4 @@
-import type { CatalogueCounter, CatalogueLayout, GameState } from '@gameslate/sdk';
+import type { CatalogueCounter, CatalogueLayout, GameState } from '@mabelguide/sdk';
 import { ARMOUR_SLOTS, BARE_ARMOUR, EMPTY_HAND, NO_ITEM, WEAPON_SLOTS } from './addresses.js';
 import { DES_AMMO, DES_ARMOUR, DES_WEAPONS, type DesGear } from './gear.js';
 import { DES_RINGS } from './items.js';

@@ -1,4 +1,4 @@
-import { evaluate, type GameState } from '@gameslate/sdk';
+import { evaluate, type GameState } from '@mabelguide/sdk';
 import { describe, expect, it, vi } from 'vitest';
 import { CHARACTER_ROOT, CUTSCENE_ROOT } from './addresses.js';
 import { fakeDesGuest, fakeDesMemory, type FakeDes } from './fixtures/fake-des.js';

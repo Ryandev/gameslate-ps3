@@ -1,4 +1,4 @@
-import type { Catalogue, Condition } from '@gameslate/sdk';
+import type { Catalogue, Condition } from '@mabelguide/sdk';
 import { PART_DEMON } from './archstones.js';
 import { beatenFlag, DES_BOSSES, foughtFlag } from './manual.js';
 import type { DesBoss } from './manual-text.js';

@@ -1,4 +1,4 @@
-import { evaluate, GameStateSchema, type GameState } from '@gameslate/sdk';
+import { evaluate, GameStateSchema, type GameState } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import { DEMON_FLAG, WORLD_FLAG_COUNT, WORLD_FLAGS } from './addresses.js';
 import { PART_DEMON } from './archstones.js';

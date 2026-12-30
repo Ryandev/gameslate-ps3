@@ -1,4 +1,4 @@
-import { createEvaluationContext, evaluate, manualProblems, manualReachProblems, namesMatcher, referenceFound, spoilerProblems, spoilerView, type GameState, type ReferenceEntry } from '@gameslate/sdk';
+import { createEvaluationContext, evaluate, manualProblems, manualReachProblems, namesMatcher, referenceFound, spoilerProblems, spoilerView, type GameState, type ReferenceEntry } from '@mabelguide/sdk';
 import { describe, expect, it, vi } from 'vitest';
 import { DEMON_FLAG } from './addresses.js';
 import { DES_KINDS } from './enemies.js';

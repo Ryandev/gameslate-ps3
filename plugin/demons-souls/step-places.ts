@@ -1,4 +1,4 @@
-import { guardNotNull, type Condition, type MapLandmark } from '@gameslate/sdk';
+import { guardNotNull, type Condition, type MapLandmark } from '@mabelguide/sdk';
 import { cameToNexus, story, type ErrandPerson } from './story-marks.js';
 import { DES_PEOPLE_NAMES, type PersonId } from './people.js';
 import { known } from './known.js';

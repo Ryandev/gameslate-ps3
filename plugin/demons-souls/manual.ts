@@ -1,4 +1,4 @@
-import { guardNotNull, type Condition, type Manual, type ReferenceEntry, type ReferenceSection } from '@gameslate/sdk';
+import { guardNotNull, type Condition, type Manual, type ReferenceEntry, type ReferenceSection } from '@mabelguide/sdk';
 import { DES_BOSS_TEXT } from './demon-text.js';
 import { DES_RINGS } from './items.js';
 import { known, story, visitedAny } from './known.js';
@@ -195,7 +195,7 @@ export const DES_MANUAL: ReferenceSection[] = manualSections();
 /** The enemies' list (enemies.ts, pack.ts) by its Reference id. */
 export const ENEMIES_SECTION_ID = 'enemies';
 
-/** Ref as the game's manual, page by page, in the order of the other games' (gameslate#540). */
+/** Ref as the game's manual, page by page, in the order of the other games' (mabelguide#540). */
 export const DES_MANUAL_PAGES: Manual = {
     sections: [
         { id: 'story', title: 'Story', kind: 'story', ref: 'backstory', soFar: DES_STORY_SECTION_ID },

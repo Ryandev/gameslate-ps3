@@ -1,4 +1,4 @@
-import { createEvaluationContext, evaluate, findNextStep, type Catalogue, type GameState } from '@gameslate/sdk';
+import { createEvaluationContext, evaluate, findNextStep, type Catalogue, type GameState } from '@mabelguide/sdk';
 import { DES_BOSSES, beatenFlag } from './manual.js';
 import { DES_BOSS_TEXT } from './demon-text.js';
 import { STORY_MARKS, story } from './story-marks.js';

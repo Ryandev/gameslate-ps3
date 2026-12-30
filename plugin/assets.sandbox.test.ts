@@ -1,9 +1,9 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { buildPlugin } from '@gameslate/sdk/build';
-import type { InputFile } from '@gameslate/sdk';
-import { AssetSandbox, InputSet, loadQuickJs, readPluginManifest } from '@gameslate/sdk/host';
+import { buildPlugin } from '@mabelguide/sdk/build';
+import type { InputFile } from '@mabelguide/sdk';
+import { AssetSandbox, InputSet, loadQuickJs, readPluginManifest } from '@mabelguide/sdk/host';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { board, colour, fakeChr, fakeFlver, fakeScreen, fakeTpf, flat } from './demons-souls/fixtures/fake-chr.js';
 import { DES_KINDS } from './demons-souls/enemies.js';

@@ -1,5 +1,5 @@
-import { actorLabelToSlug, type AssetList, type AssetOutput, type InputFile, type MapLandmark } from '@gameslate/sdk';
-import type { AssetExtractor } from '@gameslate/sdk/plugin';
+import { actorLabelToSlug, type AssetList, type AssetOutput, type InputFile, type MapLandmark } from '@mabelguide/sdk';
+import type { AssetExtractor } from '@mabelguide/sdk/plugin';
 import { archstoneOf } from '../archstones.js';
 import { ENEMIES_ASSET } from '../enemies.js';
 import { DES_BOSSES } from '../manual.js';

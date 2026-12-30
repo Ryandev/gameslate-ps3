@@ -1,5 +1,5 @@
-import { themeFromSeeds, type Catalogue, type GamePack, type GameState } from '@gameslate/sdk';
-import type { CatalogueSlot } from '@gameslate/sdk';
+import { themeFromSeeds, type Catalogue, type GamePack, type GameState } from '@mabelguide/sdk';
+import type { CatalogueSlot } from '@mabelguide/sdk';
 import { CHIPS } from './chips.js';
 import { describeSave } from './facts.js';
 import { ENEMIES_ASSET, ENEMY_FILTERS } from './enemies.js';

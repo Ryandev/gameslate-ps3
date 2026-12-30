@@ -1,4 +1,4 @@
-import type { ActorFacts, ActorNotesFile } from '@gameslate/sdk';
+import type { ActorFacts, ActorNotesFile } from '@mabelguide/sdk';
 import { DES_KINDS, filtersOf, kindSlug, seenWhen, whereMet, type DesKind } from '../enemies.js';
 import { enemyPictureId } from '../ref-pictures.js';
 import { Reader } from './files.js';

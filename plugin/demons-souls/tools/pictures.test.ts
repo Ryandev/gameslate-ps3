@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { actorLabelToSlug, declaresFile, isValidAssetOutput, type AssetOutput, type InputFile } from '@gameslate/sdk';
+import { actorLabelToSlug, declaresFile, isValidAssetOutput, type AssetOutput, type InputFile } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import { PART_DEMON } from '../archstones.js';
 import { board, colour, fakeChr, fakeFlver, fakeMenu, fakeScreen, fakeTpf, flat, type FakeBone, type FakeSurface } from '../fixtures/fake-chr.js';

@@ -1,4 +1,4 @@
-import { guard, type InputFile } from '@gameslate/sdk';
+import { guard, type InputFile } from '@mabelguide/sdk';
 import { Reader } from './files.js';
 import { decode, type Picture } from './textures.js';
 

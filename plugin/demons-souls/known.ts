@@ -1,4 +1,4 @@
-import type { Condition } from '@gameslate/sdk';
+import type { Condition } from '@mabelguide/sdk';
 import type { ErrandPerson, StoryMark } from './story-marks.js';
 
 /*

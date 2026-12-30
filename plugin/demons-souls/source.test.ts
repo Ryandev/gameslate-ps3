@@ -1,4 +1,4 @@
-import { GameStateSchema } from '@gameslate/sdk';
+import { GameStateSchema } from '@mabelguide/sdk';
 import { describe, expect, it, vi } from 'vitest';
 import {
     ARMOUR_SLOTS,

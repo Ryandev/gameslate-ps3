@@ -1,4 +1,4 @@
-import { actorLabelToSlug, type ActorFacts, type ActorFilter, type Condition } from '@gameslate/sdk';
+import { actorLabelToSlug, type ActorFacts, type ActorFilter, type Condition } from '@mabelguide/sdk';
 import { PART_DEMON } from './archstones.js';
 import { DES_BOSS_TEXT } from './demon-text.js';
 import type { DesBoss } from './manual-text.js';

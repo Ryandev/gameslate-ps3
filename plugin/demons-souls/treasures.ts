@@ -1,4 +1,4 @@
-import type { Bytes, Condition } from '@gameslate/sdk';
+import type { Bytes, Condition } from '@mabelguide/sdk';
 
 /*
  * What the game remembers of a treasure taken: the event flag numbered as the thing it lies on is (runs des18 and

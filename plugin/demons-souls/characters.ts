@@ -1,5 +1,5 @@
-import type { EnemyActor, GameState } from '@gameslate/sdk';
-import type { GameMemory } from '@gameslate/sdk/plugin';
+import type { EnemyActor, GameState } from '@mabelguide/sdk';
+import type { GameMemory } from '@mabelguide/sdk/plugin';
 import {
     CHARACTER,
     CHARACTERS_MOST,

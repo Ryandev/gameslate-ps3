@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { GameStateSchema } from '@gameslate/sdk';
+import { GameStateSchema } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import { CHARACTER, CHARACTERS_MOST, CUTSCENE_ROOT, CHARACTER_COUNT, CHARACTER_LIST, CHARACTER_PATH, CHARACTER_ROOT, TRANSFORM } from './addresses.js';
 import { BOSS_AND_COPIES, PART_BOSSES } from './bosses.js';

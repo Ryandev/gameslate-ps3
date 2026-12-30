@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { decodeHeights, goalPinProblems, isValidAssetOutput, knownGoalPins, worldToMapPoint, type AssetOutput, type InputFile } from '@gameslate/sdk';
+import { decodeHeights, goalPinProblems, isValidAssetOutput, knownGoalPins, worldToMapPoint, type AssetOutput, type InputFile } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import { fakeBlock, fakeBnd, fakeMsb, fakeNvm, fakeWays, inputFile, MSB_SECTIONS, slab, upright, WAY_AT, type FakeMesh, type FakePart } from '../fixtures/fake-disc.js';
 import { board, fakeFlver, fakeTpf, flat } from '../fixtures/fake-chr.js';

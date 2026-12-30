@@ -1,4 +1,4 @@
-import { guardNotNull } from '@gameslate/sdk';
+import { guardNotNull } from '@mabelguide/sdk';
 import { DES_SCREEN } from '../on-screen-text.js';
 import { decode, readTextures, type Picture, type Texture } from './textures.js';
 

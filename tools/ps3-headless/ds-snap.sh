@@ -1,7 +1,7 @@
 #!/bin/bash
-# ds-snap.sh <name>: a full guest snapshot into ~/.cache/gameslate-dev/ds/snaps/<name>, plus a screenshot
+# ds-snap.sh <name>: a full guest snapshot into ~/.cache/mabel-dev/ds/snaps/<name>, plus a screenshot
 set -eu
-D=~/.cache/gameslate-dev/ds
+D=~/.cache/mabel-dev/ds
 dir=$D/snaps/$1
 mkdir -p $D/snaps; mkdir $dir   # a reused name fails: its old reads would pass for this run's
 ~/.local/bin/gs-game shot "Demon" $dir/screen.png >/dev/null

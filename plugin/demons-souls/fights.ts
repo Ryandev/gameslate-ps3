@@ -1,4 +1,4 @@
-import type { Bytes } from '@gameslate/sdk';
+import type { Bytes } from '@mabelguide/sdk';
 import { WORLD_FLAG_COUNT, WORLD_FLAGS_STRIDE } from './addresses.js';
 import { PART_DEMON } from './archstones.js';
 import type { DesBoss } from './manual-text.js';

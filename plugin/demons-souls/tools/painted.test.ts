@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { decodeHeights, type AssetOutput, type InputFile } from '@gameslate/sdk';
+import { decodeHeights, type AssetOutput, type InputFile } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import { colour, fakeFlver, fakeTpf, flat, type FakeSurface } from '../fixtures/fake-chr.js';
 import { inputFile } from '../fixtures/fake-disc.js';

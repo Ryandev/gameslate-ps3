@@ -1,4 +1,4 @@
-import { guardNotNull, type Condition } from '@gameslate/sdk';
+import { guardNotNull, type Condition } from '@mabelguide/sdk';
 import type { DesBoss } from './manual-text.js';
 import { story, visited } from './known.js';
 import { beatenFlag } from './manual.js';

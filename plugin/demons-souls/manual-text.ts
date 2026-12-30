@@ -1,4 +1,4 @@
-import type { ReferenceRow } from '@gameslate/sdk';
+import type { ReferenceRow } from '@mabelguide/sdk';
 
 /*
  * The Ref page's manual text for Demon's Souls (the PS3 original, not the 2020 remake), in our own

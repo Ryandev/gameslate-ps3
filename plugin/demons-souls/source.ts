@@ -1,5 +1,5 @@
-import type { Bytes, GameState } from '@gameslate/sdk';
-import type { GameMemory, GamePlugin } from '@gameslate/sdk/plugin';
+import type { Bytes, GameState } from '@mabelguide/sdk';
+import type { GameMemory, GamePlugin } from '@mabelguide/sdk/plugin';
 import {
     AREA_NONE,
     BLOCK_AREA,

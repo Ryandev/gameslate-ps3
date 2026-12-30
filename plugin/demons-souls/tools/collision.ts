@@ -1,4 +1,4 @@
-import type { InputFile } from '@gameslate/sdk';
+import type { InputFile } from '@mabelguide/sdk';
 import { bounds } from './floors.js';
 import { bndHeads, placed, readBnd, readCollisionParts, type Vec3 } from './files.js';
 import { HAVOK_HEADER_BYTES, isHavokMesh, readHavokMeshes, TRIANGLE_INDICES, type HavokMesh } from './havok.js';

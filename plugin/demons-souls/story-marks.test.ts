@@ -1,4 +1,4 @@
-import { evaluate, type Condition, type GameState } from '@gameslate/sdk';
+import { evaluate, type Condition, type GameState } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import { DES_ALL_GROUPS } from './evidence.js';
 import { fakeDesGuest, fakeDesMemory } from './fixtures/fake-des.js';

@@ -8,7 +8,7 @@ import {
     unseenNames,
     type GameState,
     type SpoilerLevel,
-} from '@gameslate/sdk';
+} from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import { DEMON_FLAG } from './addresses.js';
 import { NEXUS, stateOf as savedAs, type Told } from './fixtures/saves.js';

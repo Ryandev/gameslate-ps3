@@ -1,4 +1,4 @@
-import type { Bytes, Condition } from '@gameslate/sdk';
+import type { Bytes, Condition } from '@mabelguide/sdk';
 import type { DesBoss } from './manual-text.js';
 import { PART_DEMON } from './archstones.js';
 import { beatenFlag } from './manual.js';

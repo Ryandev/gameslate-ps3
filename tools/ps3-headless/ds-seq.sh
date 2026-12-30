@@ -1,5 +1,5 @@
 #!/bin/bash
-# Copy tools/ps3-headless/ to ~/.cache/gameslate-dev/ds/ on the PC; snap needs ds-start.sh to have started the game.
+# Copy tools/ps3-headless/ to ~/.cache/mabel-dev/ds/ on the PC; snap needs ds-start.sh to have started the game.
 # ds-seq.sh <run tag> <seq file>: a planned sequence, followed blind: "press <steps>", "snap <name>", "wait <s>".
 # Snapshots go to snaps/<tag>-<name> (screen.png before the memory, screen-after.png after it);
 # "shot <name>" is a screenshot alone, its start and end times in shots/<tag>/times.txt; "trace <spec> <hz>"
@@ -7,7 +7,7 @@
 # "dump <name> <ms> <count> <guest hex>:<bytes>..." reads ranges again and again while the sequence goes on;
 # "bracket <name> <guest hex> <bytes>" reads one range either side of a screenshot instead (ds-bracket.sh).
 set -eu
-D=~/.cache/gameslate-dev/ds; tag=$1; t0=$(date +%s.%N)
+D=~/.cache/mabel-dev/ds; tag=$1; t0=$(date +%s.%N)
 # the game may have ended, and the probe with it: a write with no reader would wait for ever
 send() { timeout 5 bash -c 'echo "$1" > "$2"' _ "$1" $D/probe.fifo || { echo "the probe is gone: did the game crash?"; exit 1; }; }
 dumps=()

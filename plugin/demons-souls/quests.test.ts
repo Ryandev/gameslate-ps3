@@ -1,4 +1,4 @@
-import { createEvaluationContext, evaluate, findRowPin, getMissionReach, spoilerView, type Catalogue, type GameState } from '@gameslate/sdk';
+import { createEvaluationContext, evaluate, findRowPin, getMissionReach, spoilerView, type Catalogue, type GameState } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import { stateOf, type Told } from './fixtures/saves.js';
 import { desPack } from './pack.js';

@@ -1,4 +1,4 @@
-import { evaluate, type GameState } from '@gameslate/sdk';
+import { evaluate, type GameState } from '@mabelguide/sdk';
 import { describe, expect, it, vi } from 'vitest';
 import { DEMON_FLAG } from './addresses.js';
 import { DES_ALL_GROUPS, DES_EVIDENCE_GROUPS } from './evidence.js';

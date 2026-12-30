@@ -1,4 +1,4 @@
-import type { InputFile } from '@gameslate/sdk';
+import type { InputFile } from '@mabelguide/sdk';
 import type { Vec3 } from '../tools/files.js';
 import { NEXUS, NEXUS_STONES } from '../nexus.js';
 import { PERSON_PLACES, STEP_SPOTS } from '../step-places.js';

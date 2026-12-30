@@ -1,4 +1,4 @@
-import type { AssetOutput, InputFile } from '@gameslate/sdk';
+import type { AssetOutput, InputFile } from '@mabelguide/sdk';
 import type { DemonPicture } from '../ref-pictures.js';
 import { listBnd } from './files.js';
 import { readModel } from './flver.js';

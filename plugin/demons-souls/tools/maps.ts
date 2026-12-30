@@ -1,4 +1,4 @@
-import { encodeHeights, type Condition, type FloorplanDrawingOutput, type FloorplanLayer, type MapLandmark, type MapLayer } from '@gameslate/sdk';
+import { encodeHeights, type Condition, type FloorplanDrawingOutput, type FloorplanLayer, type MapLandmark, type MapLayer } from '@mabelguide/sdk';
 import type { NexusStone } from '../nexus.js';
 import { PIN_CATEGORIES } from '../pin-categories.js';
 import { nameOf, stepGoal, type PersonPlace, type StepSpot } from '../step-places.js';
@@ -27,7 +27,7 @@ const MARGIN = 80;
 const MIN_SPAN = 40;
 
 /** The player's floor, lowest ground first: each keeps the marker's white edge at 3:1 or more, as
- * gameslate-dreamcast's maps do. */
+ * mabelguide-dreamcast's maps do. */
 export const FLOOR_SHADES = ['#4d5464', '#565d6e', '#5f6678', '#697083', '#737a8d', '#7d8496'] as const;
 /** The floors below it, the nearest first. */
 export const BELOW_SHADES = ['#383d49', '#31353f', '#2b2f38', '#262930', '#22252b'] as const;

@@ -3,6 +3,6 @@
 # Through gs-game itself, never a launcher of our own: its record is what tells the PC's check runner that this is
 # an agent's run (on 2026-12-23 ours left none, and every remote check paused for it).
 set -euo pipefail
-D=~/.cache/gameslate-dev/ds
+D=~/.cache/mabel-dev/ds
 [ -p $D/probe.fifo ] || mkfifo $D/probe.fifo
-~/.local/bin/gs-game headless "Demon's Souls" --under ~/.local/share/gameslate/node/bin/node $D/ds-probe.mjs $D/probe.fifo
+~/.local/bin/gs-game headless "Demon's Souls" --under ~/.local/share/mabel/node/bin/node $D/ds-probe.mjs $D/probe.fifo

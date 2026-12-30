@@ -1,6 +1,6 @@
 # Demon's Souls
 
-<!-- gameslate:game-support:start -->
+<!-- mabel:game-support:start -->
 
 | Game | Builds | Map & Layers | Camera | Live on Map | Pins & Wayfind | Inventory & Missions | Ref & AI |
 |---|---|---|---|---|---|---|---|
@@ -12,14 +12,14 @@ Map 14 of 28, Items 4 of 9, Missions 3 of 8, Manual 7 of 14, Chat 2 of 3
 
 Not in this game: 3D tilt (The maps are flat pictures from above, with a level for each floor); Floor names as in the game (The game gives its floors no names); Whole map (The game's worlds are apart, with no map that joins them); Rivals and other players (The game's online play, with other players in your world, has closed)
 
-<!-- gameslate:game-support:end -->
+<!-- mabel:game-support:end -->
 
 ## Builds & Asset Extraction
 
 The European disc, `BLES00932.01.00` (`TITLE_ID.APP_VER` from its `PARAM.SFO`), run in RPCS3
 with no update installed (the core refuses a game with one: RPCS3 would run the update's
 executable). Its pin:
-the `EBOOT.BIN`'s sha1 `f30a2b1ccfb22d5762e83c3cc62ea1333951db46`, from `gameslate drive sha1` on the gaming PC, 2026-12-14. Other regions (the US `BLUS30443`, the
+the `EBOOT.BIN`'s sha1 `f30a2b1ccfb22d5762e83c3cc62ea1333951db46`, from `mabel drive sha1` on the gaming PC, 2026-12-14. Other regions (the US `BLUS30443`, the
 Japanese and Asian discs) and later versions are refused.
 
 Decomp search (2026-12-14): no decompilation of Demon's Souls on GitHub (searched "Demon's
@@ -108,12 +108,12 @@ soulstruct's descriptions of them (both GPL-3.0: facts only, no code), checked o
 parts. `tools/havok.ts` is our own reader of the fourth's meshes (Havok 5.5): where a mesh keeps its corners and triangles was worked out from the
 disc's own files, which name their classes, and what each is solid to is from soulstruct's table (facts only). A part whose collision file is missing or can't be read still gets its map,
 its edges all plain lines; the cog's list says so for a file that is missing or isn't one.
-The build of all twenty takes 24 to 30 seconds on the dev machine (`gameslate extract-assets`, several parts at once, 2026-12-24), 10 to 14 of them without the collision, and
+The build of all twenty takes 24 to 30 seconds on the dev machine (`mabel extract-assets`, several parts at once, 2026-12-24), 10 to 14 of them without the collision, and
 18 MB, 2 of them the lines'.
 
 **The painted maps** are made in the same build, after every outline, from the same folder's level models (`<part>/*.flver`) and its world's textures (`<world>/*.tpf`), each as unpacked on the
 disc. `tools/pieces.ts` and `tools/level-textures.ts` read the two layouts (FLVER, TPF: facts as for the demons' pictures below, no code); `tools/painted.ts` draws.
-Outlines and pictures of all twenty take three to five minutes on two builders on a busy dev machine (2026-12-25, `gameslate extract-assets`; under a minute of it the outlines'), 1.3 GB of memory at most, and the 64 pictures 5 MB. A folder without
+Outlines and pictures of all twenty take three to five minutes on two builders on a busy dev machine (2026-12-25, `mabel extract-assets`; under a minute of it the outlines'), 1.3 GB of memory at most, and the 64 pictures 5 MB. A folder without
 the models or the textures still gets its outlines, and the cog's list says so.
 
 **Ref's pictures and its list of enemies** come from the same disc's `chr`, `menu` and `param` folders, each with a build of its own in the cog (Limitations):
@@ -127,7 +127,7 @@ the models or the textures still gets its outlines, and the cog's list says so.
 - **The list of enemies** isn't a picture but comes with them: from two of the `param` folder's tables, `gameparam/npcparam.param` (each kind's health, souls and resistances) and
   `gameparam/speffectparam.param` (what the level of the part it's in makes of its health). The layouts are the disc's own, in its `paramdef` files. `enemies.ts` has the row numbers of each
   kind and the parts that place them, numbers only, held to the disc's map files by `enemies.test.ts` with `DES_MAP` and `DES_PARAM` set.
-- They took 29 seconds (the demons) and 8 (the people) on the dev machine through `gameslate extract-assets` (2026-12-24): in the
+- They took 29 seconds (the demons) and 8 (the people) on the dev machine through `mabel extract-assets` (2026-12-24): in the
   sandbox, 2 to 9 seconds a demon, 2 for Ref's people and 1 for the Map's faces.
 
 ## Map
@@ -311,7 +311,7 @@ What ships with a known gap, in a line or two each. [Limitations](#limitations) 
 - **Ways through (untested but for two):** a run has shown the main gate of Boletarian Palace's part 1 raised, and Phalanx's fog gone, with their flags set (desb02, des27). The rest are placed from
   the disc and marked by its own scripts' word, which `scripts.test.ts` runs with `DES_SCRIPTS` set. No run has opened one and watched its pin change.
 - **Opened, but shut again:** the gate in Boletarian Palace's part 3 stands open, and reads so, until it shuts behind the player; then its lever opens it for good.
-- **People met are forgotten when the game or GameSlate restarts:** the game keeps no list of them that a run has found, so each shows
+- **People met are forgotten when the game or Mabel restarts:** the game keeps no list of them that a run has found, so each shows
   again once the player comes near.
 - **Most people (untested):** runs saw the Maiden in Black, Stockpile Thomas, Blacksmith Boldwin, the Crestfallen Warrior and the Filthy Man where the game's list has them; the others' names are the disc's own tables' word, and no run has freed someone and seen them move.
 - **At the seam of two parts,** the next part's people and enemies don't show until the player is in it, nor does someone met count a
@@ -320,12 +320,12 @@ What ships with a known gap, in a line or two each. [Limitations](#limitations) 
   under its name, full until it's hurt, a boss too, so one still behind its fog may show one. The Fool's Idol and its copies have none, as a
   bar would tell the real one. A boss has its name only once the list of enemies is built (cog), and never the two demons Ref leaves out.
 - **Enemies in Ref (untested in play):** the health is a first game's with the world tendency neutral; a whiter or blacker world changes it a little, and a second game a lot. Souls are the
-  character table's. Black phantoms, which have more of both, aren't in the numbers. No run has watched a name open; which enemies the player has met is forgotten when the game or GameSlate restarts, but
+  character table's. Black phantoms, which have more of both, aren't in the numbers. No run has watched a name open; which enemies the player has met is forgotten when the game or Mabel restarts, but
   for the parts whose demon is beaten. One hurt within forty metres counts as met whoever hurt it, a dragon's fire too.
 - **A demon's fight begun (untested but for Phalanx's):** the others' flags are the scripts' word alone, and no run has watched a name open. The Old Monk and the Old Hero are named from their scene, which plays before the
   player goes in. In someone else's world the flags may be that world's. The Fool's Idol stays "Enemy" on the Map, so the real one isn't given away. The game keeps it for the Tower Knight, Penetrator, Flamelurker, Adjudicator, Old Hero, Leechmonger and Maiden Astraea, and for the
   Dragon God once the first ballista has struck. For Phalanx, Armor Spider, Dirty Colossus, Fool's Idol, Maneater, Old Monk, Storm King and the Dragon God before that, it takes the flag back as the part loads again: the name stays through a
-  death, and once the game or GameSlate restarts it waits for the fight again, or the demon beaten.
+  death, and once the game or Mabel restarts it waits for the fight again, or the demon beaten.
 - **A treasure too heavy to carry** is marked collected once its remains are examined, though the game leaves it on the ground: that is
   when the game sets its flag.
 - **Most item names (untested):** the item names come from a save editor's tables; the runs'
@@ -341,7 +341,7 @@ What ships with a known gap, in a line or two each. [Limitations](#limitations) 
   - **A second game (never tried):** if the game clears the mark of having reached the Nexus and doesn't set it again, Next says to get through the Tutorial until any world is entered. If the Mausoleum Key is carried over, Ostrava's row reads
     done as soon as he is met, and he has no pins.
 - **A side quest's last tick can come late:** Yuria's, and Freke's or Urbain's where the talk left no mark, waits until the player is back in the Nexus, where the game sets out who is there. Someone met but not yet helped is forgotten, their row and pin too, when the game or
-  GameSlate restarts, until the player comes near again.
+  Mabel restarts, until the player comes near again.
 - **Demons beaten (untested):** the Ref manual opens each part and person, and a demon whose fight left no flag, on the flag the
   game's own scripts set at that demon's death, but a run has shown only Phalanx's beside the
   game's own screen; every other demon's flag is the scripts' word alone (checked against them by
@@ -391,7 +391,7 @@ What ships with a known gap, in a line or two each. [Limitations](#limitations) 
   profile (its own `dev_hdd0`, never the player's), through planned presses written before each
   run and followed blind (`verify/demons-souls-*`, screens read after; `verify/README.md`). The emulator ran the
   pinned disc: every run started the Steam shortcut's command, whose `EBOOT.BIN` is the one
-  `gameslate drive sha1` read for the pin (checked again after the runs, 2026-12-14 and 2026-12-15), and the
+  `mabel drive sha1` read for the pin (checked again after the runs, 2026-12-14 and 2026-12-15), and the
   core's launch log named `BLES00932.01.00` on every run. Each snapshot is the
   guest's memory, read by an ancestor of RPCS3 (a scratch probe, the way the core's wrapper
   reads it) beside a screenshot taken just before. Run ds7 also logged the pack's own states
@@ -410,7 +410,7 @@ What ships with a known gap, in a line or two each. [Limitations](#limitations) 
     at soul level 6 at the Tutorial's start, `1USER.DAT` sha1
     `ae1c9f9e846e3f8d28d73725cba717a1cb91f6d8`. Not shared online: no second shared save could
     be fetched (the one other found sits behind a download page that refuses scripts).
-- The runs (snapshot folders `~/.cache/gameslate-dev/ds/snaps/<run>-<moment>/` on the PC):
+- The runs (snapshot folders `~/.cache/mabel-dev/ds/snaps/<run>-<moment>/` on the PC):
   - **ds1** (Apollo, `demons-souls-load.steps`): the profile list shows Benere, soul level 712, The
     Nexus; in play the HUD shows 999999999 souls and "The Nexus". Area `0x01000000`, souls
     999999999, HP 99999 of 99999.
@@ -605,7 +605,7 @@ What ships with a known gap, in a line or two each. [Limitations](#limitations) 
   snapshot's event flags (the manager's first 0x850 bytes) read beside its screenshot. The
   sequences (`verify/demons-souls-demons.seq`, demons-souls-archstone-in.seq's way to the Nexus
   archstone, then its list; `verify/demons-souls-own-load.seq`, a load) were written before the runs and
-  followed blind; snapshots `~/.cache/gameslate-dev/ds/snaps/ccds<n>-<moment>/` on the PC (the
+  followed blind; snapshots `~/.cache/mabel-dev/ds/snaps/ccds<n>-<moment>/` on the PC (the
   screenshots and flag dumps kept, the memory deleted).
   - **ccds1** (the Apollo save placed at Stonefang Tunnel's start, `e68e876d…`, as ds16): back in
     the Nexus (HUD: The Nexus, area `0x01000000`), the archstone's list of worlds listed
@@ -625,7 +625,7 @@ What ships with a known gap, in a line or two each. [Limitations](#limitations) 
   flag, the runs read Phalanx's against the opened worlds and the game's own count following the
   flags, and every demon past Phalanx is marked untested (Caveats). The label stays `shared_save`.
 - **Runs of 2026-12-23 (des01 to des12), the same profile**: the reads of `verify/demons-souls.trace`
-  logged ten times a second (`~/.cache/gameslate-dev/ds/traces/<run>.jsonl` on the PC) beside timed
+  logged ten times a second (`~/.cache/mabel-dev/ds/traces/<run>.jsonl` on the PC) beside timed
   screenshots (`shots/<run>/`), every sequence written before its run and followed blind. The saves
   are the maintainer's own (`ae1c9f9e…`) and copies of the Apollo save edited with
   `tools/ps3-headless/ds-edit.mjs`, which changes the fields named below in `USER.DAT` and `1USER.DAT` at the

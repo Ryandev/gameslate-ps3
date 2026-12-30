@@ -1,4 +1,4 @@
-import type { Catalogue, Condition } from '@gameslate/sdk';
+import type { Catalogue, Condition } from '@mabelguide/sdk';
 import { known } from './known.js';
 import { PERSON_TOLD } from './manual.js';
 import { locationOf, nameOf, OSTRAVAS_KEY, PLACES, type PersonPlace } from './step-places.js';

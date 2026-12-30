@@ -1,4 +1,4 @@
-import type { Bytes, Condition } from '@gameslate/sdk';
+import type { Bytes, Condition } from '@mabelguide/sdk';
 import { PART_DEMON } from './archstones.js';
 import { eventFlagSet } from './fights.js';
 import { visited, visitedAny, visitedFlag, WORLD_VISITED } from './known.js';

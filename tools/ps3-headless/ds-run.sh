@@ -5,7 +5,7 @@
 # (ds-start.sh), follow the sequence, read the leads from every snapshot into its leads.txt, stop
 # the game. Without "keep" a snapshot's memory is deleted once its leads are read (each is ~700 MB).
 set -eu
-D=~/.cache/gameslate-dev/ds; N=~/.local/share/gameslate/node/bin/node; tag=$1; save=$2
+D=~/.cache/mabel-dev/ds; N=~/.local/share/mabel/node/bin/node; tag=$1; save=$2
 cd $D
 # never beside another game: the player's, or another agent's run
 games=$(~/.local/bin/gs-game running)

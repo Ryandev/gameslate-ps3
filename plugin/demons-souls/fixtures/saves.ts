@@ -1,4 +1,4 @@
-import { GameStateSchema, type GameState } from '@gameslate/sdk';
+import { GameStateSchema, type GameState } from '@mabelguide/sdk';
 import { CATEGORY } from '../addresses.js';
 import { DES_KEYS } from '../items.js';
 import { desSource } from '../source.js';

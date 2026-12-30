@@ -1,6 +1,6 @@
 # Demon's Souls
 
-From the maintainer's brief for gameslate-ps3#1 (2026-12-14): the phase and the place at least,
+From the maintainer's brief for mabelguide-ps3#1 (2026-12-14): the phase and the place at least,
 then soul level, souls and HP as the evidence backs, and everything not confirmed on the game's
 screen shipped as not tracked.
 
@@ -47,7 +47,7 @@ screen shipped as not tracked.
 - **DES-10** The Ref page reads like the game's manual (the maintainer, 2026-12-21: "think of [the
   Ref page] a little like the manuals that used to come with some games"): Backstory, The Story So
   Far, Characters, Controls, How to Play, Rings and Demons, in our own words from guides to the PS3 original that
-  agree three ways (`gameslate-plugin overlap` and a sentence-by-sentence read against the
+  agree three ways (`mabel-plugin overlap` and a sentence-by-sentence read against the
   sources and the game's own text before each commit; not a test), every person and demon with a Where line and a one-line summary, and no text
   drawn before its gate naming a demon or person it gates.
 - **DES-11** The Story So Far tells the opening (the fog) from the start; the Nexus, and that the Tutorial ends in a death that
@@ -150,11 +150,11 @@ screen shipped as not tracked.
   stays "Enemy" like its copies, and none is marked a boss: finding the real one is the fight.
 - **DES-46** The app knows which parts of the worlds the player has reached: the first part of a world from the flag the game keeps of having been there, a later one once the demon of the part before it is beaten,
   and the Tutorial's later parts while there or once any world has been reached. The list of enemies offers
-  its areas by it (DES-47; gameslate#458).
+  its areas by it (DES-47; mabelguide#458).
 - **DES-47** The list of enemies has chips to narrow it: the bosses, and the part an enemy is met in, opening on the part the player is in. A part not yet reached (DES-46) isn't offered below the "Everything" spoiler setting, and an enemy
-  not yet met stays unnamed under any chip (gameslate#458).
+  not yet met stays unnamed under any chip (mabelguide#458).
 - **DES-48** The Map, and the Inventory beside HP, have the app's level bar: the souls still to find for the next soul level ("209 to level 13"), "Ready for level 13" once the player holds enough, and the
-  top level once every stat is at its most (gameslate#471; until then the app read a level ready to buy as the top one, and the bar was left out). The bar takes the place of the Inventory's "Souls to next level" count, which said the same number twice.
+  top level once every stat is at its most (mabelguide#471; until then the app read a level ready to buy as the top one, and the bar was left out). The bar takes the place of the Inventory's "Souls to next level" count, which said the same number twice.
   Before Phalanx is beaten the Maiden in Black sells no level, so with enough held the bar is gone until then rather than say one is ready.
 - **DES-50** Each part's map can be seen as the game draws it: every level painted from straight above from the level's own models, textures and light on the player's disc, in the outline's own frame,
   so every pin and the arrow stay where they are (the maintainer, 2026-12-25, of the trial pictures: finish them for every part). The outline and its shading stay, and the app's map view picks between them. Each picture is
@@ -195,7 +195,7 @@ screen shipped as not tracked.
 - **DES-67** In the Tower of Latria's part 1, Next sends the player up the tower to whoever brings the demon back before it sends them to the church, and marks the tower's top on the Map, not the church's fog, until they are dead by the disc's own
   script. The mark there is on the Map only while it is next, and names nobody (the walkthroughs' audit, 2026-12-27: Next marked the fog of a fight that can't be won yet).
 - **DES-68** The pictures and the list of enemies ask for their files by kind (every `.chrbnd` in each folder of `chr`, every `.tpf` in `menu`, every `.param` in `param/gameparam`), in place of thirty names,
-  and the plugin's code opens only those they are made from; GameSlate itself checks each file for changes. (the maintainer, 2026-12-29, on the permissions page: "maybe it would also be easier if the plugin just asked for all .wad files instead of doom.wad explicitly";
+  and the plugin's code opens only those they are made from; Mabel itself checks each file for changes. (the maintainer, 2026-12-29, on the permissions page: "maybe it would also be easier if the plugin just asked for all .wad files instead of doom.wad explicitly";
   the disc's `chr` holds 134 folders, under the core's 256)
 - **DES-69** In part 2 of the Tower of Latria, Next sends the player to the top of each small tower before the middle one, whose stairs a great heart blocks until both its chains are gone. Each step ticks by the flag the disc's own script sets as the four
   chanting there die, whichever goes first, and its mark is on the Map only while it is next (the steps' sweep, 2026-12-30: Next marked the fog of a fight that can't be reached yet).

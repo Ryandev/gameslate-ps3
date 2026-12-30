@@ -1,4 +1,4 @@
-import type { Condition } from '@gameslate/sdk';
+import type { Condition } from '@mabelguide/sdk';
 import type { DesBoss } from './manual-text.js';
 import { beatenFlag } from './manual.js';
 import type { MsbPart } from './tools/files.js';

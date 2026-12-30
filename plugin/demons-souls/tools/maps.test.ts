@@ -1,4 +1,4 @@
-import { MapLayerSchema, decodeHeights, floorplanToSvg, isValidAssetOutput, selectMapLayer, worldToMapPoint, type MapLayer } from '@gameslate/sdk';
+import { MapLayerSchema, decodeHeights, floorplanToSvg, isValidAssetOutput, selectMapLayer, worldToMapPoint, type MapLayer } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import { fakeBnd, fakeMsb, fakeNvm, slab, type FakeMesh } from '../fixtures/fake-disc.js';
 import { readFloor } from './files.js';

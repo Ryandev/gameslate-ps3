@@ -1,4 +1,4 @@
-import { ConditionSchema, createEvaluationContext, evaluate, findNextStep, goalPinMarked, goalPinVisible, placePinMarked, spoilerView, walkthroughReach, type GameState } from '@gameslate/sdk';
+import { ConditionSchema, createEvaluationContext, evaluate, findNextStep, goalPinMarked, goalPinVisible, placePinMarked, spoilerView, walkthroughReach, type GameState } from '@mabelguide/sdk';
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import manifest from '../registry/games/demons-souls/manifest.json' with { type: 'json' };

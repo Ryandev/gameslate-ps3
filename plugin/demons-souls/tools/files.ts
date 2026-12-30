@@ -5,7 +5,7 @@
  * from either (data-licensing.md).
  */
 
-import type { InputFile } from '@gameslate/sdk';
+import type { InputFile } from '@mabelguide/sdk';
 
 export type Vec3 = readonly [number, number, number];
 
