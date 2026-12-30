@@ -8,7 +8,7 @@ import { DES_BLOCKS, type DesBlock } from '../places.js';
 import { blockFile, desExtractor, drawnFloor } from './assets.js';
 import { PART_DEMON } from '../archstones.js';
 import { NEXUS, NEXUS_STONES } from '../nexus.js';
-import { nameOf, PERSON_PLACES, REVIVER, stepGoal, wayPinId } from '../step-places.js';
+import { CHAINS, nameOf, PERSON_PLACES, REVIVER, stepGoal, wayPinId } from '../step-places.js';
 import { isTreasureFlag } from '../treasures.js';
 import { missions } from '../quests.js';
 import { walkthrough } from '../walkthrough.js';
@@ -149,6 +149,10 @@ describe('DES-60: the people of Missions on each map', () => {
             const found = pinsOf(b.id, b.area).filter(p => p.id === REVIVER.pinId);
             expect(found, b.id).toEqual(b.area === REVIVER.area ? [{ id: REVIVER.pinId, kind: 'poi', label: 'Top of the east tower', world: WAY_AT, goal: stepGoal(REVIVER.pinId).goal }] : []);
         }
+    });
+    it('DES-69: marks each chain’s tower only as a step’s goal', () => {
+        const pins = locationOf(desExtractor().buildAsset('map.tower-of-latria-2', fakeBlock(blockFile(CHAINS.first.area), [FLOOR]))).flatMap(o => (o.location.map?.layers ?? []).flatMap(l => l.landmarks));
+        for (const { pinId, label } of Object.values(CHAINS)) expect(pins.filter(p => p.id === pinId)).toEqual([{ id: pinId, kind: 'poi', label, world: WAY_AT, goal: { locationId: 'tower-of-latria-2', pinId } }]);
     });
     it('is refused where the disc lacks one, or has two', () => {
         const name = blockFile(0x01000000);
@@ -485,6 +489,17 @@ describe.runIf(DES_MAP)('DES-18, DES-19: the maps of the disc', () => {
         expect(y).toBeGreaterThan(at(wayPinId(b.area, 1999))[1]);
         const corners = drawnFloor(b, floorOf(b)).flatMap(t => t.at);
         expect(Math.min(...corners.map(c => Math.hypot(c[0] - x, c[1] - y, c[2] - z)))).toBeLessThan(12);
+    }, 300_000);
+    it('DES-69: finds each chain’s tower on the disc by the ground drawn, apart from the other and from the demon’s fog', () => {
+        const b = DES_BLOCKS.find(x => x.area === CHAINS.first.area);
+        if (!b) throw new Error('no Latria');
+        const pins = locationOf(desExtractor().buildAsset(`map.${b.id}`, fromDisc(b))).flatMap(o => (o.location.map?.layers ?? []).flatMap(l => l.landmarks));
+        const spots = [CHAINS.first.pinId, CHAINS.second.pinId, wayPinId(b.area, 1998)].map(id => pins.find(p => p.id === id)?.world ?? [NaN, NaN, NaN]);
+        const corners = drawnFloor(b, floorOf(b)).flatMap(t => t.at);
+        const apart = (a: readonly number[], c: readonly number[]) => Math.hypot(...a.map((v, i) => v - (c[i] ?? NaN)));
+        for (const at of spots.slice(0, 2)) expect(Math.min(...corners.map(c => apart(at, c)))).toBeLessThan(12);
+        const [first = [], second = [], fog = []] = spots;
+        for (const [a, c] of [[first, second], [first, fog], [second, fog]] as const) expect(apart(a, c)).toBeGreaterThan(50);
     }, 300_000);
     it('DES-61: draws ground under each treasure and person the disc has solid ground for, and moves no level', () => {
         const bare: string[] = [];

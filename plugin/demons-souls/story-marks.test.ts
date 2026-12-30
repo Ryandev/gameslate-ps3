@@ -26,6 +26,8 @@ const FLAGS: Readonly<Record<StoryMark, readonly [number, readonly number[]]>> =
     magma: [6, [20]],
     arrowMachine: [4, [352]],
     reviverDead: [4, [390]],
+    firstChain: [4, [540]],
+    secondChain: [4, [541]],
     mausoleum: [2, [211]],
     ostrava1: [2, [10501, 11790, 1700, 1702, 16001, 16002, 16005, 16006, 16007, 16008, 16009, 16010, 16011, 16012, 16013, 16014, 16015, 16016, 16017, 16018]],
     ostrava2: [2, [11790, 1700, 1702, 16006, 16007, 16009, 16010, 16011, 16012, 16013, 16014, 16015, 16016, 16017]],

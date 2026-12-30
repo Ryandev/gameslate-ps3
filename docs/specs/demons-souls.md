@@ -194,3 +194,5 @@ screen shipped as not tracked.
   marks no way to Next and no archstone"). How a demon's fight turns is told on that demon's page, not by the step that leads to it.
 - **DES-67** In the Tower of Latria's part 1, Next sends the player up the tower to whoever brings the demon back before it sends them to the church, and marks the tower's top on the Map, not the church's fog, until they are dead by the disc's own
   script. The mark there is on the Map only while it is next, and names nobody (the walkthroughs' audit, 2026-12-27: Next marked the fog of a fight that can't be won yet).
+- **DES-69** In part 2 of the Tower of Latria, Next sends the player to the top of each small tower before the middle one, whose stairs a great heart blocks until both its chains are gone. Each step ticks by the flag the disc's own script sets as the four
+  chanting there die, whichever goes first, and its mark is on the Map only while it is next (the steps' sweep, 2026-12-30: Next marked the fog of a fight that can't be reached yet).

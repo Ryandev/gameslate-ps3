@@ -44,6 +44,9 @@ export const STORY_MARKS = {
     arrowMachine: mark(LATRIA, [352]),
     /** whoever brings Latria's first demon back each time it falls is dead */
     reviverDead: mark(LATRIA, [390]),
+    /* those chanting at each of Latria's small towers are dead, and the chain they kept is gone; the last to go drops the heart */
+    firstChain: mark(LATRIA, [540]),
+    secondChain: mark(LATRIA, [541]),
     mausoleum: mark(PALACE, [211]),
     /* Ostrava in each part of the palace: helped, once he is in any later state. 16005 (hiding in part 2) is no exception: the
      * scripts bring it only after his thanks. One he takes in the Nexus says only that the first part is behind him. His thanks for the
